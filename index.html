@@ -6259,13 +6259,14 @@ function gWT(){if(!wHas||!wMod||!wYr)return"rda";if(wMod==="ss")return wYr<=3?"f
 //   GS: yr 1 full, yrs 2-5 tc-only, >5 none
 //   VS: yrs 1-3 full, yrs 4-5 none, >5 none
 //   SS: yrs 1-3 full, yrs 4+ none (Swim Spa — 3 yr full labor warranty)
-function gLabWT(){if(!wHas||!wMod||!wYr)return"none";if(typeof _aspSelComp1yrBillable==="function"&&_aspSelComp1yrBillable())return"none";if(wMod==="ss")return wYr<=3?"full":"none";if(wYr>5)return"none";if(wMod==="es")return"full";if(wMod==="gs")return wYr===1?"full":"tc-only";if(wMod==="vs")return wYr===1?"full":"none";return"none"}
+function gLabWT(){if(typeof aspGarParteForm==="function"){var _gpF=aspGarParteForm();if(_gpF&&_gpF.laborGratis)return"full";}/* v3.1.2 */if(!wHas||!wMod||!wYr)return"none";if(typeof _aspSelComp1yrBillable==="function"&&_aspSelComp1yrBillable())return"none";if(wMod==="ss")return wYr<=3?"full":"none";if(wYr>5)return"none";if(wMod==="es")return"full";if(wMod==="gs")return wYr===1?"full":"tc-only";if(wMod==="vs")return wYr===1?"full":"none";return"none"}
 // Derive LABOR warranty type from a saved warranty object (used when rendering
 // tickets from Firebase). Mirrors gLabWT() but takes (model, year, has) instead
 // of reading the global w* state. Fixes a bug where the saved PARTS type
 // (full/half/rda) was being passed to calcLabor as if it were the LABOR type,
 // causing e.g. GS Yr2-3 to render as "Labor FREE" instead of "TC only".
 function _labTypeFromWarranty(w,t){
+  if(t&&typeof aspGarParte==="function"){var _gp=aspGarParte(t);if(_gp&&_gp.laborGratis)return"full";}  /* v3.1.2 garantía de la parte pagada */
   w=_effectiveWarrantyForTicket(w,t);
   if(!w||w.has!==true)return"none";
   if(t&&typeof _aspComp1yrBillable==="function"&&_aspComp1yrBillable(t).length)return"none"; // 1-yr component past its year → labor billed
@@ -6300,6 +6301,187 @@ function _partTypeFromWarranty(w){
    (no TC)", and the reschedule dialog's second-visit verdict showed the generic line.
    The dollar engine (calcLabor) always applied the rule; now the words say what the
    dollars already do. Same object, same contract: only the labor wording changes. */
+/* v3.1.2 — GARANTÍA DE LA PARTE PAGADA (Alberto, 5 dic 2026).
+   «Si una tina está en garantía, se aplica la garantía, no importa las partes que le cambiemos (aunque sea la misma
+   varias veces) hasta que acabe. Si el cliente paga cuando NO está en garantía, la parte queda cubierta 1 año y el labor
+   90 días.» Decidió: AUTOMÁTICO (la oficina lo quita con «No es la misma pieza») y los 90 días de labor SOLO si la visita
+   es por esa parte (la misma parte otra vez, o la oficina marcó «part replaced» con la fecha de la visita pagada).
+   Antes: la misma parte otra vez dentro del año se cobraba como nueva (Strong, Michael: manifold pagado 15 jun, cobrado
+   otra vez 7 jul) y el camino manual decía FREE en el veredicto mientras el dinero cobraba.
+   · Sin garantía = has:false, o serie+año cuya tabla da partes a RDA (año 6+, VS 4–5, Swim Spa 4+).
+   · Parte PAGADA = visita terminada del mismo cliente, sin garantía, no Repeat, parte real (no Service, no filtro) con
+     ch vacío o > 0, que no estaba ya cubierta por otra pagada antes (una reposición cubierta NO reinicia el año).
+   · Lo automático es solo para una visita de 1.ª vez (un reclamo). Una 2.ª visita es la continuación del MISMO trabajo
+     (Kluempers 7 ago, Strong 7 jul: se siguió con la plomería) y se cobra con su regla; CM, Delivery y Spa Move tampoco.
+   · Una sola fuente para el reporte (gPr/gLabWT), el dinero guardado (_labTypeFromWarranty), el veredicto y QB. */
+function aspSinGarantiaW(w,t){
+  var e=_effectiveWarrantyForTicket(w||{},t);
+  if(e.has===false)return true;
+  if(e.has===true&&e.model&&(+e.year))return _partTypeFromWarranty(e)==="rda";
+  return false;
+}
+function _aspNomParte(n){ return String(n||"").toLowerCase().replace(/\s+/g," ").trim(); }
+function _aspParteReal(p){ return !!(p&&p.n&&(p.c||"")!=="Service"&&!/filt(er|ro)/i.test(String(p.n||"")+" "+String(p.d||""))); }
+function _aspDias(a,b){ var x=new Date(String(a).slice(0,10)+"T12:00:00").getTime(),y=new Date(String(b).slice(0,10)+"T12:00:00").getTime(); return (isNaN(x)||isNaN(y))?NaN:Math.round((y-x)/86400000); }
+function _aspFechaUS(f){ var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(f||"")); return m?m[2]+"/"+m[3]+"/"+m[1]:String(f||""); }
+function _aspInicioManual(x){
+  var f=String((x&&x.date)||"").slice(0,10), s=String((x&&x.partWarranty90&&x.partWarranty90Start)||"").slice(0,10);
+  return (s&&f&&s<f)?s:null;
+}
+/* Índice por cliente de las partes PAGADAS. Daily pide el veredicto de cada tarjeta: el índice se arma una vez y se
+   rehace si cambian los arreglos o cada 3 s. Por cliente se recorre en orden de fecha, así una parte cubierta por otra
+   pagada antes no cuenta como pagada. */
+var _aspGpIdx=null;
+function _aspGpIndice(){
+  var A=(typeof active!=="undefined"&&active)||[], D=(typeof done!=="undefined"&&done)||[], ahora=Date.now();
+  if(_aspGpIdx&&_aspGpIdx.a===A&&_aspGpIdx.d===D&&_aspGpIdx.na===A.length&&_aspGpIdx.nd===D.length&&ahora-_aspGpIdx.t<3000)return _aspGpIdx.m;
+  var g={};
+  [A,D].forEach(function(L){ L.forEach(function(x){
+    if(!x||!x.date||!x.customer)return;
+    if(x.source==="dispatch"&&!x.fieldReportSubmitted)return;
+    var st=x.status||""; if(st!=="complete"&&st!=="done"&&!x.fieldReportSubmitted)return;
+    var k=_custGroupKey(x.customer); (g[k]=g[k]||[]).push(x);
+  }); });
+  var m={};
+  Object.keys(g).forEach(function(k){
+    var rec=[];
+    g[k].slice().sort(function(a,b){ return String(a.date).localeCompare(String(b.date))||String(a.id).localeCompare(String(b.id)); }).forEach(function(x){
+      if(Number(x.visitNum)===4||x.isRepeat)return;
+      if(!aspSinGarantiaW(x.warranty,x))return;
+      var f=String(x.date).slice(0,10), mi=_aspInicioManual(x);
+      if(mi){ var dm=_aspDias(mi,f); if(dm>=1&&dm<=365)return; }          // visita cubierta a mano: no inicia otro año
+      (x.parts||[]).forEach(function(p){
+        if(!_aspParteReal(p))return;
+        if(p.ch!=null&&!(+p.ch>0))return;                                  // se dio gratis: no inicia otro año
+        var nn=_aspNomParte(p.n);
+        if(x.parteGarantiaNo!==true&&rec.some(function(r){ var d=_aspDias(r.fecha,f); return r.n===nn&&d>=1&&d<=365; }))return;
+        rec.push({n:nn,nom:p.n,fecha:f,id:x.id});
+      });
+    });
+    if(rec.length)m[k]=rec;
+  });
+  _aspGpIdx={a:A,d:D,na:A.length,nd:D.length,t:ahora,m:m};
+  return m;
+}
+/* c = {id, customer, date, vn, warranty, t, parts, no, manual:{inicio}} → null | {cubiertas:[{n,fecha,dias,id}], laborGratis,
+   todas, manual, cubre(p), de(p)} */
+function aspGarParteCtx(c){
+  try{
+    if(!c||!c.date||!aspSinGarantiaW(c.warranty,c.t))return null;
+    var reales=(c.parts||[]).filter(_aspParteReal), cub=[], lab=false, man=false;
+    if(!reales.length)return null;
+    if(c.manual&&c.manual.inicio){
+      var dm=_aspDias(c.manual.inicio,c.date);
+      if(dm>=1&&dm<=365){ man=true; reales.forEach(function(p){ cub.push({n:p.n,fecha:String(c.manual.inicio).slice(0,10),dias:dm,id:"",manual:true}); }); if(dm<=90)lab=true; }
+    }
+    if(!man&&!c.no&&c.customer&&(Number(c.vn)||1)===1){
+      var L=_aspGpIndice()[_custGroupKey(c.customer)]||[];
+      reales.forEach(function(p){
+        var nn=_aspNomParte(p.n), mejor=null;
+        L.forEach(function(r){ if(r.n!==nn||(c.id&&r.id===c.id))return; var d=_aspDias(r.fecha,c.date); if(!(d>=1&&d<=365))return; if(!mejor||r.fecha>mejor.fecha)mejor={n:p.n,fecha:r.fecha,dias:d,id:r.id}; });
+        if(mejor){ cub.push(mejor); if(mejor.dias<=90)lab=true; }
+      });
+    }
+    if(!cub.length)return null;
+    var por={}; cub.forEach(function(x){ por[_aspNomParte(x.n)]=x; });
+    return {cubiertas:cub,laborGratis:lab,manual:man,
+      todas:reales.every(function(p){ return !!por[_aspNomParte(p.n)]; }),
+      cubre:function(p){ return !!(_aspParteReal(p)&&por[_aspNomParte(p.n)]); },
+      de:function(p){ return (p&&por[_aspNomParte(p.n)])||null; }};
+  }catch(e){ return null; }
+}
+function aspGarParte(t){
+  if(!t)return null;
+  var mi=_aspInicioManual(t);
+  return aspGarParteCtx({id:t.id,customer:t.customer,date:String(t.date||"").slice(0,10),vn:(t.isRepeat?4:t.visitNum),warranty:t.warranty,t:t,parts:t.parts,
+    no:t.parteGarantiaNo===true,manual:mi?{inicio:mi}:null});
+}
+/* El mismo cálculo con lo que hay en el formulario del reporte (cliente, fecha, garantía, partes). */
+var _aspGpForm={k:"",v:null};
+function aspGarParteForm(sinMarca){
+  try{
+    var c=document.getElementById("fCust"), d=document.getElementById("fDate"), chk=document.getElementById("part90Chk");
+    var cust=c?String(c.value||"").trim():"", fecha=d?String(d.value||"").slice(0,10):"";
+    if(!cust||!fecha)return null;
+    var w={has:(typeof wHas!=="undefined")?wHas:null,model:(typeof wMod!=="undefined")?wMod:"",year:(typeof wYr!=="undefined")?wYr:0};
+    var arr=(typeof sel!=="undefined"&&Array.isArray(sel))?sel:[];
+    var mi=(window._aspP90Inicio&&chk&&chk.checked)?String(window._aspP90Inicio).slice(0,10):null;
+    var no=!sinMarca&&window._aspGarNoForm===true;
+    var id=(typeof editingDocId!=="undefined"&&editingDocId)?editingDocId:null, vn=(typeof visitNum!=="undefined")?visitNum:1;
+    _aspGpIndice();
+    var k=[cust,fecha,vn,w.has,w.model,w.year,arr.map(function(p){ return p&&p.n; }).join("|"),no,mi,id,_aspGpIdx&&_aspGpIdx.t].join("§");
+    if(_aspGpForm.k===k)return _aspGpForm.v;
+    var v=aspGarParteCtx({id:id,customer:cust,date:fecha,vn:vn,warranty:w,t:{customer:cust},parts:arr,no:no,manual:mi?{inicio:mi}:null});
+    _aspGpForm={k:k,v:v}; return v;
+  }catch(e){ return null; }
+}
+/* Al guardar el reporte: si la oficina marcó «part replaced» con una fecha PASADA (callback) y no hay partes nuevas,
+   se conserva esa fecha. Antes se pisaba con la de la visita y el callback se cobraba. */
+function aspP90Guardar(fecha,nuevas){
+  var i=window._aspP90Inicio?String(window._aspP90Inicio).slice(0,10):"";
+  return (i&&i<String(fecha)&&!nuevas)?i:fecha;
+}
+function _aspP90Nuevas(){
+  var g=aspGarParteForm(), arr=(typeof sel!=="undefined"&&Array.isArray(sel))?sel:[];
+  return arr.filter(function(p){ return _aspParteReal(p)&&!(g&&!g.manual&&g.cubre(p)); }).length;
+}
+function _aspNombresGP(g){ var v={},o=[]; g.cubiertas.forEach(function(x){ if(!v[x.n]){ v[x.n]=1; o.push(x.n); } }); return o; }
+function _aspTextoGP(g){
+  var n=_aspNombresGP(g), x=g.cubiertas[0];
+  return (g.manual?TT("Parte cambiada (la oficina)","Part replaced (office)"):n.slice(0,2).join(", ")+(n.length>2?" +"+(n.length-2):""))
+    +" "+TT("pagada el","paid on")+" "+_aspFechaUS(x.fecha)+" ("+x.dias+" "+TT("días","days")+"). "
+    +TT("Parte cubierta (1 año)","Part covered (1 year)")+" · "
+    +(g.laborGratis?TT("labor gratis (90 días)","labor free (90 days)"):TT("labor se cobra (pasaron los 90 días)","labor charged (past 90 days)"))
+    +(g.todas?"":". "+TT("Las demás partes se cobran.","The other parts are charged."));
+}
+/* Aviso en el reporte (debajo de la garantía). La casilla «No es la misma pieza» es de la oficina. */
+function aspGarNoForm(v){
+  window._aspGarNoForm=!!v;
+  try{ rndr(); }catch(e){} try{ if(typeof _autoSyncPart90==="function")_autoSyncPart90(); }catch(e){} try{ upWR(); }catch(e){}
+}
+var _aspUpWR0=upWR;
+upWR=function(){
+  _aspUpWR0.apply(this,arguments);
+  try{
+    var e=document.getElementById("wR"); if(!e)return;
+    var g=aspGarParteForm(), g0=g||(window._aspGarNoForm?aspGarParteForm(true):null); if(!g0)return;
+    var of=(typeof isAdmin!=="undefined"&&isAdmin);
+    var caja=(of&&!g0.manual)?'<label style="display:flex;align-items:center;gap:8px;margin-top:7px;font-size:var(--fs-sm);font-weight:700;cursor:pointer"><input type="checkbox" '+(window._aspGarNoForm?"checked ":"")+'onchange="aspGarNoForm(this.checked)" style="width:17px;height:17px">'+TT("No es la misma pieza (se cobra)","Not the same part (charge it)")+'</label>':"";
+    var h=g?('<b>🛡 '+TT("Garantía de la parte","Part warranty")+'</b> — '+esc(_aspTextoGP(g))):('<b>'+TT("Marcado: no es la misma pieza","Marked: not the same part")+'</b> — '+TT("se cobra como parte nueva.","billed as a new part."));
+    e.style.display="block";
+    if(g&&g.todas){ e.className="w-result "+(g.laborGratis?"full-cov":"half-cov"); e.innerHTML='<b>'+TT("Sin garantía de la tina","No tub warranty")+'</b><br>'+h+caja; }
+    else e.innerHTML+='<div style="margin-top:7px;padding:7px 9px;border-radius:8px;background:var(--c-success-bg);color:var(--c-success-fg);font-size:var(--fs-sm)">'+h+caja+'</div>';
+  }catch(_e){}
+};
+/* Tarjeta de cobro de la oficina: de dónde sale la cobertura y el botón para quitarla. */
+function _aspGarParteCardHTML(t,b){
+  try{
+    if(typeof isAdmin!=="undefined"&&!isAdmin)return"";
+    var g=b&&b.garParte, g0=g||(t&&t.parteGarantiaNo===true?aspGarParte(Object.assign({},t,{parteGarantiaNo:false})):null);
+    if(!g0||g0.manual)return"";
+    var id=String(t.id).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+    var txt=g?esc(_aspTextoGP(g)):TT("Marcado: no es la misma pieza — se cobra como parte nueva.","Marked: not the same part — billed as a new part.");
+    return '<div style="margin-top:7px;padding:8px 10px;border-radius:8px;background:var(--c-success-bg);border:1px solid var(--c-success-border);font-size:var(--fs-xs);color:var(--c-success-fg);line-height:1.4">🛡 '+txt
+      +'<button onclick="aspGarParteNo(\''+id+'\','+(g?'true':'false')+')" style="display:block;width:100%;margin-top:7px;padding:7px 9px;border-radius:7px;border:1.5px solid var(--c-danger-border);background:var(--c-danger-bg);color:var(--c-danger-fg);font-weight:800;font-size:var(--fs-xs);cursor:pointer">'
+      +(g?TT("No es la misma pieza — cobrarla","Not the same part — charge it"):TT("Deshacer: sí es la misma pieza","Undo: it is the same part"))+'</button></div>';
+  }catch(e){ return""; }
+}
+/* La oficina cambia la marca: se recalculan el precio guardado de esas partes, el total y partsCost. */
+async function aspGarParteNo(id,flag){
+  var t=[].concat(typeof active!=="undefined"?active:[],typeof done!=="undefined"?done:[]).find(function(x){ return x&&String(x.id)===String(id); });
+  if(!t)return;
+  var g=aspGarParte(Object.assign({},t,{parteGarantiaNo:false}));
+  if(!g||g.manual)return;
+  var parts=(t.parts||[]).map(function(p){ var q=Object.assign({},p); if(g.cubre(p))q.ch=flag?(+p.p||0):0; return q; });
+  var t2=Object.assign({},t,{parteGarantiaNo:!!flag,parts:parts});
+  var pc=parts.reduce(function(s,p){ return s+((p.ch!=null?+p.ch:+p.p)||0)*(+p.qty||1); },0);
+  var lb=(typeof aspManoDeObra==="function")?aspManoDeObra(t2):null, lab=(lb&&typeof lb.amount==="number")?lb.amount:0;
+  var upd={parteGarantiaNo:!!flag,parts:parts,partsCost:+pc.toFixed(2),total:+(pc+lab+(Number(t.tax)||0)).toFixed(2)};
+  try{ if(typeof db!=="undefined"&&db)await db.collection("tickets").doc(String(t.id)).update(upd); Object.keys(upd).forEach(function(k){ t[k]=upd[k]; }); }
+  catch(e){ console.warn("[garantía de parte]",e); try{ toast(TT("No se pudo guardar","Could not save"),"warn"); }catch(_t){} return; }
+  try{ toast(flag?TT("Se cobra como parte nueva","Billed as a new part"):TT("Cubierta otra vez por la garantía de la parte","Covered again by the part warranty")); }catch(_t){}
+  try{ var bg=document.getElementById("tktDetailBg"); if(bg&&bg.classList.contains("show")&&typeof openTktDetail==="function")openTktDetail(t.id); }catch(_e){}
+}
 function _billingFor(t){
   var b=_billingForBase(t);
   try{
@@ -6317,6 +6499,16 @@ function _billingFor(t){
 function _billingForBase(t){
   if(!t)return null;
   var w=_effectiveWarrantyForTicket(t.warranty||{},t);
+  /* v3.1.2 — la misma parte que el cliente PAGÓ sin garantía: parte cubierta 1 año, labor 90 días (el camino manual,
+     «part replaced» con fecha pasada, sigue en su rama de abajo: mismo resultado). */
+  var _gp=(typeof aspGarParte==="function")?aspGarParte(t):null;
+  if(_gp&&!_gp.manual){
+    var _gn=_aspNombresGP(_gp).join(", "), _gf=_aspFechaUS(_gp.cubiertas[0].fecha), _gl=_gp.laborGratis?"FREE (within 90 days)":"CHARGE: TC $150 + $100/hr";
+    if(_gp.todas)return{parts:"$0 \u2014 part under 1-yr warranty (paid "+_gf+")",partsFree:true,labor:_gl,laborFree:_gp.laborGratis,cls:_gp.laborGratis?"full":"half",garParte:_gp,
+      bottom:_gp.laborGratis?("No charge \u2014 "+_gn+" paid "+_gf+": part 1 yr, labor 90 days"):("Charge LABOR only \u2014 "+_gn+" paid "+_gf+" is still covered (1 yr)")};
+    return{parts:"Covered: "+_gn+" \u00b7 other parts RDA",partsFree:false,labor:_gl,laborFree:_gp.laborGratis,cls:"half",garParte:_gp,
+      bottom:"Bill the other parts \u2014 "+_gn+" paid "+_gf+" is covered"+(_gp.laborGratis?" \u00b7 labor free (90 days)":" + labor")};
+  }
   // ── Out-of-warranty tub ──
   if(w.has===false){
     if(t.partWarranty90&&t.partWarranty90Start){
@@ -6407,12 +6599,13 @@ function _billingForBase(t){
 //     (_billingFor), the per-part price in QuickBooks (qbLinesFor) and in the
 //     live editor (gPr/gLabWT), and the "1-yr components" suggestion card.
 //     Each entry: {label, bill, any:[substrings that identify it], not:[exclusions]}.
-//     bill:true = AUTO-charged past year 1 on a warranted tub (pump/heater/pack).
+//     bill:true = AUTO-charged past year 1 on a warranted tub.
 //     Items without bill only show as a 1-yr suggestion + in the calculator.
+// v3.1.1 (5 dic 2026, Alberto) — SALEN Pump, Heater y Control pack (venían con bill:true desde 2.68.0). No están en la
+//     lista de 1 año de la tabla oficial (Aspen Spas Warranty Breakdown): siguen la garantía de la tina según serie y año
+//     (ES 1–5 100 %; GS partes 1–3 gratis, 4–5 al 50 %; VS partes 1–3; Swim Spa 1–3). Caso: ES año 4 + heater cobraba
+//     $325 + TC con el letrero «100% warranty». Hoy ningún componente lleva bill:true; la lista queda para la sugerencia.
 var ASPEN_1YR_COMPONENTS = [
-  { label:"Pump",              bill:true, any:["pump"], not:["pump seal","seal","union","vibration","pad","base","trap","wire","capacitor","impeller","cord","gasket","upgrade","panel","fitting"] },
-  { label:"Heater",            bill:true, any:["heater","heating element"], not:["gasket","union"] },
-  { label:"Control pack",      bill:true, any:["spa pack","control pack","pack in.","pack yj","pack smtd","pack euro","pack ye","pack yt"], not:["packaging","package"] },
   { label:"Pump seal",         any:["pump seal"] },
   { label:"Stereo / speakers", any:["stereo","speaker","aquatic av","poly planar","pqn","subwoofer","bluetooth audio"] },
   { label:"Lift",              any:["cover lift","covermate","cover mate","cover valet","boomerang","vacuseal","freemount","hydraulic mount","cover catch","cover shelf","durastep","modstep","mod deck"] },
@@ -6516,7 +6709,7 @@ function _showWarrantyRules(){
   '</div>';
   document.body.appendChild(ov);
 }
-function gPr(p){if(!p||typeof p!=="object")return 0;if(p.c==="Service")return p.p||0;if(typeof visitNum!=="undefined"&&visitNum===4)return 0;if(typeof wHas!=="undefined"&&wHas===true&&(+((typeof wYr!=="undefined")?wYr:0))>=2&&typeof _aspComp1yrMatch==="function"&&_aspComp1yrMatch(p.n,true))return gRet(p);const w=gWT();if(w==="full")return 0;if(w==="half")return+(gRet(p)*.5).toFixed(2);return p.p||0}
+function gPr(p){if(!p||typeof p!=="object")return 0;if(p.c==="Service")return p.p||0;if(typeof visitNum!=="undefined"&&visitNum===4)return 0;if(typeof aspGarParteForm==="function"){var _gpF=aspGarParteForm();if(_gpF&&_gpF.cubre(p))return 0;}/* v3.1.2 garantía de la parte pagada */if(typeof wHas!=="undefined"&&wHas===true&&(+((typeof wYr!=="undefined")?wYr:0))>=2&&typeof _aspComp1yrMatch==="function"&&_aspComp1yrMatch(p.n,true))return gRet(p);const w=gWT();if(w==="full")return 0;if(w==="half")return+(gRet(p)*.5).toFixed(2);return p.p||0}
 function gPC(){const w=gWT();return w==="full"?"c-free":w==="half"?"c-half":"c-rda"}
 // Per-part color: Service items are always charged at full price regardless
 // of spa warranty, so they render with the "charged" color, not the "free"
@@ -7238,6 +7431,8 @@ function _autoSyncPart90(){
     if(!p90Box)return;
     if(wHas!==false){p90Box.style.display="none";return}
     var realParts=(typeof sel!=="undefined"&&sel)?sel.filter(function(p){return p&&p.n&&p.c&&p.c!=="Service"}):[];
+    /* v3.1.2 — una parte cubierta por la garantía de la parte no inicia otro año */
+    var _gpF=(typeof aspGarParteForm==="function")?aspGarParteForm():null;if(_gpF)realParts=realParts.filter(function(p){return !_gpF.cubre(p)});
     var chk=document.getElementById("part90Chk");
     var nameInput=document.getElementById("part90Name");
     if(realParts.length>0){
@@ -7252,7 +7447,7 @@ function _autoSyncPart90(){
       if(sub)sub.style.display="block";
     }else{
       p90Box.style.display="block";
-      if(chk&&chk.checked&&nameInput&&!nameInput.dataset.userEdited){
+      if(chk&&chk.checked&&nameInput&&!nameInput.dataset.userEdited&&!window._aspP90Inicio){
         chk.checked=false;
         nameInput.value="";
         var sub2=document.getElementById("part90Sub");
@@ -7274,7 +7469,7 @@ function _fldYearVis(){
     if(dy===6)b.textContent=short?"4+":"5+";
   });
 }
-function upWR(){const e=document.getElementById("wR");if(!wHas&&wHas!==false){e.style.display="none";return}if(!wHas){var _real=(typeof sel!=="undefined"&&sel)?sel.filter(function(p){return p&&p.n&&p.c&&p.c!=="Service"}):[];var _svc=(typeof sel!=="undefined"&&sel)?sel.filter(function(p){return p&&p.c==="Service"}):[];e.style.display="block";e.className="w-result rda-cov";if(_real.length>0){var _names=_real.slice(0,3).map(function(p){return p.n}).join(", ");if(_real.length>3)_names+=" +"+(_real.length-3)+" more";e.innerHTML="<b>No warranty</b> — Parts at RDA.<br>🛠️ <b>Part replaced</b> ("+_names.replace(/</g,"&lt;")+") — part covered <b>1 year</b>, labor covered <b>90 days</b> from service date.<div style='font-size:var(--fs-xs);opacity:.75;margin-top:3px'>↳ Auto-detected from Parts Used.</div>"}else if(_svc.length>0){e.innerHTML="<b>No warranty</b> — flat-rate service.<br>🧹 Service price already includes labor. <b>No separate TC or hourly charge.</b>"}else{var _p90c=(document.getElementById("part90Chk")||{}).checked,_p90n=(document.getElementById("part90Name")||{}).value||"";e.innerHTML="<b>No warranty</b> — Parts at RDA."+(_p90c?'<br>🛠️ <b>Part replaced</b>'+(_p90n?' ('+_p90n.replace(/</g,"&lt;")+')':'')+' — part covered <b>1 year</b>, labor covered <b>90 days</b> from service date.':'')}return}if(!wMod||!wYr){e.style.display="none";return}const w=gWT(),lw=gLabWT(),m=wMod.toUpperCase(),y=wYr>5?"5+":wYr;
+function upWR(){const e=document.getElementById("wR");if(!wHas&&wHas!==false){e.style.display="none";return}if(!wHas){var _real=(typeof sel!=="undefined"&&sel)?sel.filter(function(p){return p&&p.n&&p.c&&p.c!=="Service"}):[];var _gpU=(typeof aspGarParteForm==="function")?aspGarParteForm():null;if(_gpU)_real=_real.filter(function(p){return !_gpU.cubre(p)});var _svc=(typeof sel!=="undefined"&&sel)?sel.filter(function(p){return p&&p.c==="Service"}):[];e.style.display="block";e.className="w-result rda-cov";if(_real.length>0){var _names=_real.slice(0,3).map(function(p){return p.n}).join(", ");if(_real.length>3)_names+=" +"+(_real.length-3)+" more";e.innerHTML="<b>No warranty</b> — Parts at RDA.<br>🛠️ <b>Part replaced</b> ("+_names.replace(/</g,"&lt;")+") — part covered <b>1 year</b>, labor covered <b>90 days</b> from service date.<div style='font-size:var(--fs-xs);opacity:.75;margin-top:3px'>↳ Auto-detected from Parts Used.</div>"}else if(_svc.length>0){e.innerHTML="<b>No warranty</b> — flat-rate service.<br>🧹 Service price already includes labor. <b>No separate TC or hourly charge.</b>"}else{var _p90c=(document.getElementById("part90Chk")||{}).checked,_p90n=(document.getElementById("part90Name")||{}).value||"";e.innerHTML="<b>No warranty</b> — Parts at RDA."+(_p90c?'<br>🛠️ <b>Part replaced</b>'+(_p90n?' ('+_p90n.replace(/</g,"&lt;")+')':'')+' — part covered <b>1 year</b>, labor covered <b>90 days</b> from service date.':'')}return}if(!wMod||!wYr){e.style.display="none";return}const w=gWT(),lw=gLabWT(),m=wMod.toUpperCase(),y=wYr>5?"5+":wYr;
 // Swim Spa year 4+: 3-year warranty has expired, treat as no warranty
 if(wMod==="ss"&&wYr>=4){e.style.display="block";e.className="w-result rda-cov";e.innerHTML=`<b>${m} — Year ${y}</b><br>3-yr warranty expired. <b>No warranty</b> — Parts at RDA, Labor charged in full.`;return}
 if(wYr>5){e.style.display="block";e.className="w-result rda-cov";e.innerHTML=`<b>${m} — Year ${y}</b><br>Warranty expired. <b>RDA price</b>.`;return}
@@ -7338,7 +7533,7 @@ var STAFF_REQUIRED=true;   // v1.11.1 — candado activo: la app confía solo en
    El SW anuncia la suya por SW_ACTIVATED y abajo se comparan: si difieren,
    hay una mezcla de versiones instalada (el dolor de siempre: sw v1.9.x con
    index "v1.11.x"). Se acabaron los números paralelos por feature. */
-var APP_VERSION="3.1.0";
+var APP_VERSION="3.1.2";
 var BUILD_DATE="2026-11-03";
 /* v2.90.0 — LA regla de «termino en vuelta» (no se termino, o la oficina la movio). `status` cambia si alguien
    edita el reporte; el vinculo a la vuelta (`reschedDispatchId` en el REPORTE) no. Una cita (dispatch) vieja que
@@ -15916,7 +16111,8 @@ async function submitTkt(st){
       techs:techs||[],workTypes:wTypes||[],
       warranty:{has:wHas===true?true:wHas===false?false:null,model:wMod||"",year:wYr||0,type:gWT()||"rda",label:gWL()||"N/W"},
       partWarranty90:(document.getElementById("part90Chk")||{}).checked||false,
-      partWarranty90Start:((document.getElementById("part90Chk")||{}).checked)?(document.getElementById("fDate").value||fmtD(new Date())):null,
+      partWarranty90Start:((document.getElementById("part90Chk")||{}).checked)?aspP90Guardar(document.getElementById("fDate").value||fmtD(new Date()),_aspP90Nuevas()):null,
+      parteGarantiaNo:window._aspGarNoForm===true,
       partWarranty90Name:(((document.getElementById("part90Chk")||{}).checked)?((document.getElementById("part90Name")||{}).value||""):""),
       needsOtherTech:(st==="reschedule"&&_reschedInfo)?!!_reschedInfo.needsOtherTech:false,
       needsOtherTechReason:((st==="reschedule"&&_reschedInfo&&_reschedInfo.needsOtherTech)?(_reschedInfo.note||""):""),
@@ -16262,7 +16458,7 @@ function resetForm(){
   try{frSetWarrantyLocked(false)}catch(_e3){}
   try{var _fwh=document.getElementById("frAutoWarHint");if(_fwh){_fwh.style.display="none";_fwh.innerHTML=""}}catch(_e4){}
   visitNum=1;noLabor=false;wcType="";
-  try{var _p90=document.getElementById("part90Chk");if(_p90)_p90.checked=false;var _p90n=document.getElementById("part90Name");if(_p90n)_p90n.value="";var _p90s=document.getElementById("part90Sub");if(_p90s)_p90s.style.display="none";var _p90b=document.getElementById("part90Box");if(_p90b)_p90b.style.display="none";}catch(_e){}
+  window._aspP90Inicio=null;window._aspGarNoForm=false;try{var _p90=document.getElementById("part90Chk");if(_p90)_p90.checked=false;var _p90n=document.getElementById("part90Name");if(_p90n)_p90n.value="";var _p90s=document.getElementById("part90Sub");if(_p90s)_p90s.style.display="none";var _p90b=document.getElementById("part90Box");if(_p90b)_p90b.style.display="none";}catch(_e){}
   try{var _not=document.getElementById("needOtherTech");if(_not)_not.checked=false;var _notr=document.getElementById("needOtherTechReason");if(_notr)_notr.value="";var _nots=document.getElementById("needOtherTechSub");if(_nots)_nots.style.display="none";}catch(_e2){}
 
   // Reset pill states
@@ -17581,7 +17777,7 @@ function editTkt(i,isDone){
   const w=t.warranty||{};
   if(w.has===true){setWYN(true);if(w.model){setMod(w.model);if(w.year)setYr(w.year)}}
   else if(w.has===false){setWYN(false)}
-  try{var _p90=document.getElementById("part90Chk");if(_p90){_p90.checked=!!t.partWarranty90;var _p90n=document.getElementById("part90Name");if(_p90n)_p90n.value=t.partWarranty90Name||"";_part90Toggle();if(t.partWarranty90){var _p90b=document.getElementById("part90Box");if(_p90b)_p90b.style.display="block"}}}catch(_e){}
+  try{var _p90=document.getElementById("part90Chk");if(_p90){window._aspP90Inicio=_aspInicioManual(t);window._aspGarNoForm=t.parteGarantiaNo===true;_p90.checked=!!t.partWarranty90;var _p90n=document.getElementById("part90Name");if(_p90n)_p90n.value=t.partWarranty90Name||"";_part90Toggle();if(t.partWarranty90){var _p90b=document.getElementById("part90Box");if(_p90b)_p90b.style.display="block"}}}catch(_e){}
 
   // Parts - filter out any bad data
   sel=(t.parts||[]).filter(p=>p&&typeof p==="object"&&p.n).map(p=>({...p,qty:p.qty||1,id:Date.now()+Math.random()}));
@@ -24054,7 +24250,7 @@ function _billingSummaryHTML(t){
   var fg=b.cls==="full"?"var(--c-success-fg)":b.cls==="rda"?"var(--c-danger-fg)":"var(--acd)";
   var _comps=(typeof _detectLimitedComponents==="function")?_detectLimitedComponents(t):[];
   var _coreFree="";
-  if(b.partsFree&&_comps.length){
+  if(b.partsFree&&_comps.length&&!b.garParte){   /* v3.1.2 — con garantía de la parte pagada no aplica */
     var _rul=t.compRuling||{};
     _coreFree=_comps.map(function(c){
       var win=c.kind==="3mo"?"3-month":"1-year";
@@ -24068,7 +24264,7 @@ function _billingSummaryHTML(t){
           '<button onclick="_setCompRuling(\''+t.id+'\',\''+nameJs+'\',\'covered\')" style="flex:1;padding:6px 8px;border-radius:7px;border:1.5px solid var(--c-success-border);background:'+(coOn?'var(--c-success-fg)':'var(--c-success-bg)')+';color:'+(coOn?'#fff':'var(--c-success-fg)')+';font-weight:800;font-size:var(--fs-xs);cursor:pointer">Covered</button>'+
         '</div></div>';
     }).join("");
-  }else if(b.partsFree){
+  }else if(b.partsFree&&!b.garParte){
     _coreFree='<div style="margin-top:7px;padding:7px 10px;border-radius:8px;background:var(--c-warning-bg);border:1px solid var(--c-warning-border);font-size:var(--fs-xs);color:var(--c-warning-fg);line-height:1.4">\u26A0\uFE0F <b>Even under warranty, these are 1-yr only</b> \u2014 charge if past 1 year: stereo, speakers, lifts, covers, ozone, salt system, SS band/LED, pin lights, waterfall, pump seals. <b>Pillows: 3-mo.</b></div>';
   }
   return '<div class="dt-sec"><div class="dt-sec-t">\uD83D\uDCB5 Billing</div>'+
@@ -24076,7 +24272,7 @@ function _billingSummaryHTML(t){
     '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span style="color:var(--i2);font-weight:700;font-size:var(--fs-sm)">\uD83D\uDD27 Parts</span><span style="font-weight:800;font-size:var(--fs-sm);color:'+(b.partsFree?'var(--c-success-fg)':'var(--ink)')+'">'+b.parts+'</span></div>'+
     '<div style="display:flex;justify-content:space-between;gap:10px;align-items:center"><span style="color:var(--i2);font-weight:700;font-size:var(--fs-sm)">\uD83D\uDCB5 Labor</span><span style="font-weight:800;font-size:var(--fs-sm);color:'+(b.laborFree?'var(--c-success-fg)':'var(--ink)')+'">'+b.labor+'</span></div>'+
     '<div style="margin-top:3px;padding:9px 11px;border-radius:9px;background:'+bg+';color:'+fg+';font-weight:800;font-size:var(--fs-sm);text-align:center;line-height:1.35">'+esc(b.bottom)+'</div>'+
-    _coreFree+
+    _coreFree+(typeof _aspGarParteCardHTML==="function"?_aspGarParteCardHTML(t,b):"")+
     '</div></div>';
 }
 // ─── ADMIN: edit Visit Type + Warranty straight from the ticket modal ───────
@@ -26590,6 +26786,7 @@ function startTicketFrom(id){
     // If the office ticked it on the dispatch, auto-tick it on the Field Report
     // so the tech doesn't have to re-enter it.
     if(t.partWarranty90){
+      window._aspP90Inicio=_aspInicioManual(t);   /* v3.1.2 — callback: la fecha pasada no se pisa */
       var _p90=document.getElementById("part90Chk");
       if(_p90){
         _p90.checked=true;
@@ -31952,7 +32149,8 @@ function _qbLinesForBase(t){
   var vn=Number(t.visitNum)||1,b=null,mins=_qMins(t),L=[];
   try{b=(typeof _billingFor==="function")?_billingFor(t):null;}catch(e){}
   var parts=(t.parts||[]).filter(function(p){return p&&p.n;});
-  function addParts(zero,note){parts.forEach(function(p,k){var pr=(p.ch!=null?p.ch:p.p)||0;var fil=_isFilter(p);L.push({i:p.n,q:_fq(p.qty||1),r:(zero&&!fil)?"$0.00":"$"+(+pr).toFixed(2),n:fil?TT("Filtro — consumible: SIEMPRE se cobra, nunca entra en garantía","Filter — consumable: ALWAYS billed, never under warranty"):(k===0?note:"")});});}
+  var _gpQ=(typeof aspGarParte==="function")?aspGarParte(t):null;  /* v3.1.2 */
+  function addParts(zero,note){parts.forEach(function(p,k){var pr=(p.ch!=null?p.ch:p.p)||0;var fil=_isFilter(p);var _cb=!fil&&!!(_gpQ&&_gpQ.cubre(p));L.push({i:p.n,q:_fq(p.qty||1),r:((zero&&!fil)||_cb)?"$0.00":"$"+(+pr).toFixed(2),n:fil?TT("Filtro — consumible: SIEMPRE se cobra, nunca entra en garantía","Filter — consumable: ALWAYS billed, never under warranty"):(_cb?TT("Garantía de la parte: pagada el ","Part warranty: paid on ")+_aspFechaUS((_gpQ.de(p)||_gpQ.cubiertas[0]).fecha):(k===0?note:""))});});}
   if(vn===3)return{lines:L,foot:"Chemical maintenance — $0 (Service - Chemical Bi Monthly / Weekly). No se cobra."};
   if(vn===4||t.isRepeat){
     L.push({i:"Service-Repeat Service",q:_fq(_hrsAll(mins)||1),r:"$0.00",n:"Repeat: item de QB \"Service-Repeat Service\" con el tiempo de la visita, rate $0"});
@@ -32005,7 +32203,7 @@ function _qbLinesForBase(t){
     return{lines:L,foot:TT("Confirmar cobertura (serie/año o fecha del part) antes de facturar.","Confirm coverage (serial/year or part date) before billing.")};
   }
   if(b&&(!!b.partsFree!==!!b.laborFree)){
-    L.push({i:"Service-Basic Service Call",q:"1",r:"$150.00"});
+    L.push({i:"Service-Basic Service Call",q:"1",r:b.laborFree?"$0.00":"$150.00"});
     if(_hrsExtra(mins))L.push({i:"Service-Additional Hour",q:_fq(_hrsExtra(mins)),r:(b.laborFree||(b&&/^TC only/.test(b.labor||"")))?"$0.00":"$100.00",n:(b&&/^TC only/.test(b.labor||""))?TT("Horas adicionales cubiertas por la garantía (GS años 2–5: solo TC)","Additional hours covered by warranty (GS years 2–5: TC only)"):""});
     addParts(!!b.partsFree,b.partsFree?"Parts cubiertos":( (b.parts||"").indexOf("50%")>=0?TT("Part al 50% — agregar línea de descuento −50% del part","Part at 50% — add a discount line of −50% for the part"):""));
     L.push({i:"Discount-Service(Warranty)",q:"",r:"Warranty Work"});
