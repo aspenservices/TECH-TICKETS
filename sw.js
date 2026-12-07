@@ -33,7 +33,7 @@ try{
  * To force update: bump CACHE_VERSION below.
  */
 
-const CACHE_VERSION = "v3.1.2";  // 5 dic 2026 · garantía de la parte pagada (1 año parte, 90 días labor) · same number as APP_VERSION in index.html — bump BOTH together. History: CHANGELOG-sw.md
+const CACHE_VERSION = "v3.4.0";  // 6 dic 2026 · estilo BALMUDA fase 3: oficina (barra lateral, contadores en círculo, píldoras, cifras finas) · same number as APP_VERSION in index.html — bump BOTH together. History: CHANGELOG-sw.md
 const CACHE_NAME = "aspen-spas-" + CACHE_VERSION;
 
 // Cap for runtime-cached entries (fonts, images, CDN extras). The app-shell

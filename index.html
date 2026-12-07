@@ -1936,7 +1936,7 @@ details.adm-fold>.adm-fold-body{padding-top:12px;}
 .sl-slot-btn{width:34px;height:34px;border:1.5px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--i2);font-weight:800;font-size:var(--fs-md);cursor:pointer;}
 .sl-slot-btn.on{background:var(--ac);border-color:var(--ac);color:#fff;}
 </style>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
 <script>/* v2.88.0 — al arrancar solo se pide Manrope. DM Sans, Fraunces, Poppins y
    Source Sans 3 solo se ven con el acabado o la vista simple apagados, o con el
    tema Aspen: solo entonces se piden (el acabado tambien las pide si se elige
@@ -1949,7 +1949,7 @@ details.adm-fold>.adm-fold-body{padding-top:12px;}
   var _t=ls.getItem("aspenTheme"); if(_t==="ember")ls.setItem("aspenTheme","dark"); else if(_t==="aspen")ls.setItem("aspenTheme","light");
   if(ls.getItem("aspenTheme")==="aspen"){
     window.__aspFuentesExtra=1;
-    document.write('<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&family=Poppins:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">');}
+    document.write('<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@200;300;400;500;600;700;800&family=Poppins:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">');}
 }catch(_e){}})();</script>
 <style id="aspen-vsv2">
 /* ══════════════════════════════════════════════════════════════════════════
@@ -7533,7 +7533,7 @@ var STAFF_REQUIRED=true;   // v1.11.1 — candado activo: la app confía solo en
    El SW anuncia la suya por SW_ACTIVATED y abajo se comparan: si difieren,
    hay una mezcla de versiones instalada (el dolor de siempre: sw v1.9.x con
    index "v1.11.x"). Se acabaron los números paralelos por feature. */
-var APP_VERSION="3.1.2";
+var APP_VERSION="3.4.0";
 var BUILD_DATE="2026-11-03";
 /* v2.90.0 — LA regla de «termino en vuelta» (no se termino, o la oficina la movio). `status` cambia si alguien
    edita el reporte; el vinculo a la vuelta (`reschedDispatchId` en el REPORTE) no. Una cita (dispatch) vieja que
@@ -29502,9 +29502,10 @@ function _checkInPanelHTML0(t){
     const distInfo=t.checkInDist>=0?(t.checkInDist+'m from address'):"";
     const distColor=t.checkInVerified?"var(--c-success-fg)":"var(--c-warning-fg)";
     return '<div style="margin-bottom:14px;padding:14px 16px;background:#fefce8;border:2px solid #fde047;border-radius:12px">'+
+      (typeof aspBmCirculo==="function"?aspBmCirculo(elapsedMin,inT,t):"")+   /* v3.3.0 estilo BALMUDA */
       '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">'+
         '<div style="font-weight:800;font-size:var(--fs-md);color:#78350f">⏱ At customer</div>'+
-        '<div style="font-size:var(--fs-base);color:var(--c-warning-fg)">since '+esc(inT.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}))+' · '+esc(_fmtElapsed(elapsedMin))+'</div>'+
+        '<div class="bm-dur" style="font-size:var(--fs-base);color:var(--c-warning-fg)">since '+esc(inT.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}))+' · '+esc(_fmtElapsed(elapsedMin))+'</div>'+
       '</div>'+
       (distInfo?'<div style="font-size:var(--fs-sm);color:'+distColor+';margin-bottom:10px">📍 '+esc(distInfo)+(t.checkInVerified?' · ✓ verified':' · ⚠ not verified')+'</div>':'')+
       (typeof _aspPausaBoton==="function"?_aspPausaBoton(t):"")+'<button id="checkOutBtn_'+esc(t.id)+'" onclick="_doCheckOut(\''+esc(t.id)+'\')" style="width:100%;padding:14px;background:var(--c-danger-strong);color:#fff;border:none;border-radius:10px;font-size:var(--fs-md);font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px"><span style="font-size:var(--fs-xl)">⏹</span> CHECK OUT — I\'m leaving</button>'+
@@ -51931,6 +51932,8 @@ function pinta(){
      v2.36.0 — antes era un heroe con el volcado del spa dentro y ocupaba
      media pantalla. Lo que hace falta saber de un vistazo es a quien toca
      ahora, a que hora y donde; el resto esta a un toque en el ticket. */
+  /* v3.2.0 estilo BALMUDA: hora grande y reloj del día (o aro de reportes en oficina), en esta misma pasada */
+  try{ if(typeof aspBmCabeza==="function") H+=aspBmCabeza(lista,sig,yo(),abiertas,conReporte); }catch(_bm){}
   if(sig){
     var ph=tel(sig), ad=dirCorta(sig), mn=monto(sig), md=tina(sig);
     H+='<div class="tdy-next" id="tdyNext">'
@@ -52027,13 +52030,14 @@ function pinta(){
            tarjeta. */
         if(t.paymentBeforeService) estado+='<span class="tdy-p urg">'+L2("💳 COBRAR PRIMERO","💳 PAY FIRST")+'</span>';
         if(t.needsOtherTech)       estado+='<span class="tdy-p gar">'+L2("2do técnico","2nd tech")+'</span>';
-        H+='<div class="tdy-card'+(fin?" hecha":(esSig?" now":""))+'" data-open="'+esc2(t.id)+'">'
+        H+='<div class="tdy-card'+(fin?" hecha":(esSig?" now":""))+(!fin&&abiertas.indexOf(t)<0?" bm-ida":"")+'" data-open="'+esc2(t.id)+'">'
           +'<div class="tdy-hh">'+esc2(t.arrival||"—")+'</div>'
           +'<div class="tdy-i"><div class="tdy-nm">'+esc2(t.customer||"—")+'</div>'
-          +(dirCorta(t)?'<div class="tdy-meta">'+esc2(dirCorta(t))+'</div>':'')
+          +(dirCorta(t)?'<div class="tdy-meta">'+(soloYo&&t.zone?esc2(t.zone)+' &middot; ':'')+esc2(dirCorta(t))+'</div>':'')
           +(md?'<div class="tdy-meta mod">'+esc2(md)+'</div>':'')
           +(estado?'<div class="tdy-pills">'+estado+'</div>':'')
           +'</div>'
+          +(soloYo&&typeof aspBmAcciones==="function"?aspBmAcciones(t):'')   /* v3.2.0 */
           +(m?'<div class="tdy-mm">'+dinero(m)+'</div>':'')
           +'</div>';
       });
@@ -62261,7 +62265,8 @@ function techCard(){
   if(p&&p.indexOf(me.name)<0)return '<div class="sc-card">'+L("Todavía no participas en el programa de bono. Pregunta en la oficina.","You are not part of the bonus program yet. Ask the office.")+'</div>';
   var r=evalNow([me.name]), row=r.rows[me.name], cs=r.criteria, wk=S.weekId(today());
   var segs=cs.map(function(c){ var s=S.statusOf(row[c.id],c); return s==="met"?"on":(s==="lost"?"lost":"risk") });
-  var H='<div class="sc-phone"><div class="sc-top"><div class="sc-mut2">'+L("Hola","Hi")+' '+h(me.name)+' · '+h(monthLabel(st.month))+'</div><div class="sc-earn">'+money(row.pay)+' <small>'+L("en camino de","on track of")+' '+money(row.max)+'</small></div><div class="sc-meter" style="grid-template-columns:repeat('+Math.max(1,cs.length)+',1fr)">'+segs.map(function(s){ return '<i class="'+s+'"></i>' }).join("")+'</div></div><div class="sc-pbody">';
+  var H='<div class="sc-phone"><div class="sc-top"><div class="sc-mut2">'+L("Hola","Hi")+' '+h(me.name)+' · '+h(monthLabel(st.month))+'</div><div class="sc-earn">'+money(row.pay)+' <small>'+L("en camino de","on track of")+' '+money(row.max)+'</small></div><div class="sc-meter" style="grid-template-columns:repeat('+Math.max(1,cs.length)+',1fr)">'+segs.map(function(s){ return '<i class="'+s+'"></i>' }).join("")+'</div>'+(typeof aspBmAroBono==="function"?aspBmAroBono(segs,money(row.pay),money(row.max)):"")   /* v3.3.0 */
+    +'</div><div class="sc-pbody">';
   if(st.settings.programStart&&today()<st.settings.programStart)H+='<div class="sc-crit"><div class="sc-cs">'+L("El programa empieza el","The program starts on")+' '+h(fmtDay(st.settings.programStart))+'.</div></div>';
   function box(c,status,text,extra){ return '<div class="sc-crit"><div class="sc-ch">'+h(critName(c))+'<span class="sc-st '+status[0]+'">'+status[1]+'</span></div><div class="sc-cs">'+text+'</div>'+(extra||"")+'</div>' }
   function base(s){ return {met:["ok",L("Vas bien","On track")],risk:["risk",L("Sin margen","No margin left")],lost:["bad",L("Perdido","Missed")],wait:["risk",L("En revisión","In review")]}[s]||["ok",""] }
@@ -71246,6 +71251,363 @@ html body:not(#_v1):not(#_v2):not(#_v3):not(#_v4):not(#_v5):not(#_v6):not(#_v7):
   window._dailyOfficeAiNotes=function(id){ window.aspNotasIA(id); };
   window.aspNotasIA._prueba={fecha:fecha,lineaQB:lineaQB,textoFactura:textoFactura,sinPrefijo:sinPrefijo};
 })();
+</script>
+<style id="aspenBalmuda">
+/* ESTILO BALMUDA (v3.2.0+) — el look de la muestra que Alberto aprobó el 6 dic 2026: títulos y números finos, círculos,
+   píldoras, curvas y barra flotante, con el vidrio Día / Ámbar de la app (nada azul). Solo presentación.
+   Borrar este bloque y <script id="aspenBalmudaScript"> = revertir. */
+/* ── fichas de la capa ── */
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18){--bm-linea:rgba(42,31,24,.16);--bm-panel2:rgba(255,246,236,.94);--bm-clf:rgba(194,98,28,.12);--bm-luego:#B98F66;
+  --bm-ok:#116B32;--bm-okf:rgba(17,107,50,.10);--bm-fondo:#F6EADD;--bm-sombra:0 12px 34px rgba(120,72,30,.20)}
+html body.dark-mode:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18){--bm-linea:rgba(246,238,230,.16);--bm-panel2:rgba(52,38,28,.94);--bm-clf:rgba(232,146,61,.18);--bm-luego:#D9B48C;
+  --bm-ok:#86EFAC;--bm-okf:rgba(134,239,172,.14);--bm-fondo:#1A120D;--bm-sombra:0 14px 40px rgba(0,0,0,.5)}
+
+/* ── base: títulos finos ── */
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) .hdr h1{font-weight:300!important;letter-spacing:-.015em!important}
+
+/* ── barra de abajo flotante (teléfono) ── */
+@media(max-width:900px){
+html body.asp-shell:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspShell{left:10px!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;
+  border-radius:33px!important;border:1px solid var(--bm-linea)!important;padding:6px!important;box-shadow:var(--bm-sombra)!important}
+html body.asp-shell:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspShell .as-i{border-radius:26px!important;transition:transform .18s}
+html body.asp-shell:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspShell .as-i:active{transform:scale(.93)}
+html body.asp-shell:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspShell .as-i.on{background:transparent!important;box-shadow:none!important}
+html body.asp-shell:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspShell .as-i.on::before{display:none!important}
+html body.asp-shell:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspShell .as-i .as-ico{width:46px;height:28px;border-radius:14px;display:grid!important;place-items:center;transition:background .3s}
+html body.asp-shell:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspShell .as-i.on .as-ico{background:var(--bm-clf)!important;color:var(--ac)!important}
+}
+
+/* ── Hoy: hora grande y reloj del día ── */
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-cab{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 6px 16px}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-izq{min-width:0}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-hora{font-size:74px!important;font-weight:200!important;line-height:.95;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-sub{font-size:14px!important;font-weight:500!important;color:var(--i2);margin-top:8px}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-dial{position:relative;width:120px;height:112px;flex:none}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-dial svg{display:block;overflow:visible}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-pista{fill:none;stroke:var(--bm-linea);stroke-width:2;stroke-linecap:round}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-arco{fill:none;stroke:var(--bm-luego);stroke-width:5;stroke-linecap:round}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-arco.hecha{stroke:var(--i3)}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-arco.now{stroke:var(--ac);stroke-width:9}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-aro{fill:none;stroke:var(--ac);stroke-width:7;stroke-linecap:round}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-aguja path{fill:var(--ac)}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-empuje{animation:bmEmpuje 1.8s ease-in-out infinite}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-centro{position:absolute;left:0;right:0;top:35px;display:flex;flex-direction:column;align-items:center;gap:1px}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-centro b{font-size:28px!important;font-weight:200!important;line-height:1;color:var(--ink);letter-spacing:-.01em}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-centro span{font-size:10px!important;font-weight:600!important;letter-spacing:.1em;text-transform:uppercase;color:var(--i2)}
+@keyframes bmEmpuje{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes bmPulso{0%{box-shadow:0 0 0 0 rgba(232,146,61,.55)}100%{box-shadow:0 0 0 12px rgba(232,146,61,0)}}
+
+/* ── Hoy: la siguiente ── */
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .tdy-next{border-radius:26px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .tdy-next h2{font-weight:300!important;font-size:26px!important;letter-spacing:-.01em!important}
+
+/* ── Hoy del técnico: la ruta con costura, nodos y botones redondos ── */
+html body.role-tech:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .tdy-rh,html body.role-tech:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .tdy-th{display:none!important}
+html body.role-tech:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .tdy-cols{display:block!important}
+html body.role-tech:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .tdy-col{position:relative!important;background:transparent!important;box-shadow:none!important;border:0!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0 0 0 34px!important;overflow:visible!important;border-radius:0!important;margin:0!important}
+html body.role-tech:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .tdy-col::before{content:""!important;position:absolute!important;left:15px;right:auto;top:30px;bottom:44px;width:0;height:auto;
+  border:0;border-left:2px dashed var(--bm-linea);background:none;border-radius:0;opacity:1}
+html body.role-tech:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .tdy-card{position:relative!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:6px 10px!important;
+  align-items:center!important;border-radius:22px!important;margin:0 0 10px!important;padding:12px 12px 14px 16px!important;overflow:visible!important}
+html body.role-tech:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .tdy-card::before{content:""!important;position:absolute!important;left:-27px;right:auto;top:24px;bottom:auto;width:16px;height:16px;
+  box-sizing:border-box;border-radius:50%;border:2px solid var(--i3);background:var(--bm-fondo);opacity:1;transform:none}
+html body.role-tech:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .tdy-card.hecha::before,html body.role-tech:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .tdy-card.bm-ida::before{background:var(--bm-ok);border-color:var(--bm-ok)}
+html body.role-tech:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .tdy-card.now::before{background:var(--ac);border-color:var(--ac);animation:bmPulso 1.8s ease-out infinite}
+html body.role-tech:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .tdy-card.now{outline:1.5px solid var(--ac);outline-offset:-1.5px}
+html body.role-tech:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .tdy-card .tdy-hh{grid-column:1;grid-row:1;width:auto!important;padding:0!important;font-size:26px!important;font-weight:200!important;
+  letter-spacing:-.01em;line-height:1.1;color:var(--ink)!important}
+html body.role-tech:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .tdy-card .bm-acc{grid-column:2;grid-row:1;display:flex;gap:8px}
+html body.role-tech:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .tdy-card .tdy-i{grid-column:1/-1;grid-row:2;min-width:0}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-r{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;border:1px solid var(--bm-linea);
+  background:var(--bm-panel2);color:var(--ink);text-decoration:none;transition:transform .18s}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-r:active{transform:scale(.92)}
+
+/* ── hoja del ticket: sin azul, píldoras y curvas (mismo contenido) ── */
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .asp-cin>div{background:var(--bm-panel2)!important;border:1px solid var(--bm-linea)!important;border-radius:26px!important;padding:16px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .asp-cin>div>div:first-child{color:var(--ink)!important;font-weight:600!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .asp-cin>div>div:nth-child(2){color:var(--i2)!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody [id^="checkInBtn_"]{border-radius:29px!important;min-height:58px!important;transition:transform .18s}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody [id^="checkInBtn_"]:active{transform:scale(.97)}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody a.asp-dt-cta{border-radius:27px!important;min-height:54px;box-sizing:border-box}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody>a.asp-l-sec{border-radius:27px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody a.sms-tpl{border-radius:22px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .dt-sec{position:relative;border-top:0!important;margin-top:18px!important;padding-top:20px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .dt-sec::before{content:"";position:absolute;left:0;right:0;top:0;height:12px;border:0;border-top:1.5px solid var(--bm-linea);border-radius:50%/12px 12px 0 0;transform:scaleY(-1)}
+@media(prefers-reduced-motion:reduce){html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .bm-empuje,html body.role-tech:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg16 .tdy-card.now::before{animation:none}}
+
+/* ══ fase 2 (v3.3.0) ══ */
+/* ── visita en curso: el círculo del tiempo en sitio ── */
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .asp-cin>div[style*="fefce8"]{border-color:var(--ac)!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .bm-circ{position:relative;width:220px;height:220px;margin:0 auto 12px}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .bm-circ svg{display:block;overflow:visible}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .bm-c-bisel line{stroke:var(--i3);stroke-width:.9;stroke-linecap:round}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .bm-c-bisel line.g{stroke-width:1.7}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .bm-c-pista{fill:none;stroke:var(--bm-linea);stroke-width:8}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .bm-c-aro{fill:none;stroke:var(--ac);stroke-width:8;stroke-linecap:round;transition:stroke-dasharray 1s cubic-bezier(.2,.8,.2,1)}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .bm-c-flecha path{fill:var(--ac)}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .bm-c-flecha .bm-empuje{animation:bmEmpuje 1.8s ease-in-out infinite}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .bm-c-centro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .bm-c-centro b{font-size:54px!important;font-weight:200!important;line-height:1;letter-spacing:-.02em;color:var(--ink)!important;font-variant-numeric:tabular-nums}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .bm-c-centro span{font-size:10px!important;font-weight:600!important;letter-spacing:.14em;text-transform:uppercase;color:var(--i2)!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .asp-cin>div>.bm-circ+div{justify-content:center!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .asp-cin>div>.bm-circ+div+div{text-align:center!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .asp-pausa-btn{border-radius:26px!important;min-height:50px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody [id^="checkOutBtn_"]{border-radius:29px!important;min-height:58px!important;transition:transform .18s}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody [id^="checkOutBtn_"]:active{transform:scale(.97)}
+
+/* ── reporte: los pasos sobre la curva ── */
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspFrSteps{position:relative!important;margin:8px 0 18px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspFrSteps::after{content:"";position:absolute;left:12.5%;right:12.5%;top:13px;height:22px;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 22' preserveAspectRatio='none'%3E%3Cpath d='M0 1 Q50 41 100 1' fill='none' stroke='%232A1F18' stroke-opacity='.34' stroke-width='2' stroke-dasharray='2 6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") no-repeat center/100% 100%}
+html body.dark-mode:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspFrSteps::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 22' preserveAspectRatio='none'%3E%3Cpath d='M0 1 Q50 41 100 1' fill='none' stroke='%23F6EEE6' stroke-opacity='.34' stroke-width='2' stroke-dasharray='2 6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E")}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspFrSteps li{padding-top:56px!important;text-align:center!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspFrSteps li::before{display:none!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspFrSteps li b{position:absolute!important;left:50%;top:0;width:28px;height:28px;margin:0 0 0 -14px!important;box-sizing:border-box;border-radius:50%;
+  display:grid!important;place-items:center;border:2px solid var(--i3);background:var(--bm-fondo);color:var(--i2)!important;font-size:12px!important;
+  letter-spacing:0!important;opacity:1!important;z-index:1;transition:background .35s,border-color .35s,box-shadow .35s}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspFrSteps li:nth-child(2) b,html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspFrSteps li:nth-child(3) b{top:18px}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspFrSteps li.done b{background:var(--bm-ok);border-color:var(--bm-ok);color:var(--bm-fondo)!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspFrSteps li.now b{background:var(--ac);border-color:var(--ac);color:#2A1408!important;box-shadow:0 0 0 5px var(--bm-clf)}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspFrSteps li.now{color:var(--ink)!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg0 #modeSel .mode-btn{border-radius:24px!important}
+
+/* ── Puntajes del técnico: el bono en un aro ── */
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg18 .sc-top:has(.bm-bono) .sc-earn,html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg18 .sc-top:has(.bm-bono) .sc-meter{display:none!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg18 .bm-bono{position:relative;width:176px;height:176px;margin:12px auto 0}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg18 .bm-bono svg{display:block}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg18 .bm-b-arco{fill:none;stroke:var(--ac);stroke-width:11;stroke-linecap:round}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg18 .bm-b-arco.risk{stroke:#FBBF24}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg18 .bm-b-arco.lost{stroke:rgba(255,255,255,.42);stroke-width:4;stroke-dasharray:1 11}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg18 .bm-b-centro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#fff}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg18 .bm-b-centro b{font-size:46px!important;font-weight:200!important;line-height:1;letter-spacing:-.02em;color:#fff!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg18 .bm-b-centro span{font-size:11px!important;font-weight:500!important;color:rgba(255,255,255,.8)!important}
+
+/* ── menú del avatar: mismas curvas ── */
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspProfile{border-radius:26px!important}
+@media(prefers-reduced-motion:reduce){html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .bm-c-flecha .bm-empuje{animation:none}html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #tktDetailBody .bm-c-aro{transition:none}}
+
+/* ══ fase 3 (v3.4.0) — oficina: mismas curvas, píldoras y cifras finas (ninguna pantalla cambia de sitio ni de tamaño) ══ */
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18){--bm-aviso:#B7791F;--bm-mal:#B91C1C}
+html body.dark-mode:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18){--bm-aviso:#FBBF24;--bm-mal:#FCA5A5}
+
+/* ── barra lateral (escritorio): la sección activa en píldora ── */
+@media(min-width:901px){
+html body.asp-shell:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspShell .as-i{border-radius:22px!important}
+html body.asp-shell:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspShell .as-i.on{background:rgba(255,255,255,.09)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.17)!important;border-color:transparent!important}
+html body.asp-shell:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspShell .as-i.on .as-ico{color:var(--ac)!important}
+}
+
+/* ── «Te necesita ahora»: cada número en su círculo; el color del círculo dice la urgencia ── */
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspCAhora{border-radius:26px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspCAhora h2{font-weight:300!important;letter-spacing:-.01em!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspCAhora li .asp-c-dot{display:none!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspCAhora li .asp-c-ahora-t{display:flex!important;align-items:center!important;gap:12px}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspCAhora li b{display:inline-grid!important;place-items:center;flex:none;width:44px;height:44px;box-sizing:border-box;border-radius:50%!important;
+  border:1.5px solid var(--bm-aviso);font-size:19px!important;font-weight:300!important;letter-spacing:-.01em;color:var(--ink)!important;margin:0!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspCAhora li.mal b{border-color:var(--bm-mal)}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #aspCAhora li.bien b{border-color:var(--bm-ok)}
+
+/* ── Diario y listas de tickets ── */
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) .wrap .tkt{border-radius:22px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) .wrap .tech-col{border-radius:24px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) .wrap .apl-lenses{border-radius:24px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) .wrap .apl-lenses button{border-radius:20px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) .wrap input.search-bar{border-radius:24px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) .wrap .asp-c-linea{border-radius:14px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) .wrap .asp-c-frase b{font-weight:300!important;font-size:24px!important}
+
+/* ── Calendario ── */
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg4 .cal-views{border-radius:24px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg4 .cal-vb{border-radius:20px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg4 .cal-nav{border-radius:20px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg4 #calGrid{border-radius:20px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg4 .cal-event{border-radius:12px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg4 #timeOffBtn{border-radius:20px!important}
+
+/* ── Registro ── */
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg5 .zone-card-item{border-radius:22px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg5 .zone-card-hdr{border-radius:22px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg5 .slog-stab{border-radius:22px!important}
+
+/* ── Clientes ── */
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg6 .qb-cust-shell{border-radius:26px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg6 #searchCust{border-radius:22px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg6 #qbCustSort{border-radius:16px!important}
+
+/* ── Puntajes de oficina ── */
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg18 .sc-mk{border-radius:22px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg18 .sc-mk-v{font-weight:300!important;letter-spacing:-.02em!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg18 .sc-tcard,html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg18 .sc-mgr-att,html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg18 .sc-mgr-tw{border-radius:24px!important}
+html body:not(#_b1):not(#_b2):not(#_b3):not(#_b4):not(#_b5):not(#_b6):not(#_b7):not(#_b8):not(#_b9):not(#_b10):not(#_b11):not(#_b12):not(#_b13):not(#_b14):not(#_b15):not(#_b16):not(#_b17):not(#_b18) #pg18 .sc-pill{border-radius:16px!important}
+</style>
+<script id="aspenBalmudaScript">
+/* ═══ ESTILO BALMUDA · fase 1 (v3.2.0) — la cabecera del Hoy y los botones de cada parada ═══
+   Alberto, 6 dic 2026: vio la muestra, «me gustan todas… hazlo todo». Solo cambia cómo se ve.
+   Nada de esto se inserta después de pintar: `pinta()` del Hoy llama a aspBmCabeza / aspBmAcciones mientras arma
+   su HTML, así que la cabecera llega en la misma pasada que la ruta (la app «parpadeaba» cuando otra capa
+   retocaba la pantalla ya pintada). El reloj avanza con aspBmTic, que solo cambia tres textos: no repinta. */
+(function(){
+"use strict";
+if(window.__aspBm1)return; window.__aspBm1=true;
+var H0=7, H1=19;                                    /* el reloj del día va de 7 a 19 h */
+function L(es,en){ try{ return (typeof APP_LANG!=="undefined"&&APP_LANG==="en")?en:es }catch(_e){ return es } }
+function e2(s){ s=String(s==null?"":s); try{ return esc(s) }catch(_e){ return s.replace(/[&<>"']/g,"") } }
+function dos(n){ return (n<10?"0":"")+n }
+function horaDe(t){ var m=/^(\d{1,2}):(\d{2})/.exec(String(t&&t.arrival||"")); return m?(+m[1]+(+m[2])/60):null }
+function ang(h){ return -150+(Math.max(H0,Math.min(H1,h))-H0)/(H1-H0)*300 }
+function pt(h,r){ var a=ang(h)*Math.PI/180; return (60+r*Math.sin(a)).toFixed(1)+" "+(60-r*Math.cos(a)).toFixed(1) }
+function arco(h1,h2,r){ return "M"+pt(h1,r)+" A"+r+" "+r+" 0 "+((ang(h2)-ang(h1))>180?1:0)+" 1 "+pt(h2,r) }
+function ahoraH(){ var d=new Date(); return d.getHours()+d.getMinutes()/60 }
+function horaTxt(){ var d=new Date(); return d.getHours()+":"+dos(d.getMinutes()) }
+/* lo que va al centro del reloj: cuánto falta para la siguiente parada */
+function falta(hSig){
+  if(hSig==null||isNaN(hSig))return {n:"—",u:L("sin hora","no time")};
+  var m=Math.round((hSig-ahoraH())*60);
+  if(m<=0)return {n:L("ya","now"),u:L("es la hora","it’s time")};
+  if(m<60)return {n:String(m),u:"min"};
+  return {n:Math.floor(m/60)+":"+dos(m%60),u:"h"};
+}
+function centro(c){ return "<b>"+e2(c.n)+"</b><span>"+e2(c.u)+"</span>" }
+
+/* lista = paradas de hoy · sig = la siguiente abierta · yo = nombre del técnico (o null en oficina)
+   abiertas = las que faltan por visitar · conReporte = cuántas ya tienen reporte */
+window.aspBmCabeza=function(lista,sig,yo,abiertas,conReporte){
+  try{
+    lista=lista||[]; abiertas=abiertas||[];
+    var n=lista.length, listas=n-abiertas.length, R=46, svg="", cen, rot, extra="";
+    var sub=n?(n+" "+L(n===1?"parada":"paradas",n===1?"stop":"stops")+" · "+listas+" "+L(listas===1?"lista":"listas","done"))
+             :L("Nada agendado para hoy","Nothing scheduled today");
+    if(yo){
+      /* técnico: un arco por parada con hora; la aguja es la hora de ahora */
+      svg+='<path class="bm-pista" d="'+arco(H0,H1,R)+'"></path>';
+      lista.forEach(function(t){
+        var h=horaDe(t); if(h==null)return;
+        var cls=abiertas.indexOf(t)<0?"hecha":(t===sig?"now":"luego");
+        svg+='<path class="bm-arco '+cls+'" d="'+arco(h,Math.min(H1,h+1),R)+'"></path>';
+      });
+      svg+='<g class="bm-aguja" transform="rotate('+ang(ahoraH()).toFixed(1)+' 60 60)"><g class="bm-empuje"><path d="M60 9 l-4 -7 h8 z"></path></g></g>';
+      var hs=sig?horaDe(sig):null;
+      if(sig){ cen=falta(hs); extra=' data-sig="'+(hs==null?"":hs.toFixed(3))+'"'; rot=L("Reloj del día: ","Day clock: ")+sub; }
+      else { cen={n:listas+"/"+n,u:L(n?"listas":"hoy","done")}; rot=sub; }
+    }else{
+      /* oficina: con 12 paradas de 5 técnicos los arcos no se leerían; va el aro de reportes */
+      var f=n?Math.max(0,Math.min(1,(conReporte||0)/n)):0, C=2*Math.PI*R;
+      svg+='<circle class="bm-pista" cx="60" cy="58" r="'+R+'"></circle>'
+         +'<circle class="bm-aro" cx="60" cy="58" r="'+R+'" stroke-dasharray="'+(C*f).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 60 58)"></circle>';
+      cen={n:(conReporte||0)+"/"+n,u:L("reportes","reports")}; rot=(conReporte||0)+" "+L("de","of")+" "+n+" "+L("reportes","reports");
+    }
+    return '<div class="bm-cab"><div class="bm-izq"><div class="bm-hora">'+horaTxt()+'</div><div class="bm-sub">'+e2(sub)+'</div></div>'
+      +'<div class="bm-dial'+(yo?"":" bm-ofi")+'" role="img" aria-label="'+e2(rot)+'"'+extra+'>'
+      +'<svg viewBox="0 0 120 112" width="120" height="112" aria-hidden="true">'+svg+'</svg>'
+      +'<div class="bm-centro">'+centro(cen)+'</div></div></div>';
+  }catch(_e){ return "" }
+};
+
+/* llamar y texto en cada parada del técnico (los mismos enlaces tel:/sms: de la hoja) */
+var IC_TEL='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg>';
+var IC_SMS='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"></path></svg>';
+window.aspBmAcciones=function(t){
+  try{
+    var p=String((t&&t.phones&&t.phones.length?t.phones[0]:(t&&t.phone))||"").replace(/[^0-9+]/g,"");
+    if(p.length<10)return "";
+    var n=e2(t.customer||"");
+    return '<div class="bm-acc">'
+      +'<a class="bm-r" href="tel:'+p+'" onclick="event.stopPropagation()" aria-label="'+L("Llamar a ","Call ")+n+'" title="'+L("Llamar","Call")+'">'+IC_TEL+'</a>'
+      +'<a class="bm-r" href="sms:'+p+'" onclick="event.stopPropagation()" aria-label="'+L("Mandar texto a ","Text ")+n+'" title="'+L("Texto","Text")+'">'+IC_SMS+'</a></div>';
+  }catch(_e){ return "" }
+};
+
+/* el reloj avanza: solo cambia la hora, la aguja y el centro. No toca la ruta. */
+window.aspBmTic=function(){
+  try{
+    var pg=document.getElementById("pg16"); if(!pg||!pg.classList.contains("show"))return;
+    var cab=pg.querySelector(".bm-cab"); if(!cab)return;
+    var h=cab.querySelector(".bm-hora"), txt=horaTxt(); if(h&&h.textContent!==txt)h.textContent=txt;
+    var d=cab.querySelector(".bm-dial"); if(!d||d.classList.contains("bm-ofi"))return;
+    var ag=d.querySelector(".bm-aguja"), rot="rotate("+ang(ahoraH()).toFixed(1)+" 60 60)";
+    if(ag&&ag.getAttribute("transform")!==rot)ag.setAttribute("transform",rot);
+    if(d.hasAttribute("data-sig")){
+      var v=d.getAttribute("data-sig"), c=d.querySelector(".bm-centro"), nuevo=centro(falta(v===""?null:parseFloat(v)));
+      if(c&&c.innerHTML!==nuevo)c.innerHTML=nuevo;
+    }
+  }catch(_e){}
+};
+setInterval(window.aspBmTic,20000);
+})();
+
+/* ═══ ESTILO BALMUDA · fase 2 (v3.3.0) — el círculo del tiempo en sitio y el aro del bono ═══
+   Las dos piezas salen del mismo HTML que arma la app (parches de una línea en _checkInPanelHTML y en Puntajes):
+   nada entra después de pintar. aspBmTic2 mantiene vivo el círculo cambiando tres valores, sin repintar la hoja. */
+(function(){
+"use strict";
+if(window.__aspBm2)return; window.__aspBm2=true;
+function L(es,en){ try{ return (typeof APP_LANG!=="undefined"&&APP_LANG==="en")?en:es }catch(_e){ return es } }
+function e2(s){ s=String(s==null?"":s); try{ return esc(s) }catch(_e){ return s.replace(/[&<>"']/g,"") } }
+function dos(n){ return (n<10?"0":"")+n }
+function hm(min){ min=Math.max(0,Math.round(min)||0); return Math.floor(min/60)+":"+dos(min%60) }
+var RC=82, CC=2*Math.PI*RC, BISEL="";
+(function(){
+  for(var i=0;i<60;i++){
+    var a=i/60*2*Math.PI, r1=101, r2=r1-(i%5===0?9:5);
+    BISEL+='<line'+(i%5===0?' class="g"':'')+' x1="'+(110+r1*Math.sin(a)).toFixed(1)+'" y1="'+(110-r1*Math.cos(a)).toFixed(1)
+          +'" x2="'+(110+r2*Math.sin(a)).toFixed(1)+'" y2="'+(110-r2*Math.cos(a)).toFixed(1)+'"></line>';
+  }
+})();
+function dash(min){ return (CC*((min%60)/60)).toFixed(1)+" "+CC.toFixed(1) }
+function giro(min){ return "rotate("+(((min%60)/60)*360).toFixed(1)+" 110 110)" }
+
+/* min = minutos en sitio YA sin las pausas (el mismo número que escribe el panel) · inT = hora de llegada */
+window.aspBmCirculo=function(min,inT,t){
+  try{
+    min=Math.max(0,Math.round(min)||0);
+    var ini=(inT&&inT.getTime)?inT.getTime():0, pausa=0;
+    try{ if(typeof _aspPausaMin==="function")pausa=Number(_aspPausaMin(t))||0 }catch(_p){}
+    return '<div class="bm-circ" data-ini="'+ini+'" data-pausa="'+pausa+'" role="img" aria-label="'+L("Tiempo en sitio: ","Time on site: ")+hm(min)+'">'
+      +'<svg viewBox="0 0 220 220" width="220" height="220" aria-hidden="true">'
+      +'<g class="bm-c-bisel">'+BISEL+'</g>'
+      +'<circle class="bm-c-pista" cx="110" cy="110" r="'+RC+'"></circle>'
+      +'<circle class="bm-c-aro" cx="110" cy="110" r="'+RC+'" stroke-dasharray="'+dash(min)+'" transform="rotate(-90 110 110)"></circle>'
+      +'<g class="bm-c-flecha" transform="'+giro(min)+'"><g class="bm-empuje"><path d="M110 16 l-5 -9 h10 z"></path></g></g>'
+      +'</svg><div class="bm-c-centro"><b>'+hm(min)+'</b><span>'+L("en sitio","on site")+'</span></div></div>';
+  }catch(_e){ return "" }
+};
+
+window.aspBmTic2=function(){
+  try{
+    var cs=document.querySelectorAll("#tktDetailBody .bm-circ"); if(!cs.length)return;
+    for(var i=0;i<cs.length;i++){
+      var c=cs[i], ini=Number(c.getAttribute("data-ini"))||0; if(!ini)continue;
+      var min=Math.max(0,Math.round((Date.now()-ini)/60000)-(Number(c.getAttribute("data-pausa"))||0));
+      var b=c.querySelector(".bm-c-centro b"), txt=hm(min); if(!b||b.textContent===txt)continue;
+      b.textContent=txt;
+      var aro=c.querySelector(".bm-c-aro"), fl=c.querySelector(".bm-c-flecha");
+      if(aro)aro.setAttribute("stroke-dasharray",dash(min));
+      if(fl)fl.setAttribute("transform",giro(min));
+      /* el renglón «desde 09:15 AM · 1h 12m»: solo cambia lo que va después del último punto medio */
+      var d=c.parentNode?c.parentNode.querySelector(".bm-dur"):null;
+      if(d&&typeof _fmtElapsed==="function"){ var tx=d.textContent, k=tx.lastIndexOf("\u00b7 "); if(k>=0)d.textContent=tx.slice(0,k+2)+_fmtElapsed(min); }
+    }
+  }catch(_e){}
+};
+setInterval(window.aspBmTic2,20000);
+
+/* Puntajes del técnico: el bono al centro de un aro con un tramo por criterio (on · risk · lost) */
+window.aspBmAroBono=function(segs,pay,max){
+  try{
+    segs=segs||[]; var n=Math.max(1,segs.length), R=70, svg="";
+    function p(g){ var a=g*Math.PI/180; return (88+R*Math.sin(a)).toFixed(1)+" "+(88-R*Math.cos(a)).toFixed(1) }
+    for(var i=0;i<n;i++){
+      var g1=i*360/n+(n>1?7:0), g2=(i+1)*360/n-(n>1?7:0.1);
+      svg+='<path class="bm-b-arco '+e2(segs[i]||"on")+'" d="M'+p(g1)+' A'+R+' '+R+' 0 '+((g2-g1)>180?1:0)+' 1 '+p(g2)+'"></path>';
+    }
+    return '<div class="bm-bono" role="img" aria-label="'+e2(pay)+' '+L("en camino de","on track of")+' '+e2(max)+'">'
+      +'<svg viewBox="0 0 176 176" width="176" height="176" aria-hidden="true">'+svg+'</svg>'
+      +'<div class="bm-b-centro"><b>'+e2(pay)+'</b><span>'+L("en camino de","on track of")+' '+e2(max)+'</span></div></div>';
+  }catch(_e){ return "" }
+};
+})();
+
 </script>
 </body>
 </html>
