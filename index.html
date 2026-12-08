@@ -7534,7 +7534,7 @@ var STAFF_REQUIRED=true;   // v1.11.1 — candado activo: la app confía solo en
    El SW anuncia la suya por SW_ACTIVATED y abajo se comparan: si difieren,
    hay una mezcla de versiones instalada (el dolor de siempre: sw v1.9.x con
    index "v1.11.x"). Se acabaron los números paralelos por feature. */
-var APP_VERSION="3.4.1";
+var APP_VERSION="3.4.2";
 var BUILD_DATE="2026-11-03";
 /* v2.90.0 — LA regla de «termino en vuelta» (no se termino, o la oficina la movio). `status` cambia si alguien
    edita el reporte; el vinculo a la vuelta (`reschedDispatchId` en el REPORTE) no. Una cita (dispatch) vieja que
@@ -29258,11 +29258,19 @@ function _fmtElapsed(mins){
 
 // Get current GPS via browser API. One-shot, foreground-only — does NOT
 // require background location permission (just regular geolocation prompt).
+/* v3.4.2 — NADA DEL CHECK-IN PUEDE QUEDARSE ESPERANDO PARA SIEMPRE (8 dic: un técnico en Illinois, sin datos, con el botón
+   clavado en «Getting GPS…»). El check-in esperaba tres cosas en fila sin tope y con ese mismo rótulo: el GPS, el mapa
+   que ubica la dirección (hasta 18 consultas por internet) y la confirmación del servidor (que sin datos no llega nunca,
+   ver v2.18.1). _aspTope corta cualquier espera. */
+function _aspTope(pr,ms){ return Promise.race([pr,new Promise(function(_r,rej){ setTimeout(function(){ rej(new Error("tope")); },ms); })]); }
 function _getCurrentGPS(){
   return new Promise(function(resolve,reject){
     if(!navigator.geolocation){reject(new Error("GPS not available on this device"));return}
-    navigator.geolocation.getCurrentPosition(
+    /* el iPhone a veces no contesta nada (ni posición ni error, aunque se le pida timeout): vigilante propio de 16 s */
+    var hecho=false, vig=setTimeout(function(){ if(hecho)return; hecho=true; reject(new Error("Timed out — try again")); },16000);
+    try{ navigator.geolocation.getCurrentPosition(
       function(pos){
+        if(hecho)return; hecho=true; clearTimeout(vig);
         resolve({
           lat:pos.coords.latitude,
           lng:pos.coords.longitude,
@@ -29270,6 +29278,7 @@ function _getCurrentGPS(){
         });
       },
       function(err){
+        if(hecho)return; hecho=true; clearTimeout(vig);
         let msg="GPS error";
         if(err.code===1)msg="Location permission denied — enable it in browser settings";
         else if(err.code===2)msg="Could not get location — make sure GPS is on";
@@ -29277,7 +29286,7 @@ function _getCurrentGPS(){
         reject(new Error(msg));
       },
       {enableHighAccuracy:true,timeout:15000,maximumAge:30000}
-    );
+    ); }catch(_e){ if(!hecho){ hecho=true; clearTimeout(vig); reject(new Error("GPS error")); } }
   });
 }
 
@@ -29300,7 +29309,15 @@ async function _ticketAddressCoords(t){
 
 // ─── Check-in flow ─────────────────────────────────────────────────
 
+/* v3.4.2 — una sola llegada en curso por ticket: si la hoja se re-pinta a media espera y el técnico toca de nuevo,
+   no se lanza otra (cada una escribía su propia hora y ganaba la última). */
+var _aspLlegando={};
 async function _doCheckIn(ticketId){
+  if(_aspLlegando[ticketId]){ var b=document.getElementById("checkInBtn_"+ticketId); if(b){b.disabled=true;b.textContent="Getting GPS…"} return; }
+  _aspLlegando[ticketId]=1;
+  try{ return await _doCheckIn0(ticketId); } finally{ delete _aspLlegando[ticketId]; }
+}
+async function _doCheckIn0(ticketId){
   const t=[...active,...done].find(function(x){return x.id===ticketId});
   if(!t){toast("Ticket not found","err");return}
   if(!currentUser){toast("Please log in first","err");return}
@@ -29311,17 +29328,16 @@ async function _doCheckIn(ticketId){
   const btn=document.getElementById("checkInBtn_"+ticketId);
   if(btn){btn.disabled=true;btn.textContent="Getting GPS…"}
 
-  let gps;
-  try{gps=await _getCurrentGPS()}
-  catch(e){
-    if(btn){btn.disabled=false;btn.innerHTML='<span style="font-size:var(--fs-xl)">▶</span>&nbsp; CHECK IN — I\'m here'}
-    toast(e.message||"GPS error","err");
-    return;
-  }
+  /* v3.4.2 — EL GPS YA NO PUEDE BLOQUEAR LA LLEGADA (la salida no se bloquea desde la v2.2.0). El check-in existe para
+     registrar la HORA; el geocerco es un extra. Sin permiso, sin señal o en un sótano el técnico se quedaba sin poder
+     marcar que llegó. Si no hay GPS se registra igual, sin coordenadas y sin verificar (checkInNoGps). */
+  let gps=null;
+  try{gps=await _getCurrentGPS()}catch(e){gps=null}
 
   // Compute distance to customer address (geofence check)
   let distanceM=null,verified=false;
-  const addrCoords=await _ticketAddressCoords(t);
+  let addrCoords=null;
+  if(gps){ try{addrCoords=await _aspTope(_ticketAddressCoords(t),4000)}catch(_e){addrCoords=null} }   /* el mapa, 4 s como mucho */
   if(addrCoords){
     distanceM=Math.round(_haversineMeters(gps.lat,gps.lng,addrCoords.lat,addrCoords.lng));
     verified=distanceM<=CHECKIN_GEOFENCE_OK_M;
@@ -29349,11 +29365,12 @@ async function _doCheckIn(ticketId){
   const nowIso=new Date().toISOString();
   const payload={
     checkInAt:nowIso,
-    checkInLat:gps.lat,
-    checkInLng:gps.lng,
+    checkInLat:gps?gps.lat:null,
+    checkInLng:gps?gps.lng:null,
     checkInDist:distanceM!==null?distanceM:-1, // -1 = no address to compare
     checkInVerified:verified,
-    checkInBy:currentUser.name
+    checkInBy:currentUser.name,
+    checkInNoGps:!gps
   };
   // v2.7.0: el fantasma ya no se ve en memoria (se limpia al entrar), pero
   // sigue en Firestore. El check-in real es el momento honesto de borrarlo:
@@ -29367,11 +29384,26 @@ async function _doCheckIn(ticketId){
     try{_audit("ghost-visit-cleared",{ticketId:t.id,customer:t.customer||"",
       note:"se borro el check-in/out heredado de otra visita al registrar el real"});}catch(_a){}
   }
+  if(btn)btn.textContent="Saving…";
   try{
-    await db.collection("tickets").doc(ticketId).update(payload);
+    /* v3.4.2 — con la persistencia activa update() no resuelve hasta que el SERVIDOR confirma (ver v2.18.1): sin datos la
+       promesa quedaba colgada y el botón clavado. La escritura local ya ocurrió y se sincroniza sola: pasados 3 s se
+       sigue y se avisa. El rechazo real del servidor se reporta, llegue cuando llegue. */
+    const wP=db.collection("tickets").doc(ticketId).update(payload);
+    let estado="wait",errSrv=null;
+    wP.then(function(){estado="ok"},function(e){estado="err";errSrv=e});
+    await Promise.race([wP.catch(function(){}),new Promise(function(r){setTimeout(r,3000)})]);
+    if(estado==="err")throw errSrv;
     // Update local cache so UI re-renders correctly
     Object.assign(t,payload);
-    if(verified){
+    const _es=(typeof APP_LANG!=="undefined"&&APP_LANG==="es");
+    if(estado==="wait"){
+      toast(_es?"✓ Llegada guardada en este teléfono — se sincroniza sola cuando haya señal":"✓ Check-in saved on this phone — it will sync when you have signal","warn");
+      wP.catch(function(e){ console.warn("[check-in] el servidor rechazó la escritura",e);
+        try{toast(_es?"El servidor rechazó la llegada — tócala otra vez":"The server rejected that check-in — tap it again","err")}catch(_e){} });
+    }else if(!gps){
+      toast(_es?"✓ Llegada registrada · sin GPS":"✓ Check-in recorded · no GPS","warn");
+    }else if(verified){
       toast("✓ Check-in recorded · "+(distanceM!==null?distanceM+"m from address":"no address on file"),"ok");
     }else if(distanceM===null||distanceM<=CHECKIN_GEOFENCE_WARN_M){
       toast("✓ Check-in recorded","ok");
@@ -29412,7 +29444,8 @@ async function _doCheckOut(ticketId){
 
   let distanceM=null,verified=false;
   if(gps){
-    const addrCoords=await _ticketAddressCoords(t);
+    let addrCoords=null;
+    try{addrCoords=await _aspTope(_ticketAddressCoords(t),4000)}catch(_e){addrCoords=null}   /* v3.4.2 — el mapa, 4 s como mucho */
     if(addrCoords){
       distanceM=Math.round(_haversineMeters(gps.lat,gps.lng,addrCoords.lat,addrCoords.lng));
       verified=distanceM<=CHECKIN_GEOFENCE_OK_M;
@@ -29436,11 +29469,23 @@ async function _doCheckOut(ticketId){
     checkOutNoGps:!gps
   };
   if(_pz){payload.pauses=_pz.pauses;payload.checkOutPauseMin=_pz.min;}
+  if(btn)btn.textContent="Saving…";
   try{
-    await db.collection("tickets").doc(ticketId).update(payload);
+    /* v3.4.2 — igual que la llegada: no se espera al servidor más de 3 s */
+    const wP=db.collection("tickets").doc(ticketId).update(payload);
+    let estado="wait",errSrv=null;
+    wP.then(function(){estado="ok"},function(e){estado="err";errSrv=e});
+    await Promise.race([wP.catch(function(){}),new Promise(function(r){setTimeout(r,3000)})]);
+    if(estado==="err")throw errSrv;
     Object.assign(t,payload);
     // Remove from "reminded" set since they checked out
     _checkOutRemindedTktIds.delete(ticketId);
+    const _es=(typeof APP_LANG!=="undefined"&&APP_LANG==="es");
+    if(estado==="wait"){
+      toast(_es?"✓ Salida guardada en este teléfono — se sincroniza sola cuando haya señal":"✓ Check-out saved on this phone — it will sync when you have signal","warn");
+      wP.catch(function(e){ console.warn("[check-out] el servidor rechazó la escritura",e);
+        try{toast(_es?"El servidor rechazó la salida — tócala otra vez":"The server rejected that check-out — tap it again","err")}catch(_e){} });
+    }else
     toast("✓ Check-out recorded · duration "+_fmtElapsed(durationMin)+(gps?"":" · sin GPS"),gps?"ok":"warn");
     if(typeof openTktDetail==="function")openTktDetail(ticketId);
     try{rndrA();rndrD();if(typeof rndrCal==="function")rndrCal()}catch(_e){}
@@ -29478,7 +29523,7 @@ function _checkInPanelHTML0(t){
     const inT=new Date(t.checkInAt);
     const outT=new Date(t.checkOutAt);
     const dur=t.checkOutDuration||Math.round((outT.getTime()-inT.getTime())/60000);
-    const inDistOK=t.checkInVerified||t.checkInDist<0;
+    const inDistOK=!t.checkInNoGps&&(t.checkInVerified||t.checkInDist<0);   /* v3.4.2 */
     const outDistOK=t.checkOutVerified||t.checkOutDist<0;
     const verifiedBadge=(inDistOK&&outDistOK)?
       '<span style="background:var(--c-success-bg);color:var(--c-success-fg);padding:3px 9px;border-radius:6px;font-size:var(--fs-sm);font-weight:700">✓ VERIFIED</span>':
