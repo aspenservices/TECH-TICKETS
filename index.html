@@ -3175,8 +3175,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--ac)!important;box-sha
              from the first phone call, not re-guessed in the field. -->
         <!-- Identical to the Field Report's Visit Type + Type of Work blocks, so the
              office sets billing at CALL time exactly the way the tech sees it later. -->
-        <div class="card"><div class="lbl">Visit Type</div><div class="w-row" style="flex-wrap:wrap;gap:6px"><button class="wb yes on-y" id="slVisitBtn1" onclick="slSetVisit(1)">1st Visit</button><button class="wb no" id="slVisitBtn2" onclick="slSetVisit(2)">2nd Visit</button><button class="wb" id="slVisitBtn3" onclick="slSetVisit(3)" style="flex:1;background:var(--c-paid-tint);border-color:var(--c-success-border);color:var(--c-success-fg)">CM</button><button class="wb" id="slVisitBtn4" onclick="slSetVisit(4)" style="flex:1;background:var(--c-danger-bg);border-color:var(--c-danger-border);color:var(--c-danger-fg)">Repeat</button><button class="wb" id="slVisitBtn5" onclick="slSetVisit(5)" style="flex:1;background:var(--c-info-bg);border-color:var(--c-info-border);color:var(--c-info-fg);display:inline-flex;align-items:center;justify-content:center;gap:6px"><span class="lucide-mount" data-lucide="package" data-size="14" data-color="var(--c-info-fg)"></span>Delivery</button><button class="wb" id="slVisitBtn6" onclick="slSetVisit(6);_slSpaMoveLabel()" style="flex:1 1 100%;margin-top:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px">🚚 Spa Move</button></div><div class="w-result rda-cov" id="slVisitInfo" style="margin-top:8px"><b>1st Visit</b> — TC $150 + $100/hr additional</div></div>
-        <div class="card"><div class="lbl">Type of Work <span class="sub">(select all)</span></div><div style="display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap"><div class="wt-row" id="slWtRow" style="flex:1;min-width:0"></div><button class="qadd" onclick="quickAddWT();setTimeout(_slRenderWT,700)" title="Add a new work type"><span class="qadd-plus">+</span><span>Add type</span></button></div></div>
+        <div class="card"><div class="lbl">Visit Type</div><div class="w-row" style="flex-wrap:wrap;gap:6px"><button class="wb yes on-y" id="slVisitBtn1" onclick="slSetVisit(1)">1st Visit</button><button class="wb no" id="slVisitBtn2" onclick="slSetVisit(2)">2nd Visit</button><button class="wb" id="slVisitBtn3" onclick="slSetVisit(3)" style="flex:1;background:var(--c-paid-tint);border-color:var(--c-success-border);color:var(--c-success-fg)">CM</button><button class="wb" id="slVisitBtn4" onclick="slSetVisit(4)" style="flex:1;background:var(--c-danger-bg);border-color:var(--c-danger-border);color:var(--c-danger-fg)">Repeat</button><button class="wb" id="slVisitBtn7" onclick="slSetVisit(7)" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px"><span class="lucide-mount" data-lucide="droplets" data-size="14"></span>Plat Flush</button><button class="wb" id="slVisitBtn5" onclick="slSetVisit(5)" style="flex:1;background:var(--c-info-bg);border-color:var(--c-info-border);color:var(--c-info-fg);display:inline-flex;align-items:center;justify-content:center;gap:6px"><span class="lucide-mount" data-lucide="package" data-size="14" data-color="var(--c-info-fg)"></span>Delivery</button><button class="wb" id="slVisitBtn6" onclick="slSetVisit(6);_slSpaMoveLabel()" style="flex:1 1 100%;margin-top:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px">🚚 Spa Move</button></div><div class="w-result rda-cov" id="slVisitInfo" style="margin-top:8px"><b>1st Visit</b> — TC $150 + $100/hr additional</div><div class="slcf-pills" id="slPlatSwimRow" style="display:none;margin-top:8px"><label style="min-height:40px"><input type="checkbox" id="slPlatSwim" onchange="slSetVisit(7)"><span id="slPlatSwimTxt">Swim spa — $600</span></label></div></div>
+        <!-- v3.4.3 (8 dic 2026) — aquí estaba la tarjeta «Type of Work». Alberto: «es innecesario el type of work aquí… lo que más
+             necesitamos es el visit type». El único trabajo que la llamada marca ahora es el Plat Flush, con su botón arriba. El
+             reporte del técnico conserva su Type of Work. -->
         <div class="form-section-card" style="margin-bottom:16px;background:var(--c-info-bg);border:1.5px solid var(--c-info-border);border-radius:14px;padding:16px 18px">
           <div class="form-section-header" style="display:flex;align-items:center;gap:8px;margin-bottom:10px;color:var(--c-info-fg);font-weight:800;font-size:14px;letter-spacing:.3px">🛁 SPA DESCRIPTION <span style="font-weight:500;font-size:12px;color:var(--i3);text-transform:none;letter-spacing:0">— model, serial number, equipment</span></div>
           <textarea id="slSpaDesc" rows="7" placeholder="e.g. Aspen ES Elite 2024 · Serial #ASP-12345 · Standard pump · LED lights..." oninput="slSpaDescChanged()" style="width:100%;min-height:160px;padding:14px 16px;border:2px solid #cdd6df;border-radius:12px;font-size:15px;line-height:1.5;resize:vertical;outline:none;font-family:inherit;background:#fff;transition:border-color .15s,box-shadow .15s;box-sizing:border-box"></textarea>
@@ -3210,10 +3212,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--ac)!important;box-sha
                #slReported, que NO EXISTIA -> el campo se grababa SIEMPRE vacio y se
                perdia lo que el cliente reporto. Separado a proposito de slNotes:
                "lo reportado" vs "lo encontrado" es la metrica de calidad real. -->
-          <div style="margin-bottom:10px">
-            <div style="font-size:var(--fs-xs);font-weight:800;color:var(--i2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.3px">📣 What the customer said</div>
-            <input type="text" id="slReported" placeholder="In their words — e.g. 'not heating', 'noisy when it starts'" style="width:100%;padding:11px 13px;border:2px solid #cdd6df;border-radius:10px;font-size:14px;font-family:inherit;outline:none;box-sizing:border-box;background:#fff">
-          </div>
+          <!-- v3.4.3 — la caja «What the customer said» ya no se muestra (Alberto: «no lo ocupo nunca, pongo today's update nada más»).
+               El campo sigue aquí, oculto: la entrada de cubiertas lo llena sola y slCreateCall lo guarda como reportedIssue. -->
+          <input type="hidden" id="slReported">
           <textarea id="slNotes" rows="6" placeholder="Today's update — e.g. 'Cold plunge broke again, worried it will freeze. AR'" style="width:100%;min-height:140px;padding:14px 16px;border:2px solid #e6d399;border-radius:12px;font-size:15px;line-height:1.5;resize:vertical;outline:none;font-family:inherit;background:#fff;transition:border-color .15s,box-shadow .15s;box-sizing:border-box"></textarea><div style="margin-top:8px"><button type="button" id="slAIBtn" class="sl-ai-btn" onclick="slAIInterpret(this)">🔎 <span data-i18n-es="Interpretar con AI" data-i18n-en="Interpret with AI">Interpretar con AI</span></button><div id="slAIVerdict"></div></div>
           <div style="font-size:11.5px;color:var(--i3);margin-top:7px">↳ Write only today's update. The history above is saved with the ticket, and your line goes under it with today's date.</div>
         </div>
@@ -7391,7 +7392,9 @@ function rndrTimeOffList(){
   });
   el.innerHTML=h;
 }
-function buildWTPills(){const wr=document.getElementById("wtRow");wr.innerHTML="";WT.forEach(w=>{const b=document.createElement("button");b.className="wt"+(wTypes.includes(w)?" on":"");b.innerHTML=`<span class="dot"></span>${w}`;b.onclick=()=>{
+/* v3.4.3 — un trabajo de tarifa fija ya elegido (p. ej. «Platinum Flush» que vino de la llamada) se muestra aunque no esté en la
+   lista de chips: si no, el servicio queda puesto sin que se vea de dónde salió ni cómo quitarlo. try: WT_AUTO es const y se declara abajo. */
+function buildWTPills(){const wr=document.getElementById("wtRow");wr.innerHTML="";let _wtx=[];try{_wtx=wTypes.filter(x=>WT_AUTO[x]&&!WT.includes(x))}catch(_e){}WT.concat(_wtx).forEach(w=>{const b=document.createElement("button");b.className="wt"+(wTypes.includes(w)?" on":"");b.innerHTML=`<span class="dot"></span>${w}`;b.onclick=()=>{
 if(wTypes.includes(w)){wTypes=wTypes.filter(x=>x!==w);onWTRemove(w)}else{wTypes.push(w);onWTAdd(w)}
 wr.querySelectorAll(".wt").forEach(x=>x.classList.toggle("on",wTypes.includes(x.textContent)));rndr()};wr.appendChild(b)})}
 
@@ -7534,7 +7537,7 @@ var STAFF_REQUIRED=true;   // v1.11.1 — candado activo: la app confía solo en
    El SW anuncia la suya por SW_ACTIVATED y abajo se comparan: si difieren,
    hay una mezcla de versiones instalada (el dolor de siempre: sw v1.9.x con
    index "v1.11.x"). Se acabaron los números paralelos por feature. */
-var APP_VERSION="3.4.2";
+var APP_VERSION="3.4.8";
 var BUILD_DATE="2026-11-03";
 /* v2.90.0 — LA regla de «termino en vuelta» (no se termino, o la oficina la movio). `status` cambia si alguien
    edita el reporte; el vinculo a la vuelta (`reschedDispatchId` en el REPORTE) no. Una cita (dispatch) vieja que
@@ -13922,7 +13925,7 @@ if(i===0&&!editingDocId&&currentUser&&currentUser.role==="tech"&&TECHS.indexOf(c
 // Field Report card shows visual selection on first entry — was previously
 // indeterminate until the user tapped one of the buttons).
 if(i===0&&typeof setMode==="function"){setMode(currentMode||"ticket")}
-if(i===1)rndrA();if(i===2)rndrD();if(i===3)rndrAdmin();if(i===4)rndrCal();if(i===5){if(typeof _restoreSlogSub==="function")_restoreSlogSub();rndrSlog();if(typeof slRndrMedia==="function")slRndrMedia()}if(i===6)rndrCust();if(i===8)rndrAlerts();if(i===15){try{if(typeof itkOnEnter==="function")itkOnEnter()}catch(_e){}}if(i===12)rndrCoaching();if(i===13)rndrConversations();if(i===14&&typeof rndrIntake==="function")rndrIntake();
+if(i!==2&&typeof _aspComplRecoge==="function")_aspComplRecoge();/* v3.4.7 */if(i===1)rndrA();if(i===2)rndrD();if(i===3)rndrAdmin();if(i===4)rndrCal();if(i===5){if(typeof _restoreSlogSub==="function")_restoreSlogSub();rndrSlog();if(typeof slRndrMedia==="function")slRndrMedia()}if(i===6)rndrCust();if(i===8)rndrAlerts();if(i===15){try{if(typeof itkOnEnter==="function")itkOnEnter()}catch(_e){}}if(i===12)rndrCoaching();if(i===13)rndrConversations();if(i===14&&typeof rndrIntake==="function")rndrIntake();
 if(typeof updateTodoVisibility==="function")updateTodoVisibility();
 if(typeof buildBottomNav==="function")buildBottomNav();
 _curTab=i;try{if(typeof renderTechReminder==="function")renderTechReminder()}catch(_e){}
@@ -16460,6 +16463,8 @@ function resetForm(){
   try{frSetWarrantyLocked(false)}catch(_e3){}
   try{var _fwh=document.getElementById("frAutoWarHint");if(_fwh){_fwh.style.display="none";_fwh.innerHTML=""}}catch(_e4){}
   visitNum=1;noLabor=false;wcType="";
+  _aspDeLlamada=null;   /* v3.4.4 */
+  _aspHuellaBase=null;_aspPrevios=[];   /* v3.4.5 */
   window._aspP90Inicio=null;window._aspGarNoForm=false;try{var _p90=document.getElementById("part90Chk");if(_p90)_p90.checked=false;var _p90n=document.getElementById("part90Name");if(_p90n)_p90n.value="";var _p90s=document.getElementById("part90Sub");if(_p90s)_p90s.style.display="none";var _p90b=document.getElementById("part90Box");if(_p90b)_p90b.style.display="none";}catch(_e){}
   try{var _not=document.getElementById("needOtherTech");if(_not)_not.checked=false;var _notr=document.getElementById("needOtherTechReason");if(_notr)_notr.value="";var _nots=document.getElementById("needOtherTechSub");if(_nots)_nots.style.display="none";}catch(_e2){}
 
@@ -17191,7 +17196,7 @@ function _spaHeredadoHTML(r,editable){
   return '<div class="dt-spa-heredado" style="font-size:var(--fs-xs);color:var(--i3);margin-top:4px">↳ '+L2("Del registro del cliente","From the customer’s record")+de
     +(editable?(" · "+L2("si lo editas, se guarda en esta cita","editing saves it on this visit")):"")+'</div>';
 }
-async function _autoCreateReschedDispatch(srcDocId,srcData){
+async function _autoCreateReschedDispatch(srcDocId,srcData,enLote){
   // ═══════════════════════════════════════════════════════════════════════════
   //   EL REAGENDO ES UN HECHO DECLARADO, NO UNA INFERENCIA      (v2.1.0)
   // ═══════════════════════════════════════════════════════════════════════════
@@ -17223,6 +17228,13 @@ async function _autoCreateReschedDispatch(srcDocId,srcData){
   // adivinar: la cadena esta escrita (reschedOfTicketId / reschedReportId).
   // ═══════════════════════════════════════════════════════════════════════════
   if(!db||!srcData||!srcData.customer)return;
+  /* v3.4.6 — «enLote» = {b:WriteBatch}: con él los guardados de aquí entran al lote de quien llama (un solo envío, todo o
+     nada) y en enLote.doc queda la vuelta creada o encontrada abierta. Sin él, el motor guarda paso a paso como siempre. */
+  var _esc=function(id,datos,poner){
+    var r=db.collection("tickets").doc(id);
+    if(enLote&&enLote.b){ if(poner)enLote.b.set(r,datos,{merge:true}); else enLote.b.update(r,datos); return Promise.resolve(); }
+    return poner?r.set(datos,{merge:true}):r.update(datos);
+  };
   try{
     var cust=srcData.customer;
     /* v2.74.4 — preserve the source reschedule cycle stamp so retries/healing
@@ -17258,14 +17270,16 @@ async function _autoCreateReschedDispatch(srcDocId,srcData){
        say RESCHEDULE while no open call existed in Service Log. A new reschedule
        cycle gets a stable timestamp suffix; retries of the same cycle reuse it. */
     try{
-      var _f=await db.collection("tickets").doc(newId).get();
+      /* v3.4.6 — enLote.pre: esta misma lectura, hecha mientras se contestaba el diálogo (la da _aspCreaVuelta solo si sigue valiendo) */
+      var _f=(enLote&&enLote.pre)?await enLote.pre:await db.collection("tickets").doc(newId).get();
       if(_f.exists){
         var _fd=_f.data()||{};
         var _openOld=_fd.source==="dispatch"&&!String(_fd.date||"").trim()&&(!Array.isArray(_fd.techs)||!_fd.techs.length)&&!_fd.fieldReportSubmitted&&_fd.status!=="canceled"&&_fd.status!=="done";
         var _cycle=Number(srcData.reschedAtMs||0), _oldCycle=Number(_fd.reschedAtMs||0);
         if(_openOld){
           try{if(typeof _staleActiveDocs!=="undefined"&&_staleActiveDocs)_staleActiveDocs.set(newId,Object.assign({id:newId},_fd));if(typeof _mergeTicketSources==="function")_mergeTicketSources();}catch(_ui){}
-          try{await db.collection("tickets").doc(srcDocId).update(sig?{followUpDispatchId:newId}:{reschedDispatchId:newId})}catch(_e){}
+          try{await _esc(srcDocId,sig?{followUpDispatchId:newId}:{reschedDispatchId:newId})}catch(_e){}
+          if(enLote){enLote.id=newId;enLote.doc=_fd;}
           return newId; // already open in Service Log — idempotent
         }
         if(_cycle&&_oldCycle!==_cycle){
@@ -17276,7 +17290,8 @@ async function _autoCreateReschedDispatch(srcDocId,srcData){
             var _openNew=_nfd.source==="dispatch"&&!String(_nfd.date||"").trim()&&(!Array.isArray(_nfd.techs)||!_nfd.techs.length)&&!_nfd.fieldReportSubmitted&&_nfd.status!=="canceled"&&_nfd.status!=="done";
             if(_openNew){
               try{if(typeof _staleActiveDocs!=="undefined"&&_staleActiveDocs)_staleActiveDocs.set(newId,Object.assign({id:newId},_nfd));if(typeof _mergeTicketSources==="function")_mergeTicketSources();}catch(_ui2){}
-              try{await db.collection("tickets").doc(srcDocId).update(sig?{followUpDispatchId:newId}:{reschedDispatchId:newId})}catch(_e){}
+              try{await _esc(srcDocId,sig?{followUpDispatchId:newId}:{reschedDispatchId:newId})}catch(_e){}
+              if(enLote){enLote.id=newId;enLote.doc=_nfd;}
               return newId;
             }
           }
@@ -17285,7 +17300,11 @@ async function _autoCreateReschedDispatch(srcDocId,srcData){
           return newId;
         }
       }
-    }catch(_e){console.warn("[resched existing-call check]",_e)}
+    }catch(_e){console.warn("[resched existing-call check]",_e);
+      /* v3.4.6 — en lote, si no se pudo saber si la vuelta ya existía, no se escribe encima del id de siempre (podría ser una
+         vuelta ya agendada): este reagendo nace en su propio documento, como cualquier ciclo nuevo desde la 2.74.4 */
+      if(enLote)newId="resched_"+srcDocId+"_"+String(stampMs);
+    }
 
     // ── (2) LO QUE EL TECNICO YA NOS DIJO. Se asimila, no se resume.
     var techStr=(srcData.techs||[]).join(", ");
@@ -17418,10 +17437,12 @@ async function _autoCreateReschedDispatch(srcDocId,srcData){
     // El estimado aprobado, si lo hay, viaja con la cita de vuelta.
     if(srcData&&srcData.estimate){doc.approvedEstimate=true;doc.estimate=srcData.estimate;}
     try{ doc.srcNotesSeen=String((srcData&&srcData.notes)||""); }catch(_e){} // v2.73.0 E4: what the report said when this call was born
-    await db.collection("tickets").doc(newId).set(doc,{merge:true});
+    await _esc(newId,doc,true);
+    if(enLote){enLote.id=newId;enLote.doc=doc;enLote.creada=true;}
     /* v2.74.4 — surface the new dateless dispatch immediately in the in-memory
-       source used by Service Log instead of waiting for the query snapshot. */
-    try{
+       source used by Service Log instead of waiting for the query snapshot.
+       v3.4.6 — en lote todavía no se ha enviado nada: lo enseña quien llama, cuando el envío sale. */
+    if(!enLote)try{
       if(typeof _staleActiveDocs!=="undefined"&&_staleActiveDocs)_staleActiveDocs.set(newId,Object.assign({id:newId},doc));
       if(typeof _mergeTicketSources==="function")_mergeTicketSources();
       if(typeof rndrSlog==="function")rndrSlog();
@@ -17433,7 +17454,7 @@ async function _autoCreateReschedDispatch(srcDocId,srcData){
     //    no existe la contradiccion de que un reporte cierre la cita que creo.
     if(oldTkt&&oldTkt.source==="dispatch"){
       try{
-        await db.collection("tickets").doc(oldTktId).update({
+        await _esc(oldTktId,{
           fieldReportSubmitted:true,
           fieldReportId:srcDocId,
           fieldReportSubmittedAt:(oldTkt.fieldReportSubmittedAt||new Date().toISOString()),   /* v3.0.0 — se conserva la hora real */
@@ -17442,9 +17463,13 @@ async function _autoCreateReschedDispatch(srcDocId,srcData){
         });
       }catch(_oe){console.warn("[resched cerrar visita vieja]",_oe)}
     }
-    try{await db.collection("tickets").doc(srcDocId).update({[sig?"followUpDispatchId":"reschedDispatchId"]:newId,dispatchId:oldTktId||""})}catch(_e){}
+    try{await _esc(srcDocId,{[sig?"followUpDispatchId":"reschedDispatchId"]:newId,dispatchId:oldTktId||""})}catch(_e){}
+    /* v3.4.6 — la bitácora dice «creada» cuando el envío ya salió: en lote la escribe quien llama (enLote.despues) */
+    var _bitacora=function(){
     try{if(typeof AspenBrain!=="undefined"&&AspenBrain.logEvent)AspenBrain.logEvent({dedup:_aspEvUnico("ticket.rescheduled"),customer:cust,app:"tickets",type:"ticket.rescheduled",title:"\u21BB Rescheduled"+(reason?" \u2014 "+reason:""),actor:techStr||""});}catch(_be){}
     try{_audit("resched-new-visit",{ticketId:newId,customer:cust,note:"visita nueva creada desde el reporte "+srcDocId+(oldTktId?(" (continua "+oldTktId+")"):"")});}catch(_a){}
+    };
+    if(enLote)enLote.despues=_bitacora; else _bitacora();
     return newId;
   }catch(e){console.warn("[_autoCreateReschedDispatch]",e);throw e}
 }
@@ -17619,6 +17644,91 @@ async function _runReschedHeal(){
   finally{ _reschedHealing=false; }
 }
 
+/* ═══ v3.4.6 — LA VUELTA SE GUARDA DE UNA VEZ Y SIEMPRE AVISA ═══════════════════════════════════════════════
+   Reporte de Alberto (9 dic 2026): «Couldn't finish» en Daily → «Create return visit» y "no crea el ticket".
+   Causa de raíz, medida en la 3.4.2 (diag/rep346b.js, rep346g.js):
+     · crear la vuelta eran ~12 idas al servidor EN FILA, y cada guardado disparaba un repintado completo (≈3,5 s con
+       Daily abierto): ≈21 s sin mostrar nada;
+     · si el servidor no confirmaba un guardado (sin señal), el primer await no volvía nunca: ni vuelta ni aviso;
+     · un fallo a medias dejaba el reporte marcado y sin vuelta.
+   Ahora: un solo lote (todo o nada), esperas con tope, y un final que siempre se dice:
+   confirmado · guardado en el dispositivo (sube al volver la señal) · rechazado (no se cambió nada). */
+/* espera con tope. El tope cuenta solo el tiempo en que la página pudo atender: con la pantalla ocupada repintando (segundos,
+   con Daily abierto) la respuesta del servidor puede estar ya ahí, esperando su turno; un reloj a secas diría «no contestó»
+   cuando sí contestó. Se cuenta en pasos de 250 ms y un paso que llega tarde (la página estuvo ocupada) no cuenta. */
+function _aspTopeDe(p,ms,siTarda){
+  return new Promise(function(ok,no){
+    var fin=false, cuenta=0, antes=Date.now(), PASO=250;
+    var t=setInterval(function(){
+      if(fin){ clearInterval(t); return; }
+      var ahora=Date.now(), d=ahora-antes; antes=ahora;
+      if(d<=PASO+200)cuenta+=PASO;
+      if(cuenta>=ms){ fin=true; clearInterval(t); ok(siTarda); }
+    },PASO);
+    Promise.resolve(p).then(function(v){ if(fin)return; fin=true; clearInterval(t); ok(v); },function(e){ if(fin)return; fin=true; clearInterval(t); no(e); });
+  });
+}
+/* envía un lote → "ok" (el servidor confirmó) · "pendiente" (ya está en el dispositivo; el servidor no ha contestado todavía)
+   · lanza si el servidor lo rechaza. Después de haber dicho «pendiente»: siFallaTarde(e) si lo rechaza, siLlegaTarde() si lo confirma. */
+function _aspEnviaLote(lote,ms,siFallaTarde,siLlegaTarde){
+  var p; try{ p=lote.commit(); }catch(e){ return Promise.reject(e); }
+  var tarde=false;
+  p.then(function(){ if(tarde&&siLlegaTarde){ try{ siLlegaTarde(); }catch(_e){} } },function(e){ if(tarde&&siFallaTarde){ try{ siFallaTarde(e); }catch(_e){} } });
+  return _aspTopeDe(p.then(function(){ return "ok"; }),ms||5000,"pendiente").then(function(r){ if(r==="pendiente")tarde=true; return r; });
+}
+function _aspTopeEnvio(){ try{ return (typeof navigator!=="undefined"&&navigator&&navigator.onLine===false)?400:5000; }catch(_e){ return 5000; } }
+function _aspGuardadoAqui(){ return L2("Guardado en este dispositivo — se sube cuando vuelva la conexión","Saved on this device — it will upload when the connection is back"); }
+function _aspVuBarra(m){ try{ if(window.aspVu&&aspVu.guardando)aspVu.guardando(m||null); }catch(_e){} }
+/* los avisos de este flujo van en la barra de abajo y no en el aviso de 2,5 s: con la pantalla ocupada repintando, un aviso
+   corto puede salir y quitarse sin que nadie lo vea. El error se queda hasta que se toca «OK». */
+function _aspVuError(msg){ try{ if(window.aspVu&&aspVu.error){ aspVu.error(msg); return; } }catch(_e){} toast(msg,"err"); }
+function _aspVuAviso(msg,id){ try{ if(window.aspVu&&aspVu.aviso){ aspVu.aviso(msg,id||""); return; } }catch(_e){} toast(msg); }
+function _aspVuYaSubio(id){ return function(){ _aspVuAviso(L2("Ya se subió: la vuelta quedó guardada en el servidor","Uploaded — the return visit is saved on the server now"),id); }; }
+/* crea la vuelta en UN envío. cambiosOrigen: lo que se anota en el documento de origen. o.extra: campos de más para la vuelta
+   (fecha y técnico, si la oficina ya los puso). o.espera: algo que tiene que terminar antes de enviar (la foto para deshacer).
+   o.pre: la lectura de «¿ya existe la vuelta?» hecha mientras se contestaba el diálogo (_aspVuAdelanta).
+   Devuelve {id,doc,estado:"ok"|"pendiente"}. Si lanza, no se cambió nada. */
+async function _aspCreaVuelta(srcId,src,cambiosOrigen,o){
+  o=o||{};
+  var T=db.collection("tickets"), lt={b:db.batch(),id:"",doc:null,creada:false,despues:null,pre:null};
+  /* la lectura adelantada vale solo si la vuelta sigue sin aparecer en lo que ya trajo el listener: si alguien la creó mientras
+     el diálogo estaba abierto, se vuelve a leer del servidor (como siempre) */
+  if(o.pre){ var _ya=null; try{ _ya=[].concat(typeof active!=="undefined"?active:[],typeof done!=="undefined"?done:[]).find(function(x){ return x&&x.id==="resched_"+srcId; })||null; }catch(_e){ _ya=null; } if(!_ya)lt.pre=o.pre; }
+  if(cambiosOrigen)lt.b.update(T.doc(srcId),cambiosOrigen);
+  var id=await _autoCreateReschedDispatch(srcId,src,lt);
+  if(!id)throw new Error("Service Log follow-up id was not returned");
+  /* lo que antes se leía DESPUÉS de guardar se comprueba ahora ANTES de enviar: la vuelta tiene que quedar abierta, sin fecha y sin técnico */
+  var d=(lt.id===id)?lt.doc:null;
+  var abierta=!!d&&d.source==="dispatch"&&!String(d.date||"").trim()&&(!Array.isArray(d.techs)||!d.techs.length)&&!d.fieldReportSubmitted&&d.status!=="canceled"&&d.status!=="done";
+  if(!abierta)throw new Error("Return visit exists but is not open in Service Log");
+  if(o.extra){ lt.b.set(T.doc(id),o.extra,{merge:true}); d=Object.assign({},d,o.extra); }
+  if(o.espera){ try{ await o.espera; }catch(_e){} }
+  /* si el servidor la rechaza: fuera de la pantalla, pero solo si la creó ESTE envío (una vuelta que ya existía no se toca) */
+  var quita=function(){ if(!lt.creada)return; try{ if(typeof _staleActiveDocs!=="undefined"&&_staleActiveDocs&&_staleActiveDocs.delete(id)&&typeof _mergeTicketSources==="function")_mergeTicketSources(); }catch(_e){} try{ refreshAll(); }catch(_e){} };
+  var estado;
+  try{ estado=await _aspEnviaLote(lt.b,_aspTopeEnvio(),function(e){ quita(); if(o.siFallaTarde){ try{ o.siFallaTarde(e,id); }catch(_e){} } },_aspVuYaSubio(id)); }
+  catch(e){ quita(); throw e; }
+  /* sin fecha: se enseña ya en el Service Log sin esperar al listener (v2.74.4); con fecha la trae el listener de siempre */
+  try{ if(!String(d.date||"").trim()&&typeof _staleActiveDocs!=="undefined"&&_staleActiveDocs){ _staleActiveDocs.set(id,Object.assign({id:id},d)); if(typeof _mergeTicketSources==="function")_mergeTicketSources(); } }catch(_ui){}
+  try{ if(lt.despues)lt.despues(); }catch(_e){}
+  return {id:id,doc:d,estado:estado};
+}
+/* lo que solo es LEER se adelanta: mientras la persona contesta el diálogo se toman la foto para deshacer y la lectura de
+   «¿ya existe la vuelta?». Con Daily abierto, cerrar el diálogo ocupa la pantalla ≈3 s y esas lecturas esperaban detrás. */
+function _aspVuAdelanta(docId){
+  var r={foto:null,pre:null};
+  try{ if(window.aspVu)r.foto=Promise.resolve(aspVu.foto(docId)).catch(function(){ return null; }); }catch(_e){ r.foto=null; }
+  try{ r.pre=db.collection("tickets").doc("resched_"+docId).get(); r.pre.catch(function(){}); }catch(_e){ r.pre=null; }
+  return r;
+}
+/* el rechazo que llega cuando ya se había dicho «guardado en este dispositivo» */
+function _aspVuFalloTarde(docId){
+  return function(e){
+    try{ console.error("[vuelta] el servidor la rechazó",e); }catch(_e){}
+    try{ _audit("resched-sl-failed",{ticketId:docId,note:"rechazada al subir: "+String((e&&e.message)||e||"unknown")}); }catch(_a){}
+    _aspVuError(L2("No se pudo subir la vuelta — no se cambió nada. ","The return visit could not be uploaded — nothing was changed. ")+String((e&&e.message)||e||"")+L2(" Hazlo de nuevo."," Please do it again."));
+  };
+}
 async function markResched(docId){
   if(!db)return;
   _haptic(18);
@@ -17643,89 +17753,73 @@ async function markResched(docId){
   if(_openRC){
     var _inf=null; try{_inf=await _askReschedReason({id:docId,actualizar:true})}catch(_e){_inf=null}
     if(!_inf)return;
+    _aspVuBarra("actualizar");   /* v3.4.6 */
     try{
       var _dn=new Date(), _md=("0"+(_dn.getMonth()+1)).slice(-2)+"/"+("0"+_dn.getDate()).slice(-2)+"/"+_dn.getFullYear();
       var _ln="\n\n"+_md+" \u21BB Reason updated \u2014 "+(_inf.reason||"")+(_inf.note?" \u2014 "+_inf.note:"");
-      await db.collection("tickets").doc(_openRC.id).update({reschedReason:_inf.reason||"",reschedNote:_inf.note||"",needsOtherTech:!!_inf.needsOtherTech,notes:String(_openRC.notes||"")+_ln});
-      if(!_isRC){var _upR={reschedReason:_inf.reason||"",reschedNote:_inf.note||""};if(!(_t0&&_t0.source!=="dispatch"))_upR.status="reschedule";await db.collection("tickets").doc(docId).update(_upR);} // v2.92.0
-      toast(_openRC.date?("Return visit updated \u2014 still scheduled "+_openRC.date):"Return visit updated \u2014 still to schedule");
+      /* v3.4.6 — los dos cambios van en un envío, y el envío no se queda esperando para siempre */
+      var _lu=db.batch();
+      _lu.update(db.collection("tickets").doc(_openRC.id),{reschedReason:_inf.reason||"",reschedNote:_inf.note||"",needsOtherTech:!!_inf.needsOtherTech,notes:String(_openRC.notes||"")+_ln});
+      if(!_isRC){var _upR={reschedReason:_inf.reason||"",reschedNote:_inf.note||""};if(!(_t0&&_t0.source!=="dispatch"))_upR.status="reschedule";_lu.update(db.collection("tickets").doc(docId),_upR);} // v2.92.0
+      var _eu=await _aspEnviaLote(_lu,_aspTopeEnvio(),function(e){ _aspVuError(L2("No se pudo subir el cambio de la vuelta \u2014 qued\u00f3 como estaba. ","The return visit change could not be uploaded \u2014 it stays as it was. ")+String((e&&e.message)||e||"")); },_aspVuYaSubio(_openRC.id));
+      _aspVuAviso(_eu==="pendiente"?_aspGuardadoAqui():(_openRC.date?("Return visit updated \u2014 still scheduled "+_openRC.date):"Return visit updated \u2014 still to schedule"),_openRC.id);
       setTimeout(refreshAll,500);
-    }catch(e){toast("Error: "+e.message,"err")}
+    }catch(e){_aspVuError(L2("No se pudo actualizar la vuelta \u2014 qued\u00f3 como estaba. ","Couldn't update the return visit \u2014 it stays as it was. ")+String((e&&e.message)||e||""))}
     return;
   }
+  var _ad=_aspVuAdelanta(docId);   /* v3.4.6 — las lecturas, mientras se contesta el diálogo */
   var _info=null;
   try{_info=await _askReschedReason({id:docId})}catch(_e){_info=null}
   if(!_info)return;
+  _aspVuBarra(_info.modo||"noterminada");   /* v3.4.6 — desde que se cierra el diálogo hay algo a la vista */
   try{
-    if(!(await _writeSessionOK())){
+    /* v3.4.6 — con tope: si la comprobación tarda (señal mala) se sigue y el guardado se encola, como ya pasaba sin red */
+    if(!(await _aspTopeDe(_writeSessionOK(),5000,true))){
+      _aspVuBarra(null);
       try{_flagSessionDead()}catch(_e){}
       try{var _enR=((typeof APP_LANG!=="undefined"?APP_LANG:"en")==="en"/* v2.88.3 — currentLang vive en el modulo de facturas y aqui nunca existia: el aviso salia siempre en espanol */);toast(_enR?"⚠ Couldn't reschedule — your session expired. Tap the red banner above and sign in again.":"⚠ No se pudo reagendar — tu sesión caducó. Toca el aviso rojo de arriba y vuelve a entrar.","err")}catch(_e){}
       return;
     }
   }catch(_wse){}
 
-  /* v2.74.4 — verified reschedule → Service Log handoff. The old flow swallowed
-     _autoCreateReschedDispatch errors and ALWAYS toasted success. We now stamp one
-     cycle id, pass it through, require an actual follow-up document, and show the
-     Service Log immediately for office users. */
-  /* v2.90.0 — foto exacta de antes, para poder deshacer en 10 s */
-  var _vuFoto=null; try{ if(window.aspVu)_vuFoto=await aspVu.foto(docId); }catch(_e){}
+  /* v2.90.0 — foto exacta de antes, para poder deshacer en 10 s (v3.4.6: ya viene tomándose desde que se abrió el diálogo) */
+  var _pFoto=_ad.foto;
   var _rsAt=new Date().toLocaleString(), _rsAtMs=Date.now();
   var _src=null;
   try{_src=[...active,...done].find(function(x){return x&&x.id===docId})||null}catch(_e){}
   if(!_src){
     try{var _fs0=await db.collection("tickets").doc(docId).get();if(_fs0.exists)_src=Object.assign({id:docId},_fs0.data()||{})}catch(_e){}
   }
+  var _hecho=null;
   try{
+    if(!_src)throw new Error("Source ticket could not be loaded");
     /* v2.92.0 — en un REPORTE no se toca status: la visita ocurrió y se cobra; el resultado va en resched*.
        En una CITA (nadie fue, la oficina la mueve) status "reschedule" sigue siendo el acta de la cita movida. */
-    var _esRep=!!(_src&&_src.source!=="dispatch");
-    await db.collection("tickets").doc(docId).update(Object.assign(_esRep?{}:{status:"reschedule"},{reschedReason:_info.reason||"",reschedNote:_info.note||"",
-      needsOtherTech:!!_info.needsOtherTech,needsOtherTechReason:_info.needsOtherTech?(_info.note||""):"",
-      reschedBlocker:_info.blocker||"",reschedBlockerPart:_info.blockerPart||"",
-      reschedNotBefore:_info.notBefore||"",reschedAvailability:_info.availability||"",
-      reschedUrgent:!!_info.urgent,reschedAt:_rsAt,reschedAtMs:_rsAtMs
-    }));
-
-    if(!_src){
-      var _fs=await db.collection("tickets").doc(docId).get();
-      if(_fs.exists)_src=Object.assign({id:docId},_fs.data()||{});
-    }
-    if(!_src)throw new Error("Source ticket could not be loaded after reschedule");
-    _src=Object.assign({},_src,{
-      _mover:_info.modo==="mover",
-      status:(_src.source!=="dispatch")?(_src.status||"complete"):"reschedule",reschedReason:_info.reason||"",reschedNote:_info.note||"",
+    var _esRep=_src.source!=="dispatch";
+    var _cambios=Object.assign(_esRep?{}:{status:"reschedule"},{reschedReason:_info.reason||"",reschedNote:_info.note||"",
       needsOtherTech:!!_info.needsOtherTech,needsOtherTechReason:_info.needsOtherTech?(_info.note||""):"",
       reschedBlocker:_info.blocker||"",reschedBlockerPart:_info.blockerPart||"",
       reschedNotBefore:_info.notBefore||"",reschedAvailability:_info.availability||"",
       reschedUrgent:!!_info.urgent,reschedAt:_rsAt,reschedAtMs:_rsAtMs
     });
-
-    var _slId=await _autoCreateReschedDispatch(docId,_src);
-    if(!_slId)throw new Error("Service Log follow-up id was not returned");
-
-    // Verify what the office needs actually exists: an unassigned, dateless open dispatch.
-    var _slSnap=await db.collection("tickets").doc(_slId).get();
-    if(!_slSnap.exists)throw new Error("Service Log follow-up was not created");
-    var _sl=_slSnap.data()||{};
-    var _isOpenSL=_sl.source==="dispatch"&&!String(_sl.date||"").trim()&&(!Array.isArray(_sl.techs)||!_sl.techs.length)&&!_sl.fieldReportSubmitted&&_sl.status!=="canceled"&&_sl.status!=="done";
-    if(!_isOpenSL){
-      /* If this id belongs to an older already-handled cycle, force a new
-         cycle-specific call rather than lying that it is in Service Log. */
-      var _cycleId="resched_"+docId+"_"+String(_rsAtMs);
-      if(_cycleId!==_slId){
-        var _cycleSnap=await db.collection("tickets").doc(_cycleId).get();
-        if(_cycleSnap.exists){_slId=_cycleId;_sl=_cycleSnap.data()||{};_isOpenSL=_sl.source==="dispatch"&&!String(_sl.date||"").trim()&&(!Array.isArray(_sl.techs)||!_sl.techs.length)&&!_sl.fieldReportSubmitted&&_sl.status!=="canceled"&&_sl.status!=="done";}
-      }
-    }
-    if(!_isOpenSL)throw new Error("Return visit exists but is not open in Service Log");
-
-    try{if(typeof _staleActiveDocs!=="undefined"&&_staleActiveDocs)_staleActiveDocs.set(_slId,Object.assign({id:_slId},_sl));if(typeof _mergeTicketSources==="function")_mergeTicketSources();}catch(_ui){}
-    try{if(typeof refreshAll==="function")refreshAll();if(typeof rndrSlog==="function")rndrSlog();}catch(_ui2){}
+    _src=Object.assign({},_src,{
+      _mover:_info.modo==="mover",
+      status:_esRep?(_src.status||"complete"):"reschedule",reschedReason:_info.reason||"",reschedNote:_info.note||"",
+      needsOtherTech:!!_info.needsOtherTech,needsOtherTechReason:_info.needsOtherTech?(_info.note||""):"",
+      reschedBlocker:_info.blocker||"",reschedBlockerPart:_info.blockerPart||"",
+      reschedNotBefore:_info.notBefore||"",reschedAvailability:_info.availability||"",
+      reschedUrgent:!!_info.urgent,reschedAt:_rsAt,reschedAtMs:_rsAtMs
+    });
+    /* v3.4.6 — UN envío: el origen, la vuelta, la visita vieja, el enlace y (si la oficina ya la puso) la fecha nueva.
+       Todo o nada: ya no puede quedar el reporte marcado y sin vuelta. */
+    var _mueve=(_info.modo==="mover"&&_info.newDate)?{date:_info.newDate,arrival:_info.newTime||"",techs:(_info.newTechs||[]).slice(),status:"pending"}:null;
+    _hecho=await _aspCreaVuelta(docId,_src,_cambios,{extra:_mueve,espera:_pFoto,pre:_ad.pre,siFallaTarde:_aspVuFalloTarde(docId)});
+    var _vuFoto=null; try{ _vuFoto=_pFoto?await _pFoto:null; }catch(_e){}
     /* v2.90.0 — un mensaje que dice lo que paso, fecha nueva si la oficina la puso, deshacer 10 s y la bandeja */
-    if(window.aspVu&&aspVu.alCrear){ await aspVu.alCrear({srcId:docId,newId:_slId,info:_info,src:_src,foto:_vuFoto}); }
+    if(window.aspVu&&aspVu.alCrear){ await aspVu.alCrear({srcId:docId,newId:_hecho.id,info:_info,src:_src,foto:_vuFoto,pendiente:_hecho.estado==="pendiente",movida:!!_mueve}); }
     else{
-    toast("Reschedule ↻ — saved in Service Log");
+    try{if(typeof refreshAll==="function")refreshAll();if(typeof rndrSlog==="function")rndrSlog();}catch(_ui2){}
+    toast(_hecho.estado==="pendiente"?_aspGuardadoAqui():"Reschedule ↻ — saved in Service Log");
       try{ if(typeof _aspOfrecerSMSReagendo==="function")_aspOfrecerSMSReagendo(_src,_info); }catch(_e){} // v2.78.0 S7: offer to text the customer
     if(typeof showTab==="function"&&currentUser&&(currentUser.role==="admin"||currentUser.role==="organizer")){
       setTimeout(function(){try{showTab(5);if(typeof rndrSlog==="function")rndrSlog()}catch(_e){}},180);
@@ -17734,7 +17828,9 @@ async function markResched(docId){
   }catch(e){
     console.error("[markResched → Service Log]",e);
     try{_audit("resched-sl-failed",{ticketId:docId,note:String((e&&e.message)||e||"unknown")})}catch(_a){}
-    toast("Reschedule saved, but Service Log could not be created: "+String((e&&e.message)||e||"unknown"),"err");
+    /* v3.4.6 — el envío es uno: si falló antes de salir, no se cambió nada (antes: «Reschedule saved, but…» con el reporte ya marcado) */
+    _aspVuError(_hecho?("Return visit saved, but the screen could not be updated: "+String((e&&e.message)||e||"unknown"))
+      :(L2("No se pudo crear la vuelta \u2014 no se cambi\u00f3 nada. ","Couldn't create the return visit \u2014 nothing was changed. ")+String((e&&e.message)||e||"unknown")));
   }
 }
 
@@ -17803,6 +17899,7 @@ function editTkt(i,isDone){
   showTab(0);
   _aspScrollTo({top:0,behavior:"smooth"});   /* v2.93.1 — el contenedor que de verdad hace scroll */
   toast("Editing: "+t.customer);
+  _aspPrevios=[];_aspHuellaFija();   /* v3.4.5 — así quedó guardado; lo que cambie después son cambios sin guardar */
 }
 
 // ═══ DELETE WITH PIN ═══
@@ -20214,21 +20311,48 @@ async function _boardBulkDone(){
 }
 let slogZone="all";
 let slogChemOnly=false;
+/* v3.4.7 — «COMPLETED» LIVIANA. Medido en la 3.4.6 (diag/rep347a…e.js, datos reales): esta lista dibujaba TODOS los cerrados
+   de los 6 meses (915 tarjetas ≈ 93.000 elementos; 1,6 s por repintado; la página quedaba en ≈115.000) y, una vez abierta, se
+   quedaba escondida pesando en las demás pantallas (Daily pasaba de 12.000 a 96.000 elementos; «Couldn't finish» de 7 s a 13 s).
+   Ahora dibuja lo reciente; lo anterior, a un toque; la búsqueda sigue llegando a todo, de 100 en 100.
+   El índice de cada tarjeta (done.indexOf) no cambia: el cajón y las acciones siguen igual. */
+var _ASP_COMPL_DIAS=14,_ASP_COMPL_PASO=30,_ASP_COMPL_RES=100;
+var _aspComplDias=_ASP_COMPL_DIAS,_aspComplRes=_ASP_COMPL_RES,_aspComplQ="";
+function _aspComplCorte(dias){var d=new Date();d.setDate(d.getDate()-dias);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function aspComplMas(){if(_aspComplQ)_aspComplRes+=_ASP_COMPL_RES;else _aspComplDias+=_ASP_COMPL_PASO;rndrD()}
+/* al salir de la pantalla: de vuelta a lo reciente, para no dejar miles de tarjetas escondidas en la página */
+function _aspComplRecoge(){if(_aspComplDias===_ASP_COMPL_DIAS&&_aspComplRes===_ASP_COMPL_RES)return;_aspComplDias=_ASP_COMPL_DIAS;_aspComplRes=_ASP_COMPL_RES;try{rndrD()}catch(_e){}}
 function rndrD(){
   const el=document.getElementById("cList");
   const q=(document.getElementById("searchDone")||{}).value||"";
+  if(q!==_aspComplQ){_aspComplQ=q;_aspComplRes=_ASP_COMPL_RES}
   let filtered=q?done.filter(t=>tktMatchesSearch(t,q)):done;
   if(!filtered.length){el.innerHTML='<div class="empty-state"><div class="es-ico">'+icon("archive",28,{color:"var(--i3)"})+'</div><h3>No completed tickets</h3><p>Closed tickets will show up here. Use the search above to find one quickly.</p></div>';return}
   const groups={};
   filtered.forEach(t=>{const k=t.date||"0000-00-00";if(!groups[k])groups[k]=[];groups[k].push(t)});
-  const sorted=Object.keys(groups).sort((a,b)=>b.localeCompare(a));
-  let h="";
+  let sorted=Object.keys(groups).sort((a,b)=>b.localeCompare(a));
+  let h="",faltan=0;
+  const _cuenta=l=>l.reduce((a,d)=>a+groups[d].length,0);
+  if(q){
+    /* búsqueda: todo lo que coincide, de lo nuevo a lo viejo, por días enteros, de 100 en 100 */
+    let n=0,hasta=sorted.length;
+    for(let i=0;i<sorted.length;i++){n+=groups[sorted[i]].length;if(n>=_aspComplRes){hasta=i+1;break}}
+    faltan=filtered.length-_cuenta(sorted.slice(0,hasta));sorted=sorted.slice(0,hasta);
+  }else{
+    /* sin búsqueda: solo desde hace _aspComplDias días. Lo que no trae una fecha normal sale cuando ya no queda nada anterior. */
+    const corte=_aspComplCorte(_aspComplDias),conFecha=d=>/^\d{4}-\d{2}-\d{2}/.test(d)&&d!=="0000-00-00";
+    if(sorted.some(d=>conFecha(d)&&d<corte)){
+      sorted=sorted.filter(d=>conFecha(d)&&d>=corte);faltan=filtered.length-_cuenta(sorted);
+      if(!sorted.length)h+='<p class="asp-compl-nota">'+L2("Nada cerrado en los \u00faltimos "+_aspComplDias+" d\u00edas","Nothing closed in the last "+_aspComplDias+" days")+'</p>';
+    }
+  }
   sorted.forEach(d=>{
     h+=daySepHTML(fmtDayLabel(d));
     h+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:8px;margin-bottom:12px">';
     groups[d].forEach(t=>{const idx=done.indexOf(t);h+=tktHTML(done,idx,true)});
     h+='</div>';
   });
+  if(faltan>0)h+='<button type="button" class="asp-compl-mas" onclick="aspComplMas()">'+(q?L2("Ver m\u00e1s resultados","Show more results"):L2("Ver anteriores","Show older"))+' \u00b7 '+faltan+' '+L2("m\u00e1s","more")+'</button>';
   el.innerHTML=h;
 }
 // ═══ SERVICE LOG ═══
@@ -20969,9 +21093,10 @@ async function slCreateCall(){
     const docRef=await db.collection("tickets").add({
       customer:cu,date:dt||"",techs:[],
       // AUDIT Jun 2026: billing presets chosen at call time (fallback = old behavior)
-      workTypes:(typeof slWTypes!=="undefined"&&slWTypes.length)?[...slWTypes]:["Service Call"],
+      /* v3.4.3 — Plat Flush: el ticket lleva el trabajo (que es lo que el reporte sabe cobrar) y nace como primera visita */
+      workTypes:(typeof slVisitNum!=="undefined"&&slVisitNum===7)?[_slPlatTipo()]:((typeof slWTypes!=="undefined"&&slWTypes.length)?[...slWTypes]:["Service Call"]),
       warranty:warrantyObj,
-      visitNum:(typeof slVisitNum!=="undefined"&&slVisitNum)?slVisitNum:1,
+      visitNum:(typeof slVisitNum!=="undefined"&&slVisitNum&&slVisitNum!==7)?slVisitNum:1,
       noLabor:false,arrival:"",departure:"",parts:[],total:0,partsCost:0,totalRda:0,
       spaDesc:(document.getElementById("slSpaDesc")||{}).value||"",notes:notes,
       reportedIssue:((document.getElementById("slReported")||{}).value||"").trim(),
@@ -26693,6 +26818,139 @@ async function saveTktSpaDesc(id){
   catch(e){toast("Error: "+e.message,"err")}
 }
 let _backToTktId=null;
+/* v3.4.3 — EL PLAT FLUSH DE LA LLAMADA LLEGA AL REPORTE CON SU COBRO HECHO. Medido en 3.4.2 (diag/rep343a.js): lo que la oficina
+   elegía en la llamada solo se adoptaba cuando el campo del cliente perdía el foco (_frAdoptDispatchPresets); al abrir el reporte
+   con «Field Report» desde el ticket —el camino normal— no llegaba nada. Aquí se toma del TICKET que se está reportando.
+   · Solo «Platinum Flush» / «Platinum Flush Swim» (lo que escribe el botón nuevo de la llamada).
+   · Solo primera visita: la vuelta de un flush que no se terminó no vuelve a poner $345 sola (la oficina decide).
+   · No en un ticket con presupuesto aprobado: ahí mandan las partes que firmó el cliente.
+   · El cobro es el de siempre: onWTAdd pone el servicio de tarifa fija del catálogo y calcLabor ya no cobra TC ni horas. */
+function _aspPlatDeLaLlamada(t){
+  if(!t||typeof wTypes==="undefined")return false;
+  if((Number(t.visitNum)||1)!==1)return false;
+  if(typeof _estAprobado==="function"&&_estAprobado(t))return false;   /* presupuesto firmado: se cobra lo que el cliente aprobó */
+  var w=(t.workTypes||[]).filter(function(x){return x==="Platinum Flush"||x==="Platinum Flush Swim"})[0];
+  if(!w)return false;
+  if(wTypes.indexOf(w)<0)wTypes.push(w);
+  try{onWTAdd(w)}catch(_e){}
+  try{buildWTPills()}catch(_e){}
+  try{rndr()}catch(_e){}
+  var es=(typeof APP_LANG!=="undefined"&&APP_LANG==="es");
+  try{toast(es?"Plat Flush marcado por la oficina \u2014 el servicio ya est\u00e1 puesto":"Plat Flush set by the office \u2014 the service is already added")}catch(_e){}
+  return w;
+}
+/* v3.4.4 — EL TIPO DE VISITA DE LA LLAMADA LLEGA AL REPORTE, Y LO DE UN TICKET NO SE QUEDA PARA EL SIGUIENTE.
+   Causa de raíz (medida en 3.4.2/3.4.3, diag/rep343a.js): startTicketFrom precargaba cliente, fecha, horas y garantía del ticket,
+   pero NUNCA el tipo de visita; ese solo se adoptaba en _frAdoptDispatchPresets, que corre al perder el foco el campo del cliente.
+   En los datos reales (diag/rep344a.js): de 150 reportes de llamadas marcadas 2nd Visit / CM / Repeat / Delivery / Spa Move,
+   91 quedaron como 1st Visit.
+   Reglas:
+   · Se toma del TICKET que se reporta (no del «más nuevo de la casa»), después de la garantía — CM, Repeat, Delivery y Spa Move
+     la bloquean, igual que cuando el técnico toca el botón.
+   · Solo si el reporte sigue en 1st Visit: lo que alguien eligió a mano no se pisa. Solo tipos 2–6 (hay un 7 viejo del contador).
+   · Una vez por ticket: si el técnico lo cambia y vuelve a entrar al mismo ticket, manda lo que dejó. resetForm lo olvida.
+   · startTicketFrom no limpia el formulario; por eso lo que el reporte tomó de OTRO ticket (tipo de visita, Plat Flush) y sigue
+     como vino, se retira al abrir el siguiente. Sin esto, mirar el reporte de un 2nd Visit o de un Plat Flush y salir sin enviar
+     dejaba ese tipo —o el servicio de $345— puesto en el ticket siguiente. */
+var _aspDeLlamada=null;   /* {id,v,w}: de qué ticket tomó el reporte su tipo de visita (v) y su trabajo de tarifa fija (w) */
+/* v3.4.5 — REPORTE SIN ENVIAR. Causa de raíz (medida en 3.4.2, diag/rep344b.js y rep345b.js): startTicketFrom NO limpia el
+   formulario. Lo que alguien puso a mano en el reporte de un ticket (técnicos, partes, fotos, tipo de visita…) seguía ahí al
+   abrir el de otro ticket y se enviaba con él; y las notas se pisaban siempre, hasta al volver a entrar al MISMO ticket.
+   Decisión de Alberto (9 dic): «que la app pregunte» antes de descartar lo que no se envió.
+   Cómo se sabe qué es «lo que alguien puso»: cada vez que la APP termina de llenar el reporte (precarga de un ticket, editTkt,
+   sumarle al del compañero) se guarda la huella de lo que quedó; lo que después difiere de esa huella lo puso una persona.
+   _aspPrevios guarda lo puesto a mano ANTES de esa precarga (reporte empezado a mano y luego unido a su ticket). */
+var _aspHuellaBase=null,_aspPrevios=[];
+var _ASP_HUELLA_ORDEN=["tecnicos","partes","fotos","notas","horas","visita","trabajo","garantia"];
+function _aspHuella(){
+  var g=function(id){var e=document.getElementById(id);return e?String(e.value||""):""};
+  return {
+    /* el propio técnico solo no cuenta: la app lo marca sola al mostrar la pestaña Reporte (_showTabImpl) y al precargar */
+    tecnicos:(function(){var a=(techs||[]).slice().sort(),yo=(typeof currentUser!=="undefined"&&currentUser&&currentUser.name)||"";return (a.length===1&&a[0]===yo)?"":a.join("|")})(),
+    partes:(sel||[]).map(function(x){return ((x&&x.n)||"")+"x"+((x&&x.qty)||1)}).join("|"),
+    fotos:(mediaFiles||[]).length+"/"+(videoLinks||[]).length,
+    notas:g("fNotes").replace(/\s+$/,""),
+    horas:g("fArr")+">"+g("fDep")+"/"+g("fPausa"),
+    visita:String(visitNum||1),
+    trabajo:(wTypes||[]).slice().sort().join("|")+"/"+(wcType||"")+"/"+(noLabor===true),
+    garantia:(wHas===true?"si":wHas===false?"no":"")+"/"+(wMod||"")+"/"+(wYr||0)   /* sin la casilla de parte pagada: rndr la sincroniza sola (autoSyncPart90) */
+  };
+}
+function _aspHuellaVacia(){return {tecnicos:"",partes:"",fotos:"0/0",notas:"",horas:">/",visita:"1",trabajo:"//false",garantia:"//0"}}
+function _aspHuellaFija(){try{_aspHuellaBase=_aspHuella()}catch(_e){}}
+function _aspSinEnviar(){   /* grupos que alguien tocó: [] = el reporte está como la app lo dejó */
+  var h,b=_aspHuellaBase||_aspHuellaVacia(),d=(_aspPrevios||[]).slice();
+  try{h=_aspHuella()}catch(_e){return d}
+  _ASP_HUELLA_ORDEN.forEach(function(k){if(h[k]!==b[k]&&d.indexOf(k)<0)d.push(k)});
+  return _ASP_HUELLA_ORDEN.filter(function(k){return d.indexOf(k)>=0});
+}
+/* mismo cliente aunque cambie el orden o la coma: «Greg Nilles» = «Nilles, Greg» */
+function _aspMismoNombre(a,b){var n=function(x){return String(x||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim().split(" ").sort().join(" ")};return !!n(a)&&n(a)===n(b)}
+/* ¿El reporte que hay en el formulario es de OTRO ticket que el que se quiere abrir? null = no hay nada que cuidar.
+   modo: "visit" (otro ticket) · "edit" (se corregía un reporte ya enviado) · "mano" (empezado a mano para otro cliente) ·
+         "conserva" (empezado a mano para este cliente, o sin cliente: se une al ticket, como siempre) ·
+         "mismo" (es el reporte ya enviado de ESTA visita, con cosas sin guardar: se sigue en él). */
+function _aspReporteAjeno(id){
+  var t=[...active,...done].find(function(x){return x&&x.id===id});if(!t)return null;
+  var ft=(typeof _formTarget!=="undefined")?_formTarget:null;
+  if(ft&&ft.kind==="visit"&&ft.dispatchId===id)return null;
+  var cambios=_aspSinEnviar();
+  if(ft&&ft.kind==="edit"&&ft.editDocId==="rep_"+id)return cambios.length?{modo:"mismo",cambios:cambios}:null;
+  if(!ft){
+    if(!cambios.length)return null;
+    var c=String((document.getElementById("fCust")||{}).value||"").trim();
+    if(!c||_aspMismoNombre(c,t.customer))return {modo:"conserva",cambios:cambios};
+    return {modo:"mano",de:c,para:t.customer||"",cambios:cambios};
+  }
+  return {modo:ft.kind,de:ft.customer||"",para:t.customer||"",cambios:cambios};
+}
+function _aspSinEnviarTexto(caso){
+  var es=(typeof APP_LANG!=="undefined"&&APP_LANG==="es");
+  var np=(sel||[]).length,nf=(mediaFiles||[]).length+(videoLinks||[]).length;
+  var N={tecnicos:es?"t\u00e9cnicos":"techs",
+    partes:np?(np+(es?(np===1?" parte":" partes"):(np===1?" part":" parts"))):(es?"cambios en las partes":"changes to the parts"),
+    fotos:nf?(nf+(es?(nf===1?" foto":" fotos"):(nf===1?" photo":" photos"))):(es?"fotos quitadas":"photos removed"),
+    notas:es?"notas":"notes",horas:es?"horas":"times",visita:es?"tipo de visita":"visit type",
+    trabajo:es?"tipo de trabajo":"work type",garantia:es?"garant\u00eda":"warranty"};
+  var lista=caso.cambios.map(function(k){return N[k]||k}).join(", ");
+  var de=caso.de?("\u00ab"+caso.de+"\u00bb"):(es?"otro cliente":"another customer"),para="\u00ab"+(caso.para||"")+"\u00bb";
+  if(caso.modo==="edit")return {
+    titulo:es?"Cambios sin guardar":"Unsaved changes",
+    msg:es?("Est\u00e1s corrigiendo el reporte de "+de+" y no has guardado: "+lista+".\n\nSi abres el de "+para+", esos cambios se pierden.")
+          :("You are editing the report for "+de+" and have not saved: "+lista+".\n\nOpening the one for "+para+" will lose those changes."),
+    si:es?"Descartar y abrir este":"Discard and open this one",no:es?"Volver a ese reporte":"Back to that report"};
+  return {
+    titulo:es?"Hay un reporte sin enviar":"There is an unsent report",
+    msg:es?("El reporte de "+de+" no se ha enviado. Tiene: "+lista+".\n\nSi abres el de "+para+", eso se borra.")
+          :("The report for "+de+" has not been sent. It has: "+lista+".\n\nOpening the one for "+para+" will erase it."),
+    si:es?"Borrar y abrir este":"Erase and open this one",no:es?"Volver a ese reporte":"Back to that report"};
+}
+function _aspSueltaLoDeOtroTicket(t){
+  var prev=_aspDeLlamada;
+  if(!t||!prev||prev.id===t.id)return false;
+  if(prev.w&&typeof wTypes!=="undefined"&&wTypes.indexOf(prev.w)>=0){
+    wTypes=wTypes.filter(function(x){return x!==prev.w});
+    try{onWTRemove(prev.w)}catch(_e){}
+    try{buildWTPills()}catch(_e){}
+  }
+  if(prev.v>1&&typeof visitNum!=="undefined"&&visitNum===prev.v&&typeof setVisit==="function"){try{setVisit(1)}catch(_e){}}
+  _aspDeLlamada=null;
+  return true;
+}
+function _aspPresetsDeLaLlamada(t){
+  if(!t||typeof visitNum==="undefined")return null;
+  if(_aspDeLlamada&&_aspDeLlamada.id===t.id)return _aspDeLlamada;   /* el mismo ticket otra vez: manda lo que el técnico dejó */
+  var rec={id:t.id,v:0,w:"",nuevo:true};
+  var v=Number(t.visitNum)||1;
+  if(v>=2&&v<=6&&visitNum===1&&typeof setVisit==="function"){
+    setVisit(v);rec.v=v;
+    var es=(typeof APP_LANG!=="undefined"&&APP_LANG==="es"),nom=["","","2nd Visit","CM","Repeat","Delivery","Spa Move"][v];
+    try{toast((es?"Tipo de visita del ticket: ":"Visit type from the ticket: ")+nom)}catch(_e){}
+  }
+  try{rec.w=_aspPlatDeLaLlamada(t)||""}catch(_e){}
+  _aspDeLlamada=rec;
+  return rec;
+}
 function startTicketFrom(id){
   const t=[...active,...done].find(x=>x.id===id);if(!t)return;
   /* FIX 24 jul 2026: limpiar el destino de edicion ANTES de precargar.
@@ -26701,6 +26959,7 @@ function startTicketFrom(id){
   _setReportTarget({dispatchId:id,customer:(t&&t.customer)||""});   // v2.4.0
   closeTktDetail();showTab(0);setMode("ticket");
   setTimeout(()=>{
+    try{_aspSueltaLoDeOtroTicket(t)}catch(_e){}   /* v3.4.4 — antes de precargar la garantía de ESTE ticket */
     document.getElementById("fCust").value=t.customer||"";
     document.getElementById("fDate").value=t.date||localDateStr();
     // Work Done / Notes is prefilled with just a date + tech header so the field
@@ -26717,7 +26976,10 @@ function startTicketFrom(id){
         _dStr=String(_n.getMonth()+1).padStart(2,"0")+"/"+String(_n.getDate()).padStart(2,"0")+"/"+_n.getFullYear();
       }
       const _who=(currentUser&&currentUser.name)||"";
-      document.getElementById("fNotes").value=_dStr+" "+_who+" - ";
+      /* v3.4.5 — solo en la caja vacía. Antes se escribía siempre: volver a tocar «Field Report» del MISMO ticket borraba lo que
+         el técnico ya había escrito (medido: diag/rep345b.js). Al pasar a otro ticket el formulario llega limpio (ver el envoltorio
+         de startTicketFrom «REPORTE SIN ENVIAR»), así que ahí el sello entra como siempre. */
+      var _fn=document.getElementById("fNotes");if(!String(_fn.value||"").trim())_fn.value=_dStr+" "+_who+" - ";
     })();
     // Auto-select current user as technician
     if(currentUser&&TECHS.includes(currentUser.name)&&!techs.includes(currentUser.name)){techs.push(currentUser.name);buildTechPills()}
@@ -26784,6 +27046,7 @@ function startTicketFrom(id){
       }
       try{toast("Warranty pre-filled from dispatch: "+_summary)}catch(_e){}
     }
+    try{_aspPresetsDeLaLlamada(t)}catch(_e){}   /* v3.4.4 — tipo de visita y Plat Flush del ticket (después de la garantía) */
     // ─── Carry the replacement-part warranty (1-yr part / 90-day labor) ───
     // If the office ticked it on the dispatch, auto-tick it on the Field Report
     // so the tech doesn't have to re-enter it.
@@ -26822,6 +27085,8 @@ function startTicketFrom(id){
     let bb=document.getElementById("backToTktBtn");
     if(!bb){bb=document.createElement("button");bb.id="backToTktBtn";bb.style.cssText="margin-bottom:14px;padding:10px 18px;background:none;border:1.5px solid var(--ac);border-radius:10px;font-size:var(--fs-base);font-weight:600;color:var(--ac);width:100%";document.getElementById("ticketMode").prepend(bb)}
     bb.textContent="← Back to "+t.customer;bb.onclick=()=>{bb.remove();showTab(4);openTktDetail(_backToTktId)};bb.style.display="block";
+    /* v3.4.5 — hasta aquí llenó la app: lo que cambie después lo puso una persona. Solo la primera vez que se abre este ticket. */
+    try{if(_aspDeLlamada&&_aspDeLlamada.id===t.id&&_aspDeLlamada.nuevo){_aspDeLlamada.nuevo=false;_aspHuellaFija()}}catch(_e){}
     document.getElementById("fNotes").focus();
   },200);
 }
@@ -30653,6 +30918,15 @@ function slSetVisit(v){slVisitNum=v;
   var b4=document.getElementById("slVisitBtn4");if(b4){b4.className="wb"+(v===4?" on-y":"");b4.style.cssText=v===4?"flex:1;background:var(--c-danger-strong);border-color:var(--c-danger-strong);color:#fff":"flex:1;background:var(--c-danger-bg);border-color:var(--c-danger-border);color:var(--c-danger-fg)";}
   var b5=document.getElementById("slVisitBtn5");if(b5){b5.className="wb"+(v===5?" on-y":"");b5.style.cssText=v===5?"flex:1;background:var(--c-info-fg);border-color:var(--c-info-fg);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px":"flex:1;background:var(--c-info-bg);border-color:var(--c-info-border);color:var(--c-info-fg);display:inline-flex;align-items:center;justify-content:center;gap:6px";}
   var b6=document.getElementById("slVisitBtn6");if(b6)b6.className="wb"+(v===6?" on-y":"");
+  /* v3.4.3 — Plat Flush: un estado del FORMULARIO (7). No es un tipo de visita del cobro: al crear se guarda primera visita con el
+     trabajo «Platinum Flush», y el reporte pone solo el servicio de tarifa fija (ver slCreateCall y _aspPlatDeLaLlamada). */
+  var b7=document.getElementById("slVisitBtn7");if(b7)b7.className="wb"+(v===7?" on-y":"");
+  var _swR=document.getElementById("slPlatSwimRow"),_swC=document.getElementById("slPlatSwim"),_swT=document.getElementById("slPlatSwimTxt");
+  if(v!==7&&_swC)_swC.checked=false;
+  if(_swR)_swR.style.display=(v===7)?"flex":"none";
+  /* el precio se lee del catálogo SOLO al elegir Plat Flush: P se despliega la primera vez que se toca (1.522 artículos) y
+     slSetVisit(1) corre al arrancar la app */
+  if(v===7&&_swT)_swT.textContent="Swim spa \u2014 $"+_slPlatPrecio(true);
   var info=document.getElementById("slVisitInfo");
   if(info){info.style.display="block";info.style.background="";info.style.borderColor="";info.style.color="";
     if(v===1){info.className="w-result rda-cov";info.innerHTML="<b>1st Visit</b> — TC $150 + $100/hr additional"}
@@ -30660,9 +30934,19 @@ function slSetVisit(v){slVisitNum=v;
     else if(v===3){info.className="w-result full-cov";info.innerHTML="<b>CM (Chemicals Maintenance / Courtesy)</b> — No labor charge. Parts charged normally."}
     else if(v===4){info.className="w-result full-cov";info.innerHTML="<b>Repeat Visit</b> — Warranty (our fix). Parts and labor free (chemicals &amp; supplies still charged)."}
     else if(v===5){info.className="w-result rda-cov";info.style.background="var(--c-info-bg)";info.style.borderColor="var(--c-info-border)";info.style.color="var(--c-info-fg)";info.innerHTML="<b>📦 Delivery</b> — No labor charge. Parts charged normally."}
+    else if(v===7){var _sw=_slPlatSwimOn(),_pr=_slPlatPrecio(_sw),_es=(typeof APP_LANG!=="undefined"&&APP_LANG==="es");
+      info.className="w-result rda-cov";
+      info.innerHTML="<b>Plat Flush"+(_sw?" \u00b7 swim spa":"")+"</b> \u2014 "+(_es?("tarifa fija $"+_pr+" \u00b7 sin trip charge ni horas \u00b7 se cobra aunque est\u00e9 en garant\u00eda")
+        :("flat $"+_pr+" \u00b7 no trip charge or hours \u00b7 charged even under warranty"));}
   }
 }
-function _slResetPresets(){slWTypes=[];slVisitNum=1;_slRenderWT();if(typeof slSetVisit==="function")slSetVisit(1);}
+/* v3.4.3 — Plat Flush en la llamada. El precio se lee del catálogo (si no está, el de tarifa: 345 / 600). */
+function _slPlatSwimOn(){var c=document.getElementById("slPlatSwim");return !!(c&&c.checked)}
+function _slPlatTipo(){return _slPlatSwimOn()?"Platinum Flush Swim":"Platinum Flush"}
+function _slPlatPrecio(swim){var n=swim?"Service - Flush Platinum Swim":"Service - Flush Platinum",pr=0;
+  try{var it=P.find(function(x){return x&&x.n===n});if(it&&it.p>0)pr=it.p}catch(_e){}
+  return pr||(swim?600:345)}
+function _slResetPresets(){slWTypes=[];slVisitNum=1;var _c=document.getElementById("slPlatSwim");if(_c)_c.checked=false;_slRenderWT();if(typeof slSetVisit==="function")slSetVisit(1);}
 
 /* ── 8) FIELD REPORT ADOPTS CALL-TIME PRESETS — when the tech enters/picks a
        customer, find their newest OPEN dispatch; if the office preset Type of
@@ -37969,6 +38253,186 @@ function _lsSweep(force){
   return {antes:antes, despues:despues, borradas:n};
 }
 
+/* ═══════════════════════════════════════════════════════════════════════
+   v3.4.8 · LO QUE NADIE USA, FUERA · Y QUIEN SE PASO, CON NOMBRE     9 dic 2026
+   ─────────────────────────────────────────────────────────────────────
+   Medido en la Mac de Alberto: 7.310 KB de ~10.240, creciendo ~31 KB/dia.
+   De eso, 617 KB eran 2.871 llaves `firestore_targets_*` que NADIE usaba.
+
+   DE DONDE SALEN (leido en @firebase/firestore 4.6.2, el de firebase 10.12.0,
+   y reproducido con la libreria real en diag/fsreal348.js): con persistencia
+   multi-pestaña, la pestaña principal escribe una llave por consulta cada vez
+   que esa consulta cambia. Solo la borra si la MISMA pestaña principal cierra
+   la consulta estando abierta. Si la consulta era de otra pestaña, o la
+   pestaña se cierra con consultas vivas, la llave se queda para siempre.
+
+   POR QUE ES SEGURO BORRARLAS: la libreria solo LEE una de estas llaves cuando
+   otra pestaña viva tiene esa consulta en su lista (`activeTargetIds` de
+   `firestore_clients_*`). Aqui se borra unicamente la que no esta en la lista
+   de ninguna pestaña Y lleva mas de 24 h sin escribirse. Si la lista de alguna
+   pestaña no se puede leer, no se borra nada.
+   NO se tocan: firestore_clients_, _mutations_, _sequence_number_,
+   _online_state_, _bundle_loaded_, _zombie_.
+   ═══════════════════════════════════════════════════════════════════════ */
+var LS_FS_EDAD_MS = 24*3600*1000;   /* una llave mas nueva que esto no se toca */
+var LS_FS_LOTE    = 200;            /* cuantas por tanda, para no congelar la pantalla */
+
+function _lsFsSobrantes(edadMs){
+  var vivos={}, fuera=[], claves=[], i, j, k, m, v, t, ahora=Date.now();
+  try{
+    for(i=0;i<localStorage.length;i++){ k=localStorage.key(i); if(k && k.indexOf("firestore_")===0) claves.push(k); }
+  }catch(_e){ return [] }
+  for(i=0;i<claves.length;i++){
+    m=/^firestore_clients_(.+)_([^_]+)$/.exec(claves[i]); if(!m) continue;
+    try{ v=JSON.parse(localStorage.getItem(claves[i])||"null") }catch(_p){ v=null }
+    if(!v || !(v.activeTargetIds instanceof Array)) return [];      /* no se sabe que tiene abierto: no se toca nada */
+    for(j=0;j<v.activeTargetIds.length;j++) vivos[m[1]+"\u0001"+Number(v.activeTargetIds[j])]=1;
+  }
+  for(i=0;i<claves.length;i++){
+    m=/^firestore_targets_(.+)_(\d+)$/.exec(claves[i]); if(!m) continue;
+    if(vivos[m[1]+"\u0001"+Number(m[2])]) continue;                 /* alguna pestaña la tiene abierta */
+    t=0; try{ t=Number((JSON.parse(localStorage.getItem(claves[i])||"{}")||{}).updateTimeMs)||0 }catch(_p){ t=0 }
+    if(t && ahora-t<edadMs) continue;                               /* reciente: se espera */
+    fuera.push(claves[i]);
+  }
+  return fuera;
+}
+
+/* Borra las sobrantes en tandas. o.edadMs (por defecto 24 h) · o.fin(resultado). Devuelve cuantas va a revisar. */
+function _lsPodaFs(o){
+  o=o||{};
+  var edad=(o.edadMs==null)?LS_FS_EDAD_MS:o.edadMs, fuera=_lsFsSobrantes(edad), i=0, n=0, b=0, tandas=0;
+  var fin=function(){
+    var r={borradas:n, kb:Math.round(b/1024), tandas:tandas};
+    window.__lsFsUltimo=r;
+    if(n) try{console.log("%c[almacenamiento] limpiadas "+n+" llaves sobrantes de Firebase · "+r.kb+" KB","color:#D4772C;font-weight:700")}catch(_l){}
+    try{ if(o.fin) o.fin(r) }catch(_f){}
+  };
+  if(!fuera.length){ fin(); return 0; }
+  (function tanda(){
+    var hasta=Math.min(i+LS_FS_LOTE, fuera.length), v, t;
+    tandas++;
+    for(;i<hasta;i++){
+      try{
+        v=localStorage.getItem(fuera[i]); if(v==null) continue;
+        t=0; try{ t=Number((JSON.parse(v)||{}).updateTimeMs)||0 }catch(_p){ t=0 }
+        if(t && Date.now()-t<edad) continue;                        /* la reescribieron mientras tanto: ya no es sobrante */
+        localStorage.removeItem(fuera[i]); n++; b+=(fuera[i].length+v.length)*2;
+      }catch(_r){}
+    }
+    if(i<fuera.length) setTimeout(tanda, 40); else fin();
+  })();
+  return fuera.length;
+}
+
+/* ── Dos llaves sin dueño ────────────────────────────────────────────────
+   `aspen_parts_v2` (283 KB) y `aspen_zips_v2` (18 KB): ninguna de las 11 apps
+   de aspenservices las menciona, ni hoy ni en su historial, y no cambian de
+   tamaño desde agosto. Con el visto bueno de Alberto (9 dic) salen del cajon,
+   UNA sola vez, y no se destruyen: pasan enteras a la papelera en IndexedDB.
+   Para devolver una:  lsRescata("aspen_parts_v2")  en la consola. */
+var LS_HUERFANAS   = ["aspen_parts_v2","aspen_zips_v2"];
+var LS_HUERF_MARCA = "aspLsLimpieza348";
+
+function _lsPapelera(){
+  return new Promise(function(res,rej){
+    try{
+      var rq=indexedDB.open("aspenPapelera",1);
+      rq.onupgradeneeded=function(){ try{ rq.result.createObjectStore("ls",{keyPath:"k"}) }catch(_e){} };
+      rq.onsuccess=function(){ res(rq.result) };
+      rq.onerror=function(){ rej(rq.error) };
+      rq.onblocked=function(){ rej(new Error("blocked")) };
+    }catch(e){ rej(e) }
+  });
+}
+function _lsArchivaHuerfanas(fin){
+  var listo=function(r){ try{ if(fin) fin(r) }catch(_e){} };
+  try{
+    if(localStorage.getItem(LS_HUERF_MARCA)) return listo({hechas:0, antes:true});
+    var hay=[];
+    LS_HUERFANAS.forEach(function(k){ var v=localStorage.getItem(k); if(v!=null) hay.push({k:k, v:v, at:Date.now()}) });
+    if(!hay.length){ try{ localStorage.setItem(LS_HUERF_MARCA, String(Date.now())) }catch(_m){} return listo({hechas:0}); }
+    _lsPapelera().then(function(db){
+      var tx=db.transaction("ls","readwrite"), st=tx.objectStore("ls");
+      hay.forEach(function(f){ st.put(f) });
+      tx.oncomplete=function(){          /* solo cuando la copia ya esta a salvo se quita del cajon */
+        var b=0;
+        try{ db.close() }catch(_c){}
+        hay.forEach(function(f){ try{ localStorage.removeItem(f.k); b+=(f.k.length+f.v.length)*2 }catch(_r){} });
+        try{ localStorage.setItem(LS_HUERF_MARCA, String(Date.now())) }catch(_m){}
+        try{console.log("%c[almacenamiento] "+hay.length+" llaves sin dueño a la papelera · "+Math.round(b/1024)+" KB · lsRescata(nombre) las devuelve","color:#D4772C;font-weight:700")}catch(_l){}
+        listo({hechas:hay.length, kb:Math.round(b/1024)});
+      };
+      tx.onerror=tx.onabort=function(){ try{ db.close() }catch(_c){} listo({hechas:0, error:true}) };
+    }, function(){ listo({hechas:0, error:true}) });
+  }catch(_e){ listo({hechas:0, error:true}) }
+}
+window.lsRescata=function(k){
+  return _lsPapelera().then(function(db){
+    return new Promise(function(res){
+      var g=db.transaction("ls","readonly").objectStore("ls").get(k);
+      g.onsuccess=function(){
+        var f=g.result; try{ db.close() }catch(_c){}
+        if(!f){ try{console.log("[almacenamiento] la papelera no tiene nada llamado "+k)}catch(_l){} return res(false) }
+        try{ localStorage.setItem(f.k, f.v); console.log("[almacenamiento] devuelta "+f.k+" · "+Math.round((f.k.length+f.v.length)*2/1024)+" KB"); res(true) }
+        catch(_e){ try{console.warn("[almacenamiento] no cabe en el cajón")}catch(_l){} res(false) }
+      };
+      g.onerror=function(){ try{ db.close() }catch(_c){} res(false) };
+    });
+  }, function(){ return false });
+};
+
+/* ── Quien ocupa cuanto ──────────────────────────────────────────────────
+   El cajon (~10.240 KB) es UNO para todas las apps de aspenservices.github.io.
+   Cada una tiene su parte; cuando el total pasa del aviso, se dice cual se paso.
+   Los topes suman 5.850 KB: caben todos por debajo del aviso (6.000). */
+var LS_TECHO_KB = 10240;
+var LS_APPS = [
+  {app:"Chemical",                re:/^aspen_cm_|^aspChem|^aspen_chem_|^aspen_chk_/,                         tope:1500},
+  {app:"Warehouse",               re:/^aspen_warehouse_/,                                                     tope:1500},
+  {app:"Delivery",                re:/^aspen_dt_|^aspen_maps_|^aspen_backup_|^aspen_offline_queue|^aspen_pending_|^aspen_prep_|^aspen_notif_|^dt\d+_|^gcal/, tope:900},
+  {app:"Cover Tracker",           re:/^aspen_covers_|^aspen_templates_|^aspen_email_/,                        tope:400},
+  {app:"Invoice Tracker",         re:/^aspenInvoiceTracker_/,                                                 tope:400},
+  {app:"Fleet",                   re:/^aspen_fleet_/,                                                         tope:300},
+  {app:"Firebase (TECH-TICKETS)", re:/^firestore_/,                                                           tope:150}
+];
+var LS_RESTO_TOPE = 700;           /* TECH-TICKETS y las llaves chicas de todas */
+
+function _lsPorApp(){
+  var f=LS_APPS.map(function(a){ return {app:a.app, kb:0, tope:a.tope, claves:0} });
+  var resto={app:"TECH-TICKETS y resto", kb:0, tope:LS_RESTO_TOPE, claves:0};
+  try{
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i), v=localStorage.getItem(k)||"", d=resto;
+      for(var j=0;j<LS_APPS.length;j++) if(LS_APPS[j].re.test(k)){ d=f[j]; break }
+      d.kb+=(k.length+v.length)*2; d.claves++;
+    }
+  }catch(_e){}
+  f.push(resto);
+  f.forEach(function(x){ x.kb=Math.round(x.kb/1024); x.pasada=x.kb>x.tope });
+  f.sort(function(a,b){ return b.kb-a.kb });
+  return f;
+}
+function _lsMiles(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,",") }
+function _lsPasadasTxt(){
+  return _lsPorApp().filter(function(a){ return a.pasada }).map(function(a){ return a.app+" "+a.kb+"/"+a.tope }).join(" · ");
+}
+/* Al administrador, una vez al dia y solo si el total ya paso del aviso: cual app se paso de su parte. */
+function _lsAvisaAdmin(kb){
+  try{
+    if(kb<LS_WARN_KB) return;
+    if(!(typeof currentUser!=="undefined" && currentUser && currentUser.role==="admin")) return;
+    var p=_lsPorApp().filter(function(a){ return a.pasada }); if(!p.length) return;
+    var d=new Date(), hoy=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
+    if(localStorage.getItem("aspLsAvisoDia")===hoy) return;
+    localStorage.setItem("aspLsAvisoDia", hoy);
+    var a=p[0], mas=p.length>1;
+    var es="Almacenamiento: "+a.app+" ocupa "+_lsMiles(a.kb)+" KB (su parte es "+_lsMiles(a.tope)+")"+(mas?" · y "+(p.length-1)+" más":"");
+    var en="Storage: "+a.app+" is using "+_lsMiles(a.kb)+" KB (its share is "+_lsMiles(a.tope)+")"+(mas?" · +"+(p.length-1)+" more":"");
+    if(typeof toast==="function") toast((typeof L2==="function")?L2(es,en):en, "warn");
+  }catch(_e){}
+}
+
 /* Revision periodica. Barre solo si hace falta; avisa si sigue apretado. */
 function _lsCheck(){
   var kb=_lsKB();
@@ -37977,25 +38441,40 @@ function _lsCheck(){
     if(r.despues>=LS_WARN_KB){
       /* Barrimos y AUN asi esta lleno: eso ya no lo arregla el vigilante.
          Se avisa, porque el siguiente sintoma seria Firestore cayendose. */
+      var _m=(_lsPorApp()[0]||{}).app||"";
       try{console.warn("[almacenamiento] sigue alto tras barrer: "+r.despues
-        +" KB. Las 8 claves mayores:", _lsTop(8))}catch(_l){}
+        +" KB. Sobre su parte: "+(_lsPasadasTxt()||"nadie")+". Las 8 claves mayores:", _lsTop(8))}catch(_l){}
       try{ if(typeof toast==="function")
-        toast("Storage is nearly full \u2014 some things may stop saving. Tell Alberto.","warn") }catch(_t){}
+        toast("Storage is nearly full"+(_m?" ("+_m+" is using the most)":"")+" \u2014 some things may stop saving. Tell Alberto.","warn") }catch(_t){}
+      return;
     }
   }else if(kb>=LS_WARN_KB){
-    try{console.warn("[almacenamiento] "+kb+" KB usados, vigilando")}catch(_l){}
+    try{console.warn("[almacenamiento] "+kb+" KB usados, vigilando \u00b7 sobre su parte: "+(_lsPasadasTxt()||"nadie"))}catch(_l){}
   }
+  _lsAvisaAdmin(_lsKB());
 }
 
 /* Al arrancar (antes de que Firestore se tope con la pared) y cada 10 min. */
 try{ _lsCheck(); }catch(_e){}
-try{ setInterval(function(){try{_lsCheck()}catch(_e){}}, 600000); }catch(_e){}
+try{ setInterval(function(){try{_lsPodaFs({}); _lsCheck()}catch(_e){}}, 600000); }catch(_e){}
+/* v3.4.8 — a los 15 s de abrir (fuera del arranque): limpiar lo sobrante y volver a medir ya con el cajon limpio. */
+function _lsArranque(){
+  _lsPodaFs({fin:function(){
+    _lsArchivaHuerfanas(function(){
+      try{ _lsCheck() }catch(_e){}
+      window.__lsFsFin=Date.now();
+    });
+  }});
+}
+try{ setTimeout(function(){try{_lsArranque()}catch(_e){}}, 15000); }catch(_e){}
 
 /* Para mirarlo a mano desde la consola cuando algo huela raro. */
 window.lsInfo=function(){
   var kb=_lsKB();
-  console.log("localStorage: "+kb+" KB  (aviso "+LS_WARN_KB+" · barrido "+LS_SWEEP_KB+")");
+  console.log("localStorage: "+kb+" KB de ~"+LS_TECHO_KB+"  (aviso "+LS_WARN_KB+" · barrido "+LS_SWEEP_KB+")");
   console.table(_lsTop(15));
+  console.log("Por app (KB y su parte):");
+  console.table(_lsPorApp());
   return kb;
 };
 window.lsSweep=function(){return _lsSweep(true)};
@@ -54642,7 +55121,6 @@ window.aspOrigenDeContinuacion=function(t){
     {t:"When do we go and how is it billed?", celdas:[
       {ids:["slDate"], full:true},           /* + «Day slots» (se mueve al montar) */
       {ids:["slVisitBtn1"], full:true},
-      {ids:["slWtRow"], full:true},
       {ids:["slWarYes"]},
       {ids:["slLastSvc"]},
       {ids:["slCcFile"], full:true}          /* las casillas, en dos grupos (se arman al montar) */
@@ -57891,9 +58369,13 @@ window.aspOtraVisita=async function(docId,modoDirecto){
   if(!seguimiento){ return markResched(docId) }                       /* el flujo de siempre */
 
   /* ── SEGUIMIENTO ── el mismo formulario de motivo que el reagendo */
+  /* v3.4.6 — las lecturas mientras se contesta el diálogo; aviso desde que se cierra; y un solo envío (la anotación en la
+     visita original + la visita nueva) */
+  var _ad=(typeof _aspVuAdelanta==="function")?_aspVuAdelanta(docId):{foto:null,pre:null};
   var info=null; try{ info=await _askReschedReason({id:docId,modo:"otra"}) }catch(_e){ info=null }
-  var _vuFoto=null; if(info){ try{ if(window.aspVu)_vuFoto=await aspVu.foto(docId); }catch(_e){} }
   if(!info)return;
+  try{ if(typeof _aspVuBarra==="function")_aspVuBarra("otra"); }catch(_e){}
+  var _pFoto=_ad.foto;
   var stamp=new Date().toLocaleString(), ms=Date.now();
   var src=Object.assign({},t,{
     reschedReason:info.reason||"",reschedNote:info.note||"",
@@ -57902,15 +58384,20 @@ window.aspOtraVisita=async function(docId,modoDirecto){
     reschedAvailability:info.availability||"",reschedUrgent:!!info.urgent,
     _seguimiento:true
   });
+  var _hecho=null;
   try{
     /* en la visita original SOLO se anota que pidio seguimiento — sin status ni resched* */
-    await db.collection("tickets").doc(docId).update({followUpRequestedAt:stamp,followUpRequestedAtMs:ms,followUpReason:info.reason||"",followUpNote:info.note||"",followUpBy:(currentUser&&currentUser.name)||""});
-  }catch(e){ console.warn("[otra visita] no pude anotar el seguimiento en la visita original:",e) }
-  try{
-    var _nid=await _autoCreateReschedDispatch(docId,src);
-    if(window.aspVu&&_nid){ await aspVu.alCrear({srcId:docId,newId:_nid,info:Object.assign({modo:"otra"},info),src:src,foto:_vuFoto}); }
+    _hecho=await _aspCreaVuelta(docId,src,{followUpRequestedAt:stamp,followUpRequestedAtMs:ms,followUpReason:info.reason||"",followUpNote:info.note||"",followUpBy:(currentUser&&currentUser.name)||""},
+      {espera:_pFoto,pre:_ad.pre,siFallaTarde:(typeof _aspVuFalloTarde==="function")?_aspVuFalloTarde(docId):null});
+    var _vuFoto=null; try{ _vuFoto=_pFoto?await _pFoto:null; }catch(_e){}
+    if(window.aspVu){ await aspVu.alCrear({srcId:docId,newId:_hecho.id,info:Object.assign({modo:"otra"},info),src:src,foto:_vuFoto,pendiente:_hecho.estado==="pendiente"}); }
     else toast(L("Visita de seguimiento creada \u2014 est\u00e1 en la bandeja de \u00abnecesita fecha\u00bb","Follow-up visit created \u2014 it's in the \u201cneeds a date\u201d tray"));
-  }catch(e){ console.error("[otra visita]",e); toast(L("No pude crear la visita de seguimiento","Could not create the follow-up visit"),"err") }
+  }catch(e){
+    console.error("[otra visita]",e);
+    var _me=_hecho?L("La visita se guard\u00f3, pero no pude actualizar la pantalla","The visit was saved, but the screen could not be updated")
+      :(L("No pude crear la visita de seguimiento \u2014 no se cambi\u00f3 nada. ","Could not create the follow-up visit \u2014 nothing was changed. ")+String((e&&e.message)||e||""));
+    if(typeof _aspVuError==="function")_aspVuError(_me); else toast(_me,"err");
+  }
 };
 
 /* ── 1 · hoja del ticket: el boton entra en la fila de acciones ── */
@@ -60026,6 +60513,13 @@ body.dark-mode .slcd-card.warn,body.dark-mode .slcd-card.late{background:var(--c
 </script>
 
 
+<style id="aspenCompl347">
+/* v3.4.7 — «Completed»: el botón de lo anterior y la línea de «nada reciente» */
+html:not(#_r1) #cList button.asp-compl-mas{display:block;margin:10px auto 34px;min-height:48px;padding:0 26px;border-radius:999px;border:1.5px solid var(--ln);background:var(--cd);color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+html:not(#_r1) #cList button.asp-compl-mas:hover{border-color:var(--ac)}
+html:not(#_r1) #cList button.asp-compl-mas:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.asp-compl-nota{margin:18px 4px 12px;color:var(--i3);font-size:15px}
+</style>
 <style id="aspenVueltaSkin">
 /* v2.90.0 · REAGENDAR CLARO — todo con los colores del tema (claro, oscuro, ember). Ver aspenVueltaScript. */
 /* botones de la hoja / Daily */
@@ -60070,6 +60564,24 @@ body.dark-mode .slcd-card.warn,body.dark-mode .slcd-card.late{background:var(--c
 #aspVuDeshacer.on{opacity:1;transform:none}
 #aspVuDeshacer button{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 13px;border-radius:10px;border:0;background:#fbf6ef;color:#211712;font:inherit;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
 #aspVuDeshacer i{font-style:normal;font-variant-numeric:tabular-nums;opacity:.6;font-size:12px}
+/* v3.4.6 — «guardando», «View» y la tarjeta a la que lleva */
+#aspVuGuardando{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:24px;z-index:2147483000;display:none;align-items:center;gap:11px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:14px 20px 14px 16px;border-radius:14px;background:#211712;color:#fbf6ef;box-shadow:0 12px 34px rgba(0,0,0,.3);font-size:14px;font-weight:650}
+#aspVuGuardando.on{display:flex}
+#aspVuGuardando span{display:none}
+#aspVuGuardando[data-m="noterminada"] span[data-m="noterminada"],#aspVuGuardando[data-m="mover"] span[data-m="mover"],#aspVuGuardando[data-m="otra"] span[data-m="otra"],#aspVuGuardando[data-m="actualizar"] span[data-m="actualizar"]{display:inline}
+@media(max-width:600px){ #aspVuGuardando{bottom:calc(84px + env(safe-area-inset-bottom))} }
+.asp-vu-gira{flex:0 0 auto;width:16px;height:16px;box-sizing:border-box;border-radius:50%;border:2px solid rgba(251,246,239,.28);border-top-color:#fbf6ef;animation:aspVuGira .8s linear infinite}
+@keyframes aspVuGira{to{transform:rotate(360deg)}}
+#aspVuDeshacer .asp-vu-ver{background:transparent;color:#fbf6ef;box-shadow:inset 0 0 0 1.5px rgba(251,246,239,.45)}
+#aspVuDeshacer .asp-vu-ver+.asp-vu-des{margin-left:-6px}
+#aspVuDeshacer.err{background:#6b1d13;align-items:flex-start;max-width:min(620px,calc(100vw - 32px))}
+#aspVuDeshacer.err span{line-height:1.4;padding:7px 0}
+/* tras «View», mientras la barra sigue abajo: sitio para que la tarjeta (al final de la página) no quede debajo */
+body.asp-vu-viendo #slogList{padding-bottom:130px}
+@media(max-width:600px){ body.asp-vu-viendo #slogList{padding-bottom:210px} }
+.asp-vu-aqui{outline:2.5px solid var(--ac);outline-offset:3px;animation:aspVuAqui 1.2s ease 3}
+@keyframes aspVuAqui{50%{outline-color:transparent}}
+@media(prefers-reduced-motion:reduce){ .asp-vu-gira{animation-duration:2.4s} .asp-vu-aqui{animation:none} }
 /* la bandeja */
 .asp-vu-n{background:var(--c-warning-fg);color:#fff;font-size:var(--fs-sm);padding:2px 8px;border-radius:10px;font-weight:700}
 .asp-vu-sub{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:6px 0 0;padding:0 2px;font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--i2)}
@@ -60386,7 +60898,8 @@ function dialogo(ctx){
 /* ── 17 · DESHACER: foto exacta de lo que habia antes, y se restaura campo por campo ── */
 var CLAVES_SRC=["status","reschedReason","reschedNote","needsOtherTech","needsOtherTechReason","reschedBlocker","reschedBlockerPart","reschedNotBefore","reschedAvailability","reschedUrgent","reschedAt","reschedAtMs","reschedDispatchId","dispatchId","followUpRequestedAt","followUpRequestedAtMs","followUpReason","followUpNote","followUpBy","followUpDispatchId"];
 var CLAVES_VIS=["fieldReportSubmitted","fieldReportId","fieldReportSubmittedAt","reschedDispatchId","followUpDispatchId","cleanedUpBy"];
-async function leer(id){ if(!id||typeof db==="undefined"||!db)return null; try{ var s=await db.collection("tickets").doc(id).get(); return s&&s.exists?Object.assign({id:id},s.data()||{}):null; }catch(_e){ return null; } }
+/* v3.4.6 — con tope: si el servidor tarda más de 3 s, la foto se toma de lo que ya hay en pantalla (quien llama cae a byId) */
+async function leer(id){ if(!id||typeof db==="undefined"||!db)return null; try{ var g=db.collection("tickets").doc(id).get(); var s=await ((typeof _aspTopeDe==="function")?_aspTopeDe(g,3000,null):g); return s&&s.exists?Object.assign({id:id},s.data()||{}):null; }catch(_e){ return null; } }
 function corta(d,claves){ var o={}; claves.forEach(function(k){ if(d&&Object.prototype.hasOwnProperty.call(d,k))o[k]=d[k]; }); return o; }
 async function foto(srcId){
   var src=await leer(srcId)||byId(srcId); if(!src)return null;
@@ -60410,14 +60923,73 @@ async function deshacer(f,newId){
     return true;
   }catch(e){ toast(L("No se pudo deshacer: ","Could not undo: ")+e.message,"err"); return false; }
 }
+/* v3.4.6 — «guardando»: sale en cuanto se cierra el diálogo, en el mismo sitio donde luego va el resultado.
+   La barra YA ESTÁ en la página (escondida) con sus cuatro textos: enseñarla es cambiar una clase y un atributo. Si se
+   creara en ese momento, el cambio del DOM dispararía la pasada del acabado (≈0,5 s con Daily abierto) ANTES de que el
+   navegador la pintara. */
+var GU=null, GU_LG="";
+function guHaz(){
+  var lg=L("es","en"); if(GU&&GU.isConnected&&GU_LG===lg)return GU;
+  if(GU)GU.remove();
+  GU=document.createElement("div"); GU.id="aspVuGuardando"; GU.setAttribute("role","status"); GU.setAttribute("aria-live","polite");
+  GU.innerHTML='<em class="asp-vu-gira" aria-hidden="true"></em>'+[["noterminada",L("Guardando la vuelta…","Saving the return visit…")],["mover",L("Moviendo la cita…","Moving the appointment…")],["otra",L("Guardando la otra visita…","Saving the other visit…")],["actualizar",L("Guardando…","Saving…")]]
+    .map(function(x){ return '<span data-m="'+x[0]+'">'+E(x[1])+'</span>'; }).join("");
+  document.body.appendChild(GU); GU_LG=lg; return GU;
+}
+function guardando(m){
+  if(!m){ if(GU)GU.classList.remove("on"); return; }
+  var old=document.getElementById("aspVuDeshacer"); if(old)old.remove();
+  var g=guHaz(); g.setAttribute("data-m",(m==="mover"||m==="otra"||m==="actualizar")?m:"noterminada"); g.classList.add("on");
+}
+function sinSitio(){ try{ document.body.classList.remove("asp-vu-viendo"); }catch(_e){} }
+function quitaBarra(){ guardando(null); var b=document.getElementById("aspVuDeshacer"); if(b)b.remove(); sinSitio(); }
+/* el error se queda hasta que se toca «OK» (un aviso de 2,5 s se puede perder con la pantalla ocupada) */
+function error(msg){
+  quitaBarra();
+  var b=document.createElement("div"); b.id="aspVuDeshacer"; b.className="err"; b.setAttribute("role","alert");
+  b.innerHTML='<span>'+E(msg)+'</span><button type="button" class="asp-vu-ok">OK</button>';
+  document.body.appendChild(b); requestAnimationFrame(function(){ b.classList.add("on"); });
+  b.querySelector("button").onclick=function(){ b.classList.remove("on"); setTimeout(function(){ b.remove(); },250); };
+}
+function aviso(msg,id){ barraDeshacer(msg,null,id||""); }
+try{ if(document.body)guHaz(); else document.addEventListener("DOMContentLoaded",function(){ try{ guHaz(); }catch(_e){} }); }catch(_e){}
+function preguntaAbierta(){ try{ var c=document.getElementById("cdBg"); return !!(c&&c.classList.contains("open")); }catch(_e){ return false; } }
+/* f = la foto para deshacer (sin foto no hay «Deshacer»). «Ver» solo para la oficina: el Service Log es suyo. */
 function barraDeshacer(msg,f,newId){
+  guardando(null); sinSitio();
   var old=document.getElementById("aspVuDeshacer"); if(old)old.remove();
   var b=document.createElement("div"); b.id="aspVuDeshacer"; b.setAttribute("role","status");
-  b.innerHTML='<span>'+E(msg)+'</span><button type="button">'+E(txt("deshacer"))+' <i>10</i></button>';
+  b.innerHTML='<span>'+E(msg)+'</span>'+((newId&&oficina())?'<button type="button" class="asp-vu-ver">'+E(L("Ver","View"))+'</button>':'')
+    +(f?'<button type="button" class="asp-vu-des">'+E(txt("deshacer"))+' <i>10</i></button>':'');
   document.body.appendChild(b); requestAnimationFrame(function(){ b.classList.add("on"); });
-  var n=10, iv=setInterval(function(){ n--; var i=b.querySelector("i"); if(i)i.textContent=String(n); if(n<=0){ clearInterval(iv); quita(); } },1000);
-  function quita(){ b.classList.remove("on"); setTimeout(function(){ b.remove(); },250); }
-  b.querySelector("button").onclick=async function(){ clearInterval(iv); this.disabled=true; await deshacer(f,newId); quita(); };
+  var n=f?10:14, iv=setInterval(function(){
+    if(preguntaAbierta())return;   /* v3.4.6 — la cuenta no corre mientras hay una pregunta delante (antes el aviso se gastaba detrás de «Text the customer?») */
+    n--; var i=b.querySelector("i"); if(i)i.textContent=String(n); if(n<=0){ clearInterval(iv); quita(); } },1000);
+  function quita(){ b.classList.remove("on"); setTimeout(function(){ b.remove(); if(!document.getElementById("aspVuDeshacer"))sinSitio(); },250); }
+  var bd=b.querySelector(".asp-vu-des"); if(bd)bd.onclick=async function(){ clearInterval(iv); this.disabled=true; await deshacer(f,newId); quita(); };
+  var bv=b.querySelector(".asp-vu-ver"); if(bv)bv.onclick=function(){ ver(newId); };
+}
+/* v3.4.6 — «Ver»: hasta la tarjeta de la vuelta, esté en la bandeja o en On hold (sección cerrada al final del Service Log).
+   La tarjeta se repinta con cada cambio: se vuelve a marcar mientras dura el resalte. */
+function ver(id){
+  if(!id)return;
+  try{ showTab(5); }catch(_e){}
+  try{ if(document.getElementById("aspVuDeshacer"))document.body.classList.add("asp-vu-viendo"); }catch(_e){}
+  var sel=function(a){ return '['+a+'="'+String(id).replace(/["\\]/g,"\\$&")+'"]'; };
+  var n=0, hasta=0, bajo=false, iv=setInterval(function(){
+    n++;
+    var t=byId(id), hold=!!(t&&typeof window.aspEnHold==="function"&&window.aspEnHold(t)), c=null;
+    try{
+      if(hold){ var h=document.querySelector("#aspHold .asp-hold-h"); if(h&&h.getAttribute("aria-expanded")!=="true")h.click(); }
+      else if(n===1&&typeof window.aspLogAbrir==="function")window.aspLogAbrir(claveBandeja());
+      c=document.querySelector(hold?"#aspHold "+sel("data-hold-id"):"#slogList "+sel("data-vu-id"));
+    }catch(_e){ c=null; }
+    if(c&&c.getClientRects().length){
+      if(!bajo){ bajo=true; hasta=Date.now()+4200; try{ c.scrollIntoView({block:"center"}); }catch(_e){} }
+      if(!c.classList.contains("asp-vu-aqui"))c.classList.add("asp-vu-aqui");
+    }
+    if((bajo&&Date.now()>hasta)||(!bajo&&n>=48)){ clearInterval(iv); try{ [].forEach.call(document.querySelectorAll(".asp-vu-aqui"),function(x){ x.classList.remove("asp-vu-aqui"); }); }catch(_e){} }
+  },250);
 }
 
 /* ── despues de crear la vuelta (reemplaza el toast + salto al Registro de markResched) ── */
@@ -60426,7 +60998,7 @@ async function alCrear(o){
   try{
     if(m==="mover"&&info.newDate){
       var upd={date:info.newDate,arrival:info.newTime||"",techs:(info.newTechs||[]).slice(),status:"pending"};
-      await db.collection("tickets").doc(newId).update(upd);
+      if(!o.movida)await db.collection("tickets").doc(newId).update(upd);   /* v3.4.6 — «movida»: la fecha ya fue en el mismo envío */
       msg=L("Movida al ","Moved to ")+dia(info.newDate,true)+(upd.techs.length?" · "+upd.techs.join(", "):"");
       try{ if(typeof _maybeOfferAppointmentSMS==="function")_maybeOfferAppointmentSMS(Object.assign({},o.src||{},{id:newId,date:"",techs:[]}),upd); }catch(_e){}
     }else{
@@ -60439,7 +61011,10 @@ async function alCrear(o){
     }
   }catch(e){ console.warn("[vuelta alCrear]",e); msg=msg||L("Vuelta creada","Return visit created"); }
   try{ refreshAll(); if(typeof rndrSlog==="function")rndrSlog(); }catch(_e){}
-  if(o.foto)barraDeshacer(msg,o.foto,newId); else toast(msg);
+  /* v3.4.6 — el resultado va siempre en la barra (reemplaza a «guardando»): confirmado, con «Deshacer» si hay foto;
+     sin confirmar todavía, se dice tal cual y no se ofrece deshacer */
+  if(o.pendiente)barraDeshacer(L("Guardado en este dispositivo — se sube cuando vuelva la conexión","Saved on this device — it will upload when the connection is back"),null,newId);
+  else barraDeshacer(msg,o.foto||null,newId);
   if(!(m==="mover"&&info.newDate)&&oficina()&&!(info.availability==="winter"||info.blocker==="part"))setTimeout(function(){ abrirBandeja(); },200); /* v2.93.3 hold */
 }
 
@@ -60689,7 +61264,7 @@ function infoAgendar(t,techs){
 /* textos del traductor (EN→ES) para lo que vive en el HTML fijo */
 try{ if(typeof TR==="object"&&TR){ TR["Couldn't finish"]="No se terminó"; TR["↻ Not finished"]="↻ No se terminó"; TR["Not finished · return visit"]="No se terminó · vuelta"; } }catch(_e){}
 
-window.aspVu={L:L,txt:txt,modo:modo,ir:ir,boton:boton,botonesHoja:botonesHoja,dialogo:dialogo,foto:foto,deshacer:deshacer,alCrear:alCrear,chip:chip,infoAgendar:infoAgendar,
+window.aspVu={L:L,txt:txt,modo:modo,ir:ir,boton:boton,botonesHoja:botonesHoja,dialogo:dialogo,foto:foto,deshacer:deshacer,alCrear:alCrear,guardando:guardando,quitaBarra:quitaBarra,ver:ver,error:error,aviso:aviso,chip:chip,infoAgendar:infoAgendar,
   grupo:grupo,bandeja:bandeja,pendientes:pendientes,repetidas:repetidas,cadena:cadena,cadenaHTML:cadenaHTML,cancelar:cancelar,agendar:agendar,abrirBandeja:abrirBandeja,razonTxt:razonTxt,dia:dia,esVuelta:esVuelta};
 /* el dialogo de siempre ahora es este (las reglas de S6 —motivo obligatorio, «Other» con nota— van dentro) */
 window._askReschedReason=function(ctx){ return dialogo(ctx); };
@@ -68632,6 +69207,7 @@ function sumarAlReporte(rep,visita){
       var r=document.getElementById("btnResched"); if(r)r.style.display="";
       var s=document.getElementById("btnSend"); if(s)s.textContent="Send ✓";
     }catch(e){ console.warn("[sumar al reporte]",e) }
+    try{ if(typeof _aspHuellaFija==="function")_aspHuellaFija(); }catch(_e){}   /* v3.4.5 — el técnico y el sello de notas los puso la app */
   },60);
   return true;
 }
@@ -68662,6 +69238,36 @@ function sumarAlReporte(rep,visita){
         f.apply(me,args);
       });
     }).catch(function(){ fin(function(){ f.apply(me,args); }); });
+  };
+})();
+/* v3.4.5 — REPORTE SIN ENVIAR: ANTES DE ABRIR EL DE OTRO TICKET, LA APP PREGUNTA (el más exterior de los envoltorios).
+   · El mismo ticket otra vez → nada: se sigue en su reporte.
+   · Otro ticket y el reporte está como la app lo dejó (solo se miró) → se limpia sin preguntar y abre el nuevo.
+   · Otro ticket y hay cosas puestas a mano → pregunta. «Volver» no borra nada y lleva a ese reporte; «Borrar» limpia y abre.
+   · Empezado a mano para este mismo cliente (o aún sin cliente) → se conserva y se une al ticket, como siempre.
+   · Enter no confirma (hay que tocar el botón); Escape y tocar fuera = volver. */
+(function(){
+  var f=window.startTicketFrom; if(typeof f!=="function")return;
+  var PREG=false;
+  function sinEnter(e){ if(e.key==="Enter"){ e.preventDefault(); e.stopImmediatePropagation(); } }
+  function alReporte(){ try{ if(typeof closeTktDetail==="function")closeTktDetail(); }catch(_e){} try{ showTab(0); }catch(_e){} }
+  window.startTicketFrom=function(id){
+    var me=this, args=arguments, caso=null;
+    if(PREG)return;
+    try{ caso=(typeof _aspReporteAjeno==="function")?_aspReporteAjeno(id):null; }catch(_e){ caso=null; }
+    if(!caso)return f.apply(me,args);
+    if(caso.modo==="mismo"){ alReporte(); return; }
+    if(caso.modo==="conserva"){ try{ _aspPrevios=caso.cambios.slice(); }catch(_e){} return f.apply(me,args); }
+    if(!caso.cambios.length){ try{ resetForm(); }catch(_e){} return f.apply(me,args); }
+    var tx=_aspSinEnviarTexto(caso);
+    PREG=true; document.addEventListener("keydown",sinEnter,true);
+    var fin=function(){ PREG=false; document.removeEventListener("keydown",sinEnter,true); };
+    setTimeout(function(){ try{ var c=document.getElementById("cdCancelBtn"); if(c&&PREG)c.focus(); }catch(_e){} },120);
+    confirmDialog(tx.msg,{title:tx.titulo,okLabel:tx.si,cancelLabel:tx.no,tone:"warn"}).then(function(si){
+      fin();
+      if(si){ try{ resetForm(); }catch(_e){} f.apply(me,args); }
+      else alReporte();
+    },function(){ fin(); });
   };
 })();
 (function(){
@@ -70761,9 +71367,13 @@ html body:not(#_v1):not(#_v2):not(#_v3):not(#_v4):not(#_v5):not(#_v6):not(#_v7):
   font-weight:650!important;padding:6px 11px!important;border-radius:999px!important}
 /* ── tipo de visita: seis botones del mismo tamaño; el elegido con el acento ── */
 html body:not(#_v1):not(#_v2):not(#_v3):not(#_v4):not(#_v5):not(#_v6):not(#_v7):not(#_v8):not(#_v9):not(#_v10) #pg5 .w-row:has(#slVisitBtn1){
-  display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px!important}
+  display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px!important;align-items:stretch!important}   /* v3.4.3 — siete: entra Plat Flush; todos del mismo alto */
 @media (max-width:700px){
-  html body:not(#_v1):not(#_v2):not(#_v3):not(#_v4):not(#_v5):not(#_v6):not(#_v7):not(#_v8):not(#_v9):not(#_v10) #pg5 .w-row:has(#slVisitBtn1){grid-template-columns:repeat(3,minmax(0,1fr))}}
+  html body:not(#_v1):not(#_v2):not(#_v3):not(#_v4):not(#_v5):not(#_v6):not(#_v7):not(#_v8):not(#_v9):not(#_v10) #pg5 .w-row:has(#slVisitBtn1){grid-template-columns:repeat(6,minmax(0,1fr))}
+  /* v3.4.3 — siete botones en el teléfono: 3 + 2 + 2, las tres filas llenas. Cuatro por fila no caben con la letra del
+     teléfono (medido: «Repeat» 64 px en 63); a dos por fila «Delivery» y «Spa Move» ya no se parten. */
+  #pg5 .w-row:has(#slVisitBtn1)>.wb{grid-column:span 3}
+  #pg5 .w-row:has(#slVisitBtn1)>.wb:nth-child(-n+3){grid-column:span 2}}
 html body:not(#_v1):not(#_v2):not(#_v3):not(#_v4):not(#_v5):not(#_v6):not(#_v7):not(#_v8):not(#_v9):not(#_v10) #pg5 .w-row:has(#slVisitBtn1)>.wb{
   flex:none!important;width:auto!important;min-width:0!important;min-height:44px;margin:0!important;padding:8px 6px!important;
   background:var(--vz-glass-2,var(--cd))!important;border:1.5px solid var(--vz-border,var(--ln))!important;color:var(--ink)!important;

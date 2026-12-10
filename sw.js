@@ -33,7 +33,7 @@ try{
  * To force update: bump CACHE_VERSION below.
  */
 
-const CACHE_VERSION = "v3.4.2";  // 8 dic 2026 · el check-in ya no se queda en «Getting GPS…» (GPS, mapa y servidor con tope) · same number as APP_VERSION in index.html — bump BOTH together. History: CHANGELOG-sw.md
+const CACHE_VERSION = "v3.4.8";  // 9 dic 2026 · cajón compartido: fuera lo que nadie usa, y quién se pasó · same number as APP_VERSION in index.html — bump BOTH together. History: CHANGELOG-sw.md
 const CACHE_NAME = "aspen-spas-" + CACHE_VERSION;
 
 // Cap for runtime-cached entries (fonts, images, CDN extras). The app-shell
