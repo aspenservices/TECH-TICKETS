@@ -33,7 +33,7 @@ try{
  * To force update: bump CACHE_VERSION below.
  */
 
-const CACHE_VERSION = "v3.4.8";  // 9 dic 2026 · cajón compartido: fuera lo que nadie usa, y quién se pasó · same number as APP_VERSION in index.html — bump BOTH together. History: CHANGELOG-sw.md
+const CACHE_VERSION = "v3.5.0";  // 10 dic 2026 · link del reporte para el cliente: hoja del técnico al terminar, copia limpia en visit_reports, página report.html · same number as APP_VERSION in index.html — bump BOTH together. History: CHANGELOG-sw.md
 const CACHE_NAME = "aspen-spas-" + CACHE_VERSION;
 
 // Cap for runtime-cached entries (fonts, images, CDN extras). The app-shell
@@ -145,6 +145,7 @@ self.addEventListener("fetch", function (event) {
   // in their place. Customers never register this SW (intake.html does not call
   // register()); this guard is for staff devices that already have it.
   if (url.indexOf("/intake.html") !== -1) return;
+  if (url.indexOf("/report.html") !== -1) return;   // v3.5.0 — página del reporte para el cliente: siempre de la red, nunca del caché de la app
 
   // ── Skip non-GET requests
   if (req.method !== "GET") return;

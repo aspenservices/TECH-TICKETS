@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Aspen Spas — Service Report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!--
+  ═══════════════════════════════════════════════════════════════════════════
+  ASPEN SPAS — SERVICE REPORT FOR THE CUSTOMER                 v3.5.0 · Dec 2026
+  ═══════════════════════════════════════════════════════════════════════════
+  The technician texts the customer a link:  report.html?r=<secret token>
+  This page reads ONE document, visit_reports/<token>, and shows it. Nothing else.
+
+  · No Firebase SDK, no sign-in, no service worker, no storage — same reason as
+    intake.html: the Messages / WhatsApp webviews break all of that. One HTTP GET
+    to the Firestore REST API; the Firestore rule allows `get` on that collection
+    and forbids `list`, so the token is the permission.
+  · That document is a clean copy the app writes when the report is finished:
+    customer, date, technician, work type, text, parts (no prices), photos.
+    Prices, labor, phone, address and internal notes are never in it.
+  · Everything from the document is written with textContent. Photos are shown
+    only when they live in this project's Storage bucket.
+  · "Download PDF" builds the PDF on the customer's device (jsPDF from cdnjs).
+    Reading photo bytes needs CORS on the bucket; without it the button opens the
+    print view ("Save as PDF"), which needs nothing.
+
+  Deploy: repo root, next to index.html, on GitHub Pages.
+  ═══════════════════════════════════════════════════════════════════════════
+-->
+<style>
+:root{
+  --ac:#D4772C;--acl:#FDF0E3;--acd:#A85C1F;
+  --br:#3D2B1F;--hdr-bg:#211712;
+  --ink:#1f1a15;--i2:#574E45;--i3:#7d7469;
+  --ln:#EBE4DA;--bg:#e8e2da;--cd:#fff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%}
+button{font-family:inherit;cursor:pointer}
+.stage{padding:0;min-height:100vh}
+.sheet{max-width:640px;margin:0 auto;background:var(--cd);min-height:100vh}
+@media(min-width:700px){
+  .stage{padding:28px 16px 56px}
+  .sheet{border-radius:22px;overflow:hidden;min-height:0;box-shadow:0 18px 50px rgba(45,30,18,.2)}
+}
+.hdr{background:var(--hdr-bg);color:#fff;padding:22px 22px 24px}
+.hdr .wm{font-weight:800;font-size:20px;letter-spacing:2.4px}
+.hdr .wm span{color:var(--ac)}
+.hdr .tl{font-size:11px;color:#c7b8ad;letter-spacing:1.6px;text-transform:uppercase;margin-top:3px}
+.hdr #volver{display:inline-block;margin-top:14px;padding:6px 0;color:#fff;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+#root{padding:24px 22px 28px;display:block}
+.cuando{margin:0 0 2px;font-size:13px;font-weight:700;color:var(--acd);letter-spacing:.3px}
+h1{margin:0;font-size:26px;line-height:1.2;font-weight:800;letter-spacing:-.01em;overflow-wrap:anywhere}
+.datos{margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 18px}
+.datos div{min-width:0}
+.datos dt{font-size:11px;font-weight:700;color:var(--i3);letter-spacing:.9px;text-transform:uppercase}
+.datos dd{margin:1px 0 0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.sec{border-top:1px solid var(--ln);margin-top:22px;padding-top:18px}
+.sec h2{margin:0 0 8px;font-size:12px;font-weight:800;color:var(--acd);letter-spacing:1.2px;text-transform:uppercase}
+.hecho{margin:0;font-size:17px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.partes{margin:0;padding:0;list-style:none}
+.partes li{display:flex;gap:10px;padding:8px 0;border-bottom:1px dashed var(--ln);font-size:16px;overflow-wrap:anywhere}
+.partes li:last-child{border-bottom:0}
+.partes .q{flex:none;min-width:34px;font-weight:700;color:var(--i2);font-variant-numeric:tabular-nums}
+.fotos{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+@media(min-width:560px){.fotos{grid-template-columns:repeat(3,1fr)}}
+.ph{appearance:none;border:0;padding:0;margin:0;background:var(--ln);border-radius:12px;overflow:hidden;aspect-ratio:4/3;display:block;width:100%}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph:focus-visible,.btn:focus-visible,#visorX:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+.acciones{margin-top:24px}
+.btn{appearance:none;display:block;width:100%;min-height:52px;border:0;border-radius:14px;background:var(--ac);color:#fff;font-size:17px;font-weight:800;padding:13px 18px}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.sec2{background:var(--cd);color:var(--ink);border:1.5px solid var(--ln);min-height:46px;font-size:15.5px;font-weight:700;margin-top:4px}
+.hint{margin:8px 2px 0;font-size:14px;color:var(--i2);min-height:1.4em}
+.foot{margin-top:26px;padding-top:16px;border-top:1px solid var(--ln);font-size:14px;color:var(--i2)}
+.foot a{color:var(--acd);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.foot .firma{margin-top:4px;color:var(--i3);font-size:13px}
+.center{text-align:center;padding:46px 10px 30px}
+.center h1{font-size:21px}
+.center p{color:var(--i2);margin:10px auto 0;max-width:34ch}
+.center a{color:var(--acd);font-weight:700}
+.center .btn{max-width:260px;margin:20px auto 0}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--ln);border-top-color:var(--ac);margin:0 auto;animation:gira .9s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+#visor{position:fixed;inset:0;background:rgba(20,13,9,.92);display:none;align-items:center;justify-content:center;z-index:10;padding:14px}
+#visor.open{display:flex}
+#visor img{max-width:100%;max-height:100%;border-radius:8px;object-fit:contain}
+#visorX{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:26px;line-height:1}
+@media(prefers-reduced-motion:reduce){.spin{animation-duration:2.4s}}
+@media print{
+  @page{margin:14mm}
+  body{background:#fff}
+  .stage{padding:0;min-height:0}
+  .sheet{max-width:none;min-height:0;box-shadow:none;border-radius:0}
+  .hdr{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .acciones,#btnPdf,#btnPrint,#visor,#volver{display:none!important}
+  .fotos{grid-template-columns:repeat(2,1fr);align-items:start}
+  .ph{aspect-ratio:auto;background:none;border-radius:6px}
+  .ph img{height:auto;object-fit:contain}   /* en papel la foto va entera, sin recorte */
+  .ph,.partes li{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div class="stage"><div class="sheet">
+  <header class="hdr">
+    <div class="wm">ASPEN <span>SPAS</span></div>
+    <div class="tl">Service Report</div>
+  </header>
+  <main id="root" data-st="carga" aria-live="polite">
+    <div class="center"><div class="spin"></div><p>Loading your report…</p></div>
+  </main>
+</div></div>
+<div id="visor" role="dialog" aria-modal="true" aria-label="Photo"><button type="button" id="visorX" aria-label="Close photo">×</button><img alt=""></div>
+
+<script>
+(function(){
+"use strict";
+var PROY="tech-tickets-a9485", CLAVE="AIzaSyDsmFIRqRrvTqRgzWKLFjA9Sdnro7nz8zc", TEL="314-776-5050", TELHREF="tel:3147765050";
+var BASE="https://firestore.googleapis.com/v1/projects/"+PROY+"/databases/(default)/documents/visit_reports/";
+var FOTO_OK=/^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/tech-tickets-a9485\.[a-z0-9.-]+\/o\/[^\s"'<>\\]+$/i;
+var JSPDF="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+var root=document.getElementById("root"), visor=document.getElementById("visor"), R=null, ocupado=false, antes=null;
+var TOK=(function(){ try{ var t=new URLSearchParams(location.search).get("r")||""; return /^[A-Za-z0-9_-]{16,80}$/.test(t)?t:"" }catch(_e){ return "" } })();
+
+function el(tag,cls,txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e }
+function pon(st){ root.textContent=""; root.setAttribute("data-st",st) }
+
+/* \u2500\u2500 Firestore REST \u2192 objeto simple \u2192 SOLO lo que esta p\u00e1gina sabe pintar \u2500\u2500 */
+function val(v){
+  if(!v||typeof v!=="object") return null;
+  if("stringValue" in v) return String(v.stringValue);
+  if("integerValue" in v) return Number(v.integerValue);
+  if("doubleValue" in v) return Number(v.doubleValue);
+  if("booleanValue" in v) return !!v.booleanValue;
+  if("arrayValue" in v) return ((v.arrayValue&&v.arrayValue.values)||[]).map(val);
+  if("mapValue" in v){ var o={}, f=(v.mapValue&&v.mapValue.fields)||{}; for(var k in f) if(Object.prototype.hasOwnProperty.call(f,k)) o[k]=val(f[k]); return o }
+  return null;
+}
+function txt(x,max){ return (typeof x==="string"?x:"").slice(0,max) }
+function lista(x,max,n){ return (Array.isArray(x)?x:[]).filter(function(s){ return typeof s==="string"&&s.trim() }).slice(0,n).map(function(s){ return s.trim().slice(0,max) }) }
+function limpia(f){
+  var d={}; f=f||{}; for(var k in f) if(Object.prototype.hasOwnProperty.call(f,k)) d[k]=val(f[k]);
+  return { customer:txt(d.customer,120).trim(), date:/^\d{4}-\d{2}-\d{2}$/.test(txt(d.date,10))?d.date:"",
+    techs:lista(d.techs,40,4), workTypes:lista(d.workTypes,40,8), text:txt(d.text,6000).trim(), model:txt(d.model,60).trim(),
+    parts:(Array.isArray(d.parts)?d.parts:[]).filter(function(p){ return p&&typeof p==="object"&&typeof p.n==="string"&&p.n.trim() }).slice(0,40)
+      .map(function(p){ return { n:p.n.trim().slice(0,120), qty:Math.max(1,Math.min(999,parseInt(p.qty,10)||1)) } }),
+    photos:(Array.isArray(d.photos)?d.photos:[]).filter(function(u){ return typeof u==="string"&&FOTO_OK.test(u) }).slice(0,24) };
+}
+function fechaLarga(iso){ try{ var p=iso.split("-"); return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"}) }catch(_e){ return iso||"" } }
+
+/* \u2500\u2500 leer \u2500\u2500 */
+function pide(conClave){
+  return fetch(BASE+encodeURIComponent(TOK)+(conClave?"?key="+CLAVE:""),{method:"GET",cache:"no-store",credentials:"omit",referrerPolicy:conClave?"origin":"no-referrer"});
+}
+function carga(){
+  pon("carga"); var c=el("div","center"); c.appendChild(el("div","spin")); c.appendChild(el("p",null,"Loading your report\u2026")); root.appendChild(c);
+  if(!TOK){ noHay(); return }
+  var NO={400:1,401:1,403:1,404:1};
+  pide(true).then(function(r){ return (r.status===400||r.status===401||r.status===403)?pide(false):r })   /* clave restringida: una vez sin clave */
+    .then(function(r){
+      if(r.status===200) return r.json().then(function(j){ R=limpia(j&&j.fields); pinta() });
+      if(NO[r.status]){ noHay(); return }
+      throw new Error("HTTP "+r.status);
+    }).catch(function(){ falla() });
+}
+function noHay(){
+  pon("no"); var c=el("div","center"); c.appendChild(el("h1",null,"This report link is not available"));
+  var p=el("p",null,"The link may be incomplete, or the report may have been removed. Call us at "); var a=el("a",null,TEL); a.href=TELHREF; p.appendChild(a); p.appendChild(document.createTextNode(" and we\u2019ll send it again."));
+  c.appendChild(p); root.appendChild(c);
+}
+function falla(){
+  pon("err"); var c=el("div","center"); c.appendChild(el("h1",null,"We couldn\u2019t load your report"));
+  c.appendChild(el("p",null,"Check your connection and try again."));
+  var b=el("button","btn","Try again"); b.type="button"; b.id="btnOtra"; b.onclick=carga; c.appendChild(b); root.appendChild(c);
+}
+
+/* \u2500\u2500 pintar \u2500\u2500 */
+function dato(dl,k,v){ if(!v) return; var d=el("div"); d.appendChild(el("dt",null,k)); d.appendChild(el("dd",null,v)); dl.appendChild(d) }
+function seccion(t){ var s=el("section","sec"); s.appendChild(el("h2",null,t)); root.appendChild(s); return s }
+function pinta(){
+  pon("ok");
+  if(R.date) root.appendChild(el("p","cuando",fechaLarga(R.date)));
+  root.appendChild(el("h1",null,R.customer||"Your service visit"));
+  var dl=el("dl","datos");
+  dato(dl,R.techs.length>1?"Technicians":"Technician",R.techs.join(" & "));
+  dato(dl,"Service",R.workTypes.join(", "));
+  dato(dl,"Spa model",R.model);
+  if(dl.childNodes.length) root.appendChild(dl);
+  if(R.text) seccion("What we did").appendChild(el("p","hecho",R.text));
+  if(R.parts.length){ var ul=el("ul","partes"); R.parts.forEach(function(p){ var li=el("li"); li.appendChild(el("span","q",p.qty+" \u00d7")); li.appendChild(el("span",null,p.n)); ul.appendChild(li) }); seccion("Parts used").appendChild(ul) }
+  if(R.photos.length){
+    var g=el("div","fotos"), n=R.photos.length;
+    R.photos.forEach(function(u,i){ var b=el("button","ph"); b.type="button"; b.setAttribute("aria-label","Open photo "+(i+1)+" of "+n);
+      var im=el("img"); im.alt="Photo "+(i+1)+" of "+n+" from your service visit"; im.decoding="async"; im.referrerPolicy="no-referrer";
+      im.onerror=function(){ b.style.display="none" }; im.src=u; b.appendChild(im); b.onclick=function(){ abre(u,b) }; g.appendChild(b) });
+    seccion("Photos").appendChild(g);
+  }
+  var ac=el("div","acciones"), bt=el("button","btn","Download PDF"); bt.type="button"; bt.id="btnPdf"; bt.onclick=alPdf; ac.appendChild(bt);
+  var st=el("p","hint"); st.id="pdfSt"; st.setAttribute("role","status"); ac.appendChild(st);
+  var bp=el("button","btn sec2","Print"); bp.type="button"; bp.id="btnPrint"; bp.onclick=function(){ imagenesListas().then(function(){ try{ window.print() }catch(_e){} }) }; ac.appendChild(bp);   /* por si el PDF no baja en ese tel\u00e9fono */
+  root.appendChild(ac);
+  var f=el("div","foot"); f.appendChild(document.createTextNode("Questions about this visit? Call us at ")); var a=el("a",null,TEL); a.href=TELHREF; f.appendChild(a); f.appendChild(document.createTextNode("."));
+  f.appendChild(el("div","firma","Aspen Spas \u00b7 St. Louis, MO")); root.appendChild(f);
+}
+
+/* \u2500\u2500 foto en grande \u2500\u2500 */
+function abre(u,desde){ antes=desde||null; visor.querySelector("img").src=u; visor.classList.add("open"); try{ document.getElementById("visorX").focus() }catch(_e){} }
+function cierra(){ if(!visor.classList.contains("open")) return; visor.classList.remove("open"); visor.querySelector("img").removeAttribute("src"); try{ if(antes) antes.focus() }catch(_e){} antes=null }
+visor.addEventListener("click",cierra);
+document.addEventListener("keydown",function(e){ if(e.key==="Escape") cierra() });
+
+/* \u2500\u2500 PDF \u2500\u2500 */
+function dice(t){ var s=document.getElementById("pdfSt"); if(s) s.textContent=t }
+function conTope(p,ms){ return new Promise(function(ok,no){ var t=setTimeout(function(){ no(new Error("tiempo")) },ms); p.then(function(v){ clearTimeout(t); ok(v) },function(e){ clearTimeout(t); no(e) }) }) }
+function aJpeg(blob){
+  return new Promise(function(ok,no){ var url=URL.createObjectURL(blob), im=new Image();
+    im.onload=function(){ try{ var k=Math.min(1,1400/Math.max(im.naturalWidth,im.naturalHeight)), w=Math.max(1,Math.round(im.naturalWidth*k)), h=Math.max(1,Math.round(im.naturalHeight*k)), c=document.createElement("canvas");
+        c.width=w; c.height=h; var x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,w,h); x.drawImage(im,0,0,w,h); ok({d:c.toDataURL("image/jpeg",.82),w:w,h:h}) }catch(e){ no(e) } URL.revokeObjectURL(url) };
+    im.onerror=function(){ URL.revokeObjectURL(url); no(new Error("imagen")) }; im.src=url });
+}
+function bajaFotos(){   /* una por una: los bytes de cada foto (hace falta CORS en el bucket) */
+  var out=[], i=0;
+  function sig(){ if(i>=R.photos.length) return Promise.resolve(out); var u=R.photos[i++];
+    return conTope(fetch(u,{mode:"cors",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer"}).then(function(r){ if(!r.ok) throw new Error("foto "+r.status); return r.blob() }).then(aJpeg),25000)
+      .then(function(f){ out.push(f); return sig() }) }
+  return sig();
+}
+function libreria(){
+  if(window.jspdf&&window.jspdf.jsPDF) return Promise.resolve();
+  return conTope(new Promise(function(ok,no){ var s=document.createElement("script"); s.src=JSPDF; s.referrerPolicy="no-referrer";
+    s.onload=function(){ (window.jspdf&&window.jspdf.jsPDF)?ok():no(new Error("jspdf")) }; s.onerror=function(){ no(new Error("jspdf")) }; document.head.appendChild(s) }),20000);
+}
+/* las letras de base del PDF solo traen Latin-1: comillas y rayas tipogr\u00e1ficas pasan a su par simple; lo dem\u00e1s (emojis) se quita */
+function ansi(s){ return String(s||"").replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/[\u2013\u2014]/g,"-").replace(/\u2026/g,"...").replace(/[^\x0A\x20-\x7E\u00a0-\u00ff]/g,"").replace(/ {2,}/g," ").replace(/ *\n */g,"\n").trim() }
+function hazPdf(fotos){
+  var d=new window.jspdf.jsPDF({unit:"pt",format:"letter"}), W=612, H=792, M=48, A=W-2*M, y;
+  function sitio(alto){ if(y+alto>H-58){ d.addPage(); y=M+6 } }
+  function titulo(t,sigue){ sitio(46+(sigue||17)); y+=10; d.setDrawColor(235,228,218); d.setLineWidth(1); d.line(M,y,W-M,y); y+=20; d.setFont("helvetica","bold"); d.setFontSize(9.5); d.setTextColor(168,92,31); d.text(t.toUpperCase(),M,y,{charSpace:1.1}); y+=16 }
+  d.setFillColor(33,23,18); d.rect(0,0,W,80,"F");
+  d.setFont("helvetica","bold"); d.setFontSize(20); d.setTextColor(255,255,255); d.text("ASPEN",M,44,{charSpace:2.4});
+  d.setTextColor(212,119,44); d.text("SPAS",M+d.getTextWidth("ASPEN")+5*2.4+9,44,{charSpace:2.4});
+  d.setFont("helvetica","normal"); d.setFontSize(8.5); d.setTextColor(199,184,173); d.text("SERVICE REPORT",M,60,{charSpace:1.5});
+  y=80+34;
+  if(R.date){ d.setFont("helvetica","bold"); d.setFontSize(10); d.setTextColor(168,92,31); d.text(ansi(fechaLarga(R.date)),M,y); y+=24 }
+  d.setFont("helvetica","bold"); d.setFontSize(21); d.setTextColor(31,26,21);
+  d.splitTextToSize(ansi(R.customer||"Your service visit"),A).forEach(function(l){ d.text(l,M,y); y+=25 }); y+=2;
+  [[R.techs.length>1?"Technicians":"Technician",R.techs.join(" & ")],["Service",R.workTypes.join(", ")],["Spa model",R.model]].forEach(function(p){ if(!p[1]) return;
+    d.setFont("helvetica","bold"); d.setFontSize(10.5); d.setTextColor(87,78,69); d.text(p[0]+":",M,y);
+    d.setFont("helvetica","normal"); d.setTextColor(31,26,21); d.splitTextToSize(ansi(p[1]),A-86).forEach(function(l){ d.text(l,M+86,y); y+=16 }) });
+  if(R.text){ titulo("What we did"); d.setFont("helvetica","normal"); d.setFontSize(11.5); d.setTextColor(31,26,21);
+    d.splitTextToSize(ansi(R.text),A).forEach(function(l){ sitio(17); d.text(l,M,y); y+=17 }) }
+  if(R.parts.length){ titulo("Parts used"); d.setFontSize(11.5); d.setTextColor(31,26,21);
+    R.parts.forEach(function(p){ var ls=d.splitTextToSize(ansi(p.n),A-40); sitio(17*ls.length); d.setFont("helvetica","bold"); d.text(p.qty+" \u00d7",M,y); d.setFont("helvetica","normal"); ls.forEach(function(l){ d.text(l,M+40,y); y+=17 }) }) }
+  if(fotos.length){ var G=12, cw=(A-G)/2, i=0, altoDe=function(f){ return Math.min(cw*f.h/f.w,cw) };   /* una foto vertical ocupa como mucho un cuadrado: caben 2 filas y el texto en la primera hoja */
+    titulo("Photos",Math.max.apply(null,fotos.slice(0,2).map(altoDe))+G);   /* el t\u00edtulo no se queda solo al pie: va con su primera fila */
+    while(i<fotos.length){ var fila=fotos.slice(i,i+2), al=fila.map(altoDe), alto=Math.max.apply(null,al);
+      sitio(alto+G); fila.forEach(function(f,j){ var h=al[j], w=Math.min(cw,h*f.w/f.h); d.addImage(f.d,"JPEG",M+j*(cw+G)+(cw-w)/2,y,w,h,undefined,"FAST") }); y+=alto+G; i+=2 } }
+  var n=d.getNumberOfPages();
+  for(var k=1;k<=n;k++){ d.setPage(k); d.setFont("helvetica","normal"); d.setFontSize(9); d.setTextColor(125,116,105);
+    d.text("Aspen Spas \u00b7 St. Louis, MO \u00b7 "+TEL,M,H-30); d.text("Page "+k+" of "+n,W-M,H-30,{align:"right"}) }
+  d.save("Aspen-Spas-Service-Report"+(R.date?"-"+R.date:"")+".pdf");
+}
+function imagenesListas(){ var ims=[].slice.call(root.querySelectorAll(".ph img"));
+  return conTope(Promise.all(ims.map(function(im){ return (im.complete)?Promise.resolve():new Promise(function(ok){ im.addEventListener("load",ok); im.addEventListener("error",ok) }) })),5000).catch(function(){}) }
+function imprime(){ dice("We opened the print view instead. Choose \u201cSave as PDF\u201d there."); return imagenesListas().then(function(){ try{ window.print() }catch(_e){} }) }
+function alPdf(){
+  if(ocupado||!R) return; ocupado=true; var b=document.getElementById("btnPdf"); if(b) b.disabled=true; dice("Preparing your PDF\u2026");
+  bajaFotos().then(function(fotos){ return libreria().then(function(){ hazPdf(fotos); dice("Your PDF was saved. Look in Downloads or Files.") }) })
+    .catch(function(){ return imprime() })
+    .then(function(){ ocupado=false; if(b) b.disabled=false });
+}
+
+/* abierta desde la app del personal (bot\u00f3n \u00abOpen\u00bb del ticket): en el iPad instalado esta p\u00e1gina se abre dentro de la app, sin barra para volver */
+try{ if(new URLSearchParams(location.search).get("app")==="1"){ var av=el("a",null,"\u2190 Back to TECH-TICKETS"); av.id="volver"; av.href="./"; document.querySelector(".hdr").appendChild(av) } }catch(_e){}
+carga();
+})();
+</script>
+</body>
+</html>

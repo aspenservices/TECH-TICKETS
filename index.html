@@ -7537,7 +7537,7 @@ var STAFF_REQUIRED=true;   // v1.11.1 — candado activo: la app confía solo en
    El SW anuncia la suya por SW_ACTIVATED y abajo se comparan: si difieren,
    hay una mezcla de versiones instalada (el dolor de siempre: sw v1.9.x con
    index "v1.11.x"). Se acabaron los números paralelos por feature. */
-var APP_VERSION="3.4.8";
+var APP_VERSION="3.5.0";
 var BUILD_DATE="2026-11-03";
 /* v2.90.0 — LA regla de «termino en vuelta» (no se termino, o la oficina la movio). `status` cambia si alguien
    edita el reporte; el vinculo a la vuelta (`reschedDispatchId` en el REPORTE) no. Una cita (dispatch) vieja que
@@ -16239,6 +16239,7 @@ async function submitTkt(st){
       }
       toast(!navigator.onLine?"Saved offline ✓ — will sync when back online":"Ticket updated ✓",!navigator.onLine?"warn":undefined);
       if(_siTermino&&typeof window.aspSiSeTermino==="function"){try{await window.aspSiSeTermino(editingDocId,{preguntar:false,desde:"tecnico"})}catch(_e){console.warn("[siTermino]",_e)}}
+      try{if(st==="complete"&&window.aspRL&&typeof aspRL.trasGuardar==="function"&&!(!_siTermino&&_origDoc&&typeof aspReagendo==="function"&&aspReagendo(_origDoc)))aspRL.trasGuardar(editingDocId,cleanData,compressedMedia,{st:st,nuevo:false})}catch(_e){}   /* v3.5.0 */
     }else{
       // Create new ticket
       cleanData.media=Array.isArray(compressedMedia)?compressedMedia.slice():[];
@@ -16381,7 +16382,11 @@ async function submitTkt(st){
       var _off=!navigator.onLine;
       toast(st==="complete"?(_off?"Saved offline ✓ — will sync when back online":"Ticket sent ✓"):(_off?"Saved offline ↻ — will sync + added to Service Log":"Saved — Reschedule ↻ added to Service Log"),st==="complete"&&!_off?null:"warn");
     // \u2b50 Ask the tech (their choice) whether to send the customer a Google review after completing.
-    if(st==="complete"){(function(_rvName){setTimeout(async function(){try{if(typeof confirmDialog==="function"&&await confirmDialog("\u00bfEnviar solicitud de Google review a "+_rvName+"?",{okText:"Enviar review",cancelText:"Ahora no"})){var _c=(typeof _convContact==="function")?_convContact(_rvName):null;requestReviewSMS(_rvName,(_c&&_c.phone)||"");}}catch(_e){}},450);})(cu);}
+    /* v3.5.0 — link del reporte para el cliente (aspRL): la hoja va primero y el review espera a que se cierre. Va en su propio
+       try: a esta altura el reporte YA se guardó y nada de esto puede convertirlo en «Error al enviar». */
+    if(st==="complete"){(function(_rvName){var _rv=function(){setTimeout(async function(){try{if(typeof confirmDialog==="function"&&await confirmDialog("\u00bfEnviar solicitud de Google review a "+_rvName+"?",{okText:"Enviar review",cancelText:"Ahora no"})){var _c=(typeof _convContact==="function")?_convContact(_rvName):null;requestReviewSMS(_rvName,(_c&&_c.phone)||"");}}catch(_e){}},450);};
+      var _rlP=null;try{if(window.aspRL&&typeof aspRL.trasGuardar==="function")_rlP=aspRL.trasGuardar(newRef.id,cleanData,compressedMedia,{st:st,nuevo:true,origen:_backToTktId||""})}catch(_e){_rlP=null}
+      if(_rlP&&typeof _rlP.then==="function")_rlP.then(_rv,_rv);else _rv();})(cu);}
     }
     if(typeof clearDraft==="function")clearDraft();
     if(st==="complete"&&typeof celebrate==="function")celebrate({count:110});
@@ -25779,7 +25784,7 @@ function openTktDetail(id){
      try{if(typeof _c360Btn==="function"){if(isAdmin)h+=_c360Btn(t)}}catch(_e){}
      if(isAdmin)h+=_chargeTrailHTML(t); */
   if(currentUser&&currentUser.role==="organizer")h+=_chargeTrailHTML(t);
-  document.getElementById("tktDetailBody").innerHTML=_reschedBannerHTML(t)+h;
+  document.getElementById("tktDetailBody").innerHTML=_reschedBannerHTML(t)+((typeof window._aspRLFila==="function")?window._aspRLFila(t):"")+h;   /* v3.5.0 */
   try{_dtLayoutV2()}catch(_e){} /* v1.11.8: layout B+C — si falla, queda la vista clásica */
   // Populate the attachments section (rendered separately so we can re-render in place)
   if(typeof renderTdAttachments==="function")renderTdAttachments(t.id);
@@ -28789,7 +28794,29 @@ function _mapsLoadLocalCache(){
   _mapsLoadLocalGeomCache();
 }
 function _mapsSaveLocalCache(){
-  try{localStorage.setItem("aspen_maps_dist_cache_v1",JSON.stringify(_mapsDistCache))}catch(_e){}
+  try{localStorage.setItem("aspen_maps_dist_cache_v1",JSON.stringify(_mapsDistLocal()))}catch(_e){}
+}
+/* v3.4.9 — AL CAJON VA UN RECORTE; LA MEMORIA Y FIRESTORE GUARDAN TODO.
+   Medido el 10 dic: esta llave pesaba 351 KB y no tenia techo. _mapsDistCache guarda dos cosas:
+     · "<tecnico>_<AAAA-MM-DD>"  — el total del dia (lo que leen los informes): unos 60 caracteres;
+     · "<tecnico>_<fecha>|<ticket>:<lat>,<lng>|…" — la llave de UNA ruta exacta: cientos de caracteres,
+       y cada vez que la ruta cambia (un ticket mas, una direccion corregida) nace otra y la vieja se queda.
+   La llave de ruta solo sirve aqui junto con su trazado (_mapsGeomCache, que ya tiene tope): sin trazado,
+   _mapsTechDayRoute vuelve a pedir la ruta de todos modos. Asi que al cajon van: los totales por dia de los
+   ultimos _MAPS_DIST_LOCAL_DAYS dias, las llaves de ruta que tienen trazado, y cualquier llave que no se
+   reconozca. NO se toca _mapsDistCache: el mapa y el relleno historico cargan primero config/maps_history
+   (_mapsLoadFromFirestore), y la subida usa merge, asi que el historial completo sigue en el servidor. */
+const _MAPS_DIST_LOCAL_DAYS=400;
+function _mapsDistLocal(){
+  const out={}; let corte="";
+  try{ const d=new Date(); d.setDate(d.getDate()-_MAPS_DIST_LOCAL_DAYS); corte=fmtD(d) }catch(_e){ corte="" }
+  for(const k in _mapsDistCache){
+    if(k.indexOf("|")>=0){ if(_mapsGeomCache[k]) out[k]=_mapsDistCache[k]; continue }
+    const f=k.substring(k.lastIndexOf("_")+1);
+    if(corte && /^\d{4}-\d{2}-\d{2}$/.test(f) && f<corte) continue;
+    out[k]=_mapsDistCache[k];
+  }
+  return out;
 }
 
 // Geometry cache (full OSRM polylines) — stays in localStorage, never goes to Firestore.
@@ -28998,6 +29025,7 @@ async function _mapsTechDayRoute(techName,dateStr,techStops){
   // Save metrics (in-memory + sync to Firestore) — only fields that travel cross-device
   _mapsDistCache[cacheKey]={miles:r.miles,seconds:r.seconds,stops:valid.length};
   _mapsDistCache[techName+"_"+dateStr]={miles:r.miles,seconds:r.seconds,stops:valid.length}; // for historical aggregation
+  _mapsGeomCache[cacheKey]=r.geometry;   // v3.4.9 — antes de guardar: _mapsDistLocal() solo deja en el cajon las rutas con trazado
   _mapsScheduleSync();
   // Save geometry locally only (too bulky for Firestore)
   _mapsGeomCache[cacheKey]=r.geometry;
@@ -38179,7 +38207,9 @@ var LS_AI_DAYS = 21;     /* y cuanto duran */
 
 /* Solo estos prefijos son sacrificables. Todo lo demas se respeta. */
 var LS_CACHES = ["aspAIPartsCache_","aspen_maps_geom_cache","aspen_maps_dist_cache",
-                 "aspen_geo_cache","aspRevGeocode","aspen_revgeo"];
+                 "aspen_geo_cache_v","aspRevGeocode","aspen_revgeo"];
+/* v3.4.9 — "aspen_geo_cache_v" y no "aspen_geo_cache": la propia es aspen_geo_cache_v3; la que se llama
+   aspen_geo_cache a secas es la de direcciones de CHEMICAL y este barrido se la llevaba por prefijo. */
 
 function _lsKB(){
   var t=0;
@@ -38385,18 +38415,20 @@ window.lsRescata=function(k){
 /* ── Quien ocupa cuanto ──────────────────────────────────────────────────
    El cajon (~10.240 KB) es UNO para todas las apps de aspenservices.github.io.
    Cada una tiene su parte; cuando el total pasa del aviso, se dice cual se paso.
-   Los topes suman 5.850 KB: caben todos por debajo del aviso (6.000). */
+   Los topes suman 5.950 KB: caben todos por debajo del aviso (6.000).
+   v3.4.9 — las cachés del mapa (aspen_maps_geom_cache_v1, aspen_maps_dist_cache_v1) son de TECH-TICKETS:
+   la 3.4.8 las contaba como de Delivery y la marcaba como pasada sin serlo. */
 var LS_TECHO_KB = 10240;
 var LS_APPS = [
   {app:"Chemical",                re:/^aspen_cm_|^aspChem|^aspen_chem_|^aspen_chk_/,                         tope:1500},
   {app:"Warehouse",               re:/^aspen_warehouse_/,                                                     tope:1500},
-  {app:"Delivery",                re:/^aspen_dt_|^aspen_maps_|^aspen_backup_|^aspen_offline_queue|^aspen_pending_|^aspen_prep_|^aspen_notif_|^dt\d+_|^gcal/, tope:900},
+  {app:"Delivery",                re:/^aspen_dt_|^aspen_backup_|^aspen_offline_queue|^aspen_pending_|^aspen_prep_|^aspen_notif_|^dt\d+_|^gcal/, tope:900},
   {app:"Cover Tracker",           re:/^aspen_covers_|^aspen_templates_|^aspen_email_/,                        tope:400},
-  {app:"Invoice Tracker",         re:/^aspenInvoiceTracker_/,                                                 tope:400},
-  {app:"Fleet",                   re:/^aspen_fleet_/,                                                         tope:300},
+  {app:"Invoice Tracker",         re:/^aspenInvoiceTracker_/,                                                 tope:300},
+  {app:"Fleet",                   re:/^aspen_fleet_/,                                                         tope:100},
   {app:"Firebase (TECH-TICKETS)", re:/^firestore_/,                                                           tope:150}
 ];
-var LS_RESTO_TOPE = 700;           /* TECH-TICKETS y las llaves chicas de todas */
+var LS_RESTO_TOPE = 1100;          /* TECH-TICKETS (con sus cachés del mapa: trazados ≤600, distancias ≤~250) y las llaves chicas de todas */
 
 function _lsPorApp(){
   var f=LS_APPS.map(function(a){ return {app:a.app, kb:0, tope:a.tope, claves:0} });
@@ -54089,6 +54121,380 @@ document.addEventListener("keydown", function(e){
     else top.classList.remove("open");
   }catch(err){ try{ top.classList.remove("open") }catch(_e){} }
 }, true);
+})();
+</script>
+
+
+<style id="aspenRL350">
+/* v3.5.0 · Link del reporte para el cliente — hoja del técnico y franja de la oficina. Sin dinero. Nada azul. */
+#aspRLBg{position:fixed;inset:0;background:rgba(33,23,18,.55);z-index:var(--z-modal,1000000);display:none;align-items:flex-end;justify-content:center}
+#aspRLBg.open{display:flex}
+body:has(#aspRLBg.open) #dmFab,body:has(#aspRLBg.open) #dmPanel{display:none!important}
+#aspRLBg .asp-rl{background:var(--vz-hoja,var(--cd));-webkit-backdrop-filter:var(--vz-blur-capa,blur(28px));backdrop-filter:var(--vz-blur-capa,blur(28px));width:100%;max-width:560px;max-height:94dvh;border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:var(--sb,0px);box-shadow:0 -10px 40px rgba(33,23,18,.28)}
+body.dark-mode .asp-rl-aviso.mal,body.dark-mode .asp-rl-franja .p.no{background:rgba(220,90,70,.2);color:#f3b0a3}
+body.dark-mode .asp-rl-franja .p.ok{background:rgba(74,160,100,.2);color:#9fdcb4}
+@media(min-width:700px){#aspRLBg{align-items:center}#aspRLBg .asp-rl{border-radius:22px;max-height:88vh}}
+body.outdoor #aspRLBg .asp-rl{max-height:86dvh}   /* modo sol: todo va un 8% más grande (zoom), y 94dvh se salía de la pantalla por arriba */
+.asp-rl-h{padding:18px 20px 6px}
+.asp-rl-h b{display:block;font-size:19px;line-height:1.25;color:var(--ink);font-weight:800;letter-spacing:-.01em}
+.asp-rl-h span{display:block;margin-top:4px;font-size:13.5px;line-height:1.4;color:var(--i2)}
+.asp-rl-b{padding:10px 20px 6px;overflow:auto;-webkit-overflow-scrolling:touch}
+.asp-rl-prev{border:1px solid var(--ln);border-radius:16px;background:var(--bg);padding:14px}
+.asp-rl-eti{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--i3);margin:0 0 6px}
+.asp-rl-quien{font-size:16px;font-weight:800;color:var(--ink);line-height:1.3}
+.asp-rl-meta{font-size:13px;color:var(--i2);margin-top:2px;line-height:1.45}
+.asp-rl-txt{display:block;width:100%;box-sizing:border-box;margin-top:10px;min-height:112px;border:1.5px solid var(--ln);border-radius:12px;background:var(--cd);color:var(--ink);font:inherit;font-size:16px;line-height:1.45;padding:10px 12px;resize:vertical}
+.asp-rl-txt:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px var(--acl)}
+.asp-rl-nota{font-size:12.5px;color:var(--i3);margin-top:6px;line-height:1.4}
+.asp-rl-partes{margin:10px 0 0;padding:0;list-style:none;font-size:13.5px;color:var(--i2)}
+.asp-rl-partes li{padding:3px 0;border-top:1px dashed var(--ln)}
+.asp-rl-fotos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:10px}
+.asp-rl-fotos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;border:1px solid var(--ln);background:var(--ln);display:block}
+.asp-rl-fotos i{display:flex;align-items:center;justify-content:center;aspect-ratio:1;border-radius:10px;border:1px dashed var(--i3);font-style:normal;font-size:13px;font-weight:700;color:var(--i2)}
+.asp-rl-tel{display:block;width:100%;box-sizing:border-box;margin-top:10px;border:1.5px solid var(--ln);border-radius:12px;background:var(--cd);color:var(--ink);font:inherit;font-size:16px;padding:10px 12px}
+.asp-rl-aviso{margin-top:10px;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.4;background:var(--acl);color:var(--br)}
+.asp-rl-aviso.mal{background:#FBE9E7;color:#8A2A1B}
+.asp-rl-f{padding:10px 20px 16px;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--ln)}
+html:not(#_r1) #aspRLBg button.asp-rl-pri{appearance:none;border:0;border-radius:14px;min-height:52px;padding:12px 16px;font:inherit;font-size:16.5px;font-weight:800;color:#fff;background:var(--ac);cursor:pointer}
+html:not(#_r1) #aspRLBg button.asp-rl-pri:disabled{opacity:.5;cursor:default}
+html:not(#_r1) #aspRLBg button.asp-rl-sec{appearance:none;border:1.5px solid var(--ln);border-radius:14px;min-height:46px;padding:10px 14px;font:inherit;font-size:15px;font-weight:700;color:var(--ink);background:var(--cd);cursor:pointer}
+html:not(#_r1) #aspRLBg button.asp-rl-ter{appearance:none;border:0;background:none;min-height:44px;padding:8px;font:inherit;font-size:14.5px;font-weight:700;color:var(--i2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.asp-rl-fila2{display:flex;gap:8px}.asp-rl-fila2>*{flex:1}
+.asp-rl-mot{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.asp-rl-mot label{display:flex;align-items:center;gap:10px;border:1.5px solid var(--ln);border-radius:12px;padding:12px;font-size:15.5px;color:var(--ink);cursor:pointer;min-height:24px}
+.asp-rl-mot input{width:20px;height:20px;accent-color:var(--ac);flex:none}
+/* franja en la hoja del ticket (oficina) */
+.asp-rl-franja{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);font-size:13.5px;line-height:1.35;color:var(--i2)}
+.asp-rl-franja b{color:var(--ink);font-weight:800}
+.asp-rl-franja .p{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:800;background:var(--acl);color:var(--acd)}
+.asp-rl-franja .p.ok{background:#E3F1E4;color:#22633A}.asp-rl-franja .p.no{background:#FBE9E7;color:#8A2A1B}
+html:not(#_r1) .asp-rl-franja button{appearance:none;border:1.5px solid var(--ln);border-radius:999px;min-height:34px;padding:4px 12px;font:inherit;font-size:13px;font-weight:700;color:var(--ink);background:var(--cd);cursor:pointer}
+</style>
+<script id="aspenReporteLinkScript">
+/* ═══════════════════════════════════════════════════════════════════════════════════════════
+   v3.5.0 · LINK DEL REPORTE PARA EL CLIENTE                                        10 dic 2026
+   ───────────────────────────────────────────────────────────────────────────────────────────
+   Pedido de Alberto: al terminar su reporte, el técnico le manda al cliente un link. El cliente
+   lo abre y ve SOLO el reporte de esa visita, con sus fotos, y puede bajar el PDF.
+
+   Cómo: al guardar un reporte completo se escribe una COPIA LIMPIA en `visit_reports/{token}`
+   (lista blanca: cliente, fecha, técnico, tipo de trabajo, texto, partes sin precio, fotos) y la
+   página `report.html?r=<token>` la lee sin sesión. El token (24 caracteres al azar, ~140 bits)
+   es el permiso. En el ticket queda `reportLink:{token,state,via,reason,at,by,text}`.
+
+   REGLAS DE ESTE BLOQUE
+   · El guardado del reporte NUNCA depende de esto: si la copia no se puede escribir, se avisa y
+     el técnico sigue. Todo va en try/catch.
+   · Nada de dinero ni datos internos en la copia: copia() arma el objeto campo por campo.
+   · La hoja es obligatoria (no se cierra tocando fuera): enviar, copiar el link o dar un motivo.
+     Si la app se cierra con la hoja abierta queda `pending` y se vuelve a abrir al técnico.
+   · Sin escuchas nuevas de Firestore: los pendientes se leen de `active` / `done`.
+   Borrar este bloque (y su <style>) deja la app como en la 3.4.9; los tres ganchos que lo llaman
+   comprueban que exista.
+   ═══════════════════════════════════════════════════════════════════════════════════════════ */
+(function(){
+"use strict";
+var COL="visit_reports", HORAS_PEND=72, DIAS_EDIT=2;
+var T=function(es,en){ try{ return (typeof L2==="function")?L2(es,en):en }catch(_e){ return en } };
+var $=function(id){ return document.getElementById(id) };
+var esc=function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c] }) };
+var abierta=null;      /* {id,tok,c,fin} mientras la hoja está en pantalla */
+
+function base(){ try{ return location.origin+location.pathname.replace(/[^\/]*$/,"")+"report.html?r=" }catch(_e){ return "report.html?r=" } }
+function link(tok){ return base()+encodeURIComponent(tok) }
+function quien(){ try{ return (currentUser&&currentUser.name)||"" }catch(_e){ return "" } }
+function listas(){ var o=[]; try{ if(active) o.push(active) }catch(_e){} try{ if(done) o.push(done) }catch(_e){} return o }
+function tk(id){ var L=listas(); for(var k=0;k<L.length;k++){ var a=L[k]; for(var i=0;i<a.length;i++) if(a[i]&&a[i].id===id) return a[i] } return null }
+
+/* 24 caracteres de un alfabeto de 57 (sin 0 O 1 l I): ~140 bits. Muestreo por rechazo, sin sesgo. */
+function token(){
+  var A="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789", out="", b=new Uint8Array(64), i=64;
+  while(out.length<24){ if(i>=64){ crypto.getRandomValues(b); i=0 } var x=b[i++]; if(x<228) out+=A.charAt(x%57) }
+  return out;
+}
+/* «Dietrich, Howard and Mary» → «Howard and Mary Dietrich» */
+function nombre(c){ c=String(c||"").replace(/\s+/g," ").trim(); var k=c.indexOf(","); if(k<1) return c.slice(0,80); var ap=c.slice(0,k).trim(), pi=c.slice(k+1).trim();
+  if(/^(inc|llc|l\.l\.c|co|corp|ltd|lp|pc|jr|sr|ii|iii|iv)\.?$/i.test(pi)||pi.indexOf(",")>=0) return c.slice(0,80);   /* «Aspen Lodge, Inc.» o más de una coma: se deja como está */
+  return ((pi?pi+" ":"")+ap).slice(0,80) }
+function pila(n){ return String(n||"").trim().split(/\s+/)[0].slice(0,24) }
+/* Una foto va en la copia solo si ya está subida al almacén de esta app (la misma regla que aplica report.html al pintar). Quedan fuera
+   las fotos pegadas en el documento (sin señal al enviar), los PDF y videos, y las que el cliente subió por el formulario de intake. */
+var _fotoRe=null;
+function fotoOk(u){ if(!_fotoRe){ var p="tech-tickets-a9485"; try{ if(typeof FIREBASE_CONFIG!=="undefined"&&FIREBASE_CONFIG&&FIREBASE_CONFIG.projectId) p=String(FIREBASE_CONFIG.projectId).replace(/[^a-z0-9-]/gi,"") }catch(_e){}
+    _fotoRe=new RegExp("^https://firebasestorage\\.googleapis\\.com/v0/b/"+p+"\\.[a-z0-9.-]+/o/[^\\s\"'<>\\\\]+$","i") }
+  return typeof u==="string" && _fotoRe.test(u) }
+function fotosDe(){ var out=[]; for(var a=0;a<arguments.length;a++){ var l=arguments[a]; if(!l||!l.length) continue;
+    for(var i=0;i<l.length;i++){ var m=l[i]; if(!m) continue; var u=(typeof m==="string")?m:m.url, tp=(typeof m==="string")?"photo":(m.type||"photo");
+      if(fotoOk(u) && tp==="photo" && out.indexOf(u)<0 && out.length<24) out.push(u) } }
+  return out }
+function sinSubir(l){ var n=0; try{ (l||[]).forEach(function(m){ if(m&&typeof m==="object"&&(m.type||"photo")==="photo"&&!fotoOk(m.url)) n++ }) }catch(_e){} return n }
+function telVale(t){ var d=String(t||"").replace(/\D/g,""); return d.length===10||(d.length===11&&d.charAt(0)==="1") }
+function telBonito(t){ var d=String(t||"").replace(/\D/g,""); if(d.length===11&&d.charAt(0)==="1") d=d.slice(1); return d.length===10?"("+d.slice(0,3)+") "+d.slice(3,6)+"-"+d.slice(6):String(t||"") }
+
+/* LA COPIA QUE VE EL CLIENTE — lista blanca. Lo que no está aquí no sale. */
+function copia(t,o){
+  t=t||{}; o=o||{};
+  var partes=[]; (t.parts||[]).forEach(function(p){ if(!p||(p.c||"")==="Service") return; var n=String(p.n||p.d||"").replace(/\s+/g," ").trim(); if(n&&partes.length<40) partes.push({n:n.slice(0,120), qty:Math.max(1,parseInt(p.qty,10)||1)}) });
+  return { v:1, app:"tt",
+    customer:nombre(t.customer), date:String(t.date||"").slice(0,10),
+    techs:(t.techs||[]).map(pila).filter(Boolean).slice(0,4),
+    workTypes:(t.workTypes||[]).map(function(w){ return String(w).slice(0,40) }).slice(0,8),
+    text:String(o.text!=null?o.text:(t.notes||"")).slice(0,6000),
+    parts:partes, photos:fotosDe(o.fotos, t.media),
+    model:String((t.warranty&&t.warranty.model)||"").slice(0,60),
+    by:pila(o.by||quien()) };
+}
+function fechaLarga(iso){ try{ var p=String(iso||"").split("-"); if(p.length<3) return String(iso||""); var d=new Date(+p[0],+p[1]-1,+p[2]); return d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"}) }catch(_e){ return String(iso||"") } }
+function hoyISO(){ try{ return (typeof fmtD==="function")?fmtD(new Date()):"" }catch(_e){ return "" } }
+function telefonoDe(t){
+  var p=""; try{ p=String((t&&t.phone)||"") }catch(_e){}
+  if(!/\d{7}/.test(p.replace(/\D/g,""))){ try{ var c=(typeof _convContact==="function")?_convContact(t&&t.customer):null; if(c&&c.phone) p=String(c.phone) }catch(_e){} }
+  return p.replace(/[^\d+]/g,"");
+}
+function textoSMS(c,tok){
+  var nom=""; try{ nom=(typeof _aspNombreCliente==="function")?_aspNombreCliente(c._cliente||c.customer):"" }catch(_e){}
+  var sal="Hello"; try{ sal=(typeof aspSaludoHora==="function")?aspSaludoHora():"Hello" }catch(_e){}
+  var cuando=(c.date&&c.date===hoyISO())?"today's visit":("your visit on "+fechaLarga(c.date).replace(/^\w+, /,"").replace(/, \d{4}$/,""));
+  var yo=pila(quien())||c.by||"your technician";
+  return sal+(nom?" "+nom:"")+",\n\nThis is "+yo+" with Aspen Spas. Your service report from "+cuando+(c.photos&&c.photos.length?", with photos,":"")+" is ready:\n"+link(tok)+"\n\nThank you!";
+}
+function registra(que,e,x){ try{ if(typeof _frLogFailure==="function") _frLogFailure("report_link_"+que, e instanceof Error?e:new Error(String(e||que)), x||{}) }catch(_e){} try{ console.warn("[link del reporte] "+que, e&&e.message||e) }catch(_e){} }
+
+/* Escribe la copia y el estado del ticket en UN lote. Devuelve "ok" | "pendiente" (sin red: sube al volver) | "fallo". */
+async function escribe(tok,c,id,rl){
+  try{
+    var b=db.batch();
+    b.set(db.collection(COL).doc(tok), c);
+    b.set(db.collection("tickets").doc(id), {reportLink:rl}, {merge:true});
+    if(typeof _aspEnviaLote==="function") return await _aspEnviaLote(b, (typeof _aspTopeEnvio==="function")?_aspTopeEnvio():5000, function(e){ registra("escribe_tarde",e,{ticketId:id}); fallo(id) });
+    await b.commit(); return "ok";
+  }catch(e){ registra("escribe",e,{ticketId:id}); return "fallo" }
+}
+function fallo(id){ try{ db.collection("tickets").doc(id).set({reportLink:{state:"failed",at:Date.now(),by:quien()}},{merge:true}).catch(function(){}) }catch(_e){} }
+function marca(id,rl,copiaParcial){
+  try{ var b=db.batch(); b.set(db.collection("tickets").doc(id), {reportLink:rl}, {merge:true});
+    if(copiaParcial&&rl.token) b.set(db.collection(COL).doc(rl.token), copiaParcial, {merge:true});
+    b.commit().catch(function(e){ registra("marca",e,{ticketId:id}) });
+  }catch(e){ registra("marca",e,{ticketId:id}) }
+}
+
+/* ── LA HOJA ──────────────────────────────────────────────────────────────────────────── */
+function caja(){
+  var bg=$("aspRLBg"); if(bg) return bg;
+  bg=document.createElement("div"); bg.className="asp-rl-bg"; bg.id="aspRLBg"; bg.setAttribute("role","dialog"); bg.setAttribute("aria-modal","true"); bg.setAttribute("aria-labelledby","aspRLTit");
+  bg.innerHTML='<div class="asp-rl"><div class="asp-rl-h"><b id="aspRLTit"></b><span id="aspRLSub"></span></div><div class="asp-rl-b" id="aspRLCuerpo"></div><div class="asp-rl-f" id="aspRLPie"></div></div>';
+  document.body.appendChild(bg);
+  /* obligatoria: Escape no la cierra (y no deja que cierre lo de atrás) */
+  document.addEventListener("keydown",function(e){ if(abierta&&e.key==="Escape"){ e.stopPropagation(); e.preventDefault() } },true);
+  return bg;
+}
+/* La hoja tapa toda la app y no se puede cerrar tocando fuera: si algo fallara al pintarla, el técnico se quedaría sin app.
+   Por eso un error aquí la cierra y deja seguir (queda anotado en client_errors); el link sigue «pending» y se vuelve a ofrecer. */
+function pinta(){ try{ pinta0() }catch(e){ registra("pinta",e,{ticketId:abierta&&abierta.id}); cierra() } }
+function pinta0(){
+  var s=abierta; if(!s) return; var c=s.c, paso=s.paso||"ver", h="", pie="";
+  $("aspRLTit").textContent=paso==="listo"?(s.via==="copy"?T("Link copiado","Link copied"):T("¿Salió el mensaje?","Did the message go out?")):paso==="motivo"?T("¿Por qué no se puede enviar?","Why can't it be sent?"):paso==="fallo"?T("No se pudo crear el link","The link could not be created"):T("Envía el reporte al cliente","Send the report to the customer");
+  $("aspRLSub").textContent=paso==="ver"?T("Esto es lo que va a ver. Corrige el texto si hace falta.","This is what they will see. Fix the text if needed."):paso==="listo"?(s.via==="copy"?"":T("La app abrió Mensajes con el texto listo. Toca enviar allá y vuelve.","The app opened Messages with the text ready. Tap send there and come back.")):paso==="fallo"?T("Tu reporte SÍ quedó guardado. La oficina ya fue avisada.","Your report WAS saved. The office has been notified."):"";
+  if(paso==="ver"){
+    h+='<div class="asp-rl-prev"><div class="asp-rl-eti">'+T("Vista del cliente","Customer view")+'</div>'
+      +'<div class="asp-rl-quien">'+esc(c.customer||"")+'</div>'
+      +'<div class="asp-rl-meta">'+esc(fechaLarga(c.date))+(c.techs&&c.techs.length?' · '+esc(c.techs.join(" & ")):'')+(c.workTypes&&c.workTypes.length?'<br>'+esc(c.workTypes.join(" · ")):'')+'</div>'
+      +'<textarea class="asp-rl-txt" id="aspRLTxt" maxlength="6000" aria-label="'+esc(T("Texto para el cliente","Text for the customer"))+'">'+esc(c.text||"")+'</textarea>'
+      +'<div class="asp-rl-nota">'+T("El cliente lee este texto tal cual. No ve precios ni notas internas.","The customer reads this text as written. No prices or internal notes are shown.")+'</div>';
+    if(c.parts&&c.parts.length){ h+='<ul class="asp-rl-partes">'; c.parts.slice(0,8).forEach(function(p){ h+='<li>'+esc(p.qty+" × ")+esc(p.n)+'</li>' }); h+='</ul>' }
+    if(c.photos&&c.photos.length){ h+='<div class="asp-rl-fotos">'; c.photos.slice(0,4).forEach(function(u){ h+='<img alt="" loading="lazy" src="'+esc(u)+'">' }); if(c.photos.length>4) h+='<i>+'+(c.photos.length-4)+'</i>'; h+='</div>' }
+    else h+='<div class="asp-rl-nota">'+T("Este reporte no lleva fotos.","This report has no photos.")+'</div>';
+    h+='</div>';
+    if(s.sinSubir) h+='<div class="asp-rl-aviso" id="aspRLSinSubir">'+(s.sinSubir===1?T("1 foto no se pudo subir con esta conexión: el cliente todavía no la va a ver.","1 photo did not upload on this connection, so the customer will not see it yet."):T(s.sinSubir+" fotos no se pudieron subir con esta conexión: el cliente todavía no las va a ver.",s.sinSubir+" photos did not upload on this connection, so the customer will not see them yet."))+'</div>';
+    if(s.tel) h+='<div class="asp-rl-nota" id="aspRLPara">'+T("Se envía por mensaje al","Will be texted to")+' <b>'+esc(telBonito(s.tel))+'</b></div>';
+    if(!s.tel) h+='<div class="asp-rl-nota" id="aspRLTelNota">'+(s.telMalo?T("El celular guardado parece incompleto. Corrígelo aquí:","The cell number on file looks incomplete. Fix it here:"):T("No hay celular guardado. Escríbelo aquí:","No cell number on file. Type it here:"))+'</div>';
+    if(!s.tel) h+='<input class="asp-rl-tel" id="aspRLTel" type="tel" inputmode="tel" autocomplete="off" value="'+esc(s.telEscrito||"")+'" placeholder="'+esc(T("Celular del cliente","Customer's cell number"))+'" aria-label="'+esc(T("Celular del cliente","Customer's cell number"))+'">';
+    if(s.estado==="guardando") h+='<div class="asp-rl-aviso" id="aspRLAviso">'+T("Preparando el link…","Preparing the link…")+'</div>';
+    else if(s.estado==="pendiente") h+='<div class="asp-rl-aviso" id="aspRLAviso">'+T("Sin conexión: el link va a abrir cuando tu teléfono vuelva a tener señal.","No connection: the link will open once your phone is back online.")+'</div>';
+    var off=s.estado==="guardando"?" disabled":"";
+    pie='<button type="button" class="asp-rl-pri" id="aspRLEnviar"'+off+'>'+T("Enviar reporte por mensaje","Text report to customer")+'</button>'
+       +'<div class="asp-rl-fila2"><button type="button" class="asp-rl-sec" id="aspRLCopiar"'+off+'>'+T("Copiar link","Copy link")+'</button><button type="button" class="asp-rl-sec" id="aspRLNo">'+T("No se puede enviar","Can't send")+'</button></div>';
+  }else if(paso==="listo"){
+    h='<div class="asp-rl-aviso">'+(s.via==="copy"?T("Link copiado. Pégalo en el mensaje o correo para el cliente.","Link copied. Paste it into the message or email for the customer."):T("Si Mensajes no se abrió, el texto quedó copiado: pégalo en un mensaje nuevo.","If Messages did not open, the text was copied: paste it into a new message."))+'</div>';
+    pie='<button type="button" class="asp-rl-pri" id="aspRLHecho">'+(s.via==="copy"?T("Listo","Done"):T("Listo, enviado","Done, it's sent"))+'</button>'
+       +(s.via==="sms"?'<button type="button" class="asp-rl-sec" id="aspRLNoSalio">'+T("No salió","It didn\u2019t go out")+'</button>':'')
+       +'<button type="button" class="asp-rl-ter" id="aspRLOtra">'+(s.via==="copy"?T("Abrir Mensajes con el texto","Open Messages with the text"):T("Abrir Mensajes otra vez","Open Messages again"))+'</button>';
+  }else if(paso==="motivo"){
+    h='<div class="asp-rl-mot" role="radiogroup" aria-label="'+esc(T("Motivo","Reason"))+'">'
+      +'<label><input type="radio" name="aspRLMot" value="no_cell"> '+T("El cliente no tiene celular","The customer has no cell phone")+'</label>'
+      +'<label><input type="radio" name="aspRLMot" value="declined"> '+T("El cliente no quiere el mensaje","The customer does not want the message")+'</label>'
+      +'<label><input type="radio" name="aspRLMot" value="other"> '+T("Otro motivo","Another reason")+'</label></div>'
+      +'<input class="asp-rl-tel" id="aspRLNota" type="text" maxlength="140" placeholder="'+esc(T("Nota para la oficina","Note for the office"))+'" aria-label="'+esc(T("Nota para la oficina","Note for the office"))+'">'
+      +'<div class="asp-rl-nota">'+T("La oficina ve este motivo en el ticket. En «Otro motivo» la nota es obligatoria.","The office sees this reason on the ticket. A note is required for “Another reason”.")+'</div>';
+    pie='<button type="button" class="asp-rl-pri" id="aspRLMotOk">'+T("Guardar motivo","Save reason")+'</button>'
+       +'<button type="button" class="asp-rl-ter" id="aspRLVolver">'+T("Volver","Back")+'</button>';
+  }else{
+    h='<div class="asp-rl-aviso mal">'+T("No hace falta que hagas nada más con este reporte.","There is nothing else you need to do for this report.")+'</div>';
+    pie='<button type="button" class="asp-rl-pri" id="aspRLCerrar">'+T("Entendido","OK")+'</button>';
+  }
+  $("aspRLCuerpo").innerHTML=h; $("aspRLPie").innerHTML=pie;
+  var on=function(id,f){ var e=$(id); if(e) e.onclick=f };
+  on("aspRLEnviar",enviar); on("aspRLCopiar",copiarYseguir); on("aspRLNo",function(){ guardaBorrador(); s.paso="motivo"; pinta() });
+  on("aspRLHecho",cierra); on("aspRLOtra",function(){ abreSMS() }); on("aspRLNoSalio",noSalio); on("aspRLVolver",function(){ s.paso="ver"; pinta() });
+  on("aspRLMotOk",motivo); on("aspRLCerrar",cierra);
+}
+function guardaBorrador(){ var s=abierta, e=$("aspRLTxt"), t=$("aspRLTel"); if(s&&e) s.c.text=String(e.value||"").slice(0,6000); if(s&&t) s.telEscrito=String(t.value||"").replace(/[^\d+]/g,"") }
+function abreSMS(){
+  var s=abierta; if(!s) return false; var tel=s.tel||s.telEscrito||"", body=textoSMS(s.c,s.tok);
+  try{ var href=(typeof _smsHref==="function")?_smsHref(tel,body):("sms:"+tel+"?&body="+encodeURIComponent(body));
+    if(typeof _abrirSMS==="function") _abrirSMS(href,body); else location.href=href; return true }catch(e){ registra("sms",e,{ticketId:s.id}); return false }
+}
+function estadoFinal(via,extra){
+  var s=abierta; if(!s) return; var rl={token:s.tok,state:via==="skipped"?"skipped":"sent",via:via,at:Date.now(),by:quien()}; if(typeof s.n==="number") rl.n=s.n; if(extra){ for(var k in extra) rl[k]=extra[k] }
+  var parcial=null; if(s.c.text!==s.textoOriginal){ rl.text=s.c.text; parcial={text:s.c.text,updatedAt:Date.now()} }
+  s.rl=rl; marca(s.id,rl,parcial);
+}
+/* «No salió»: el técnico abrió Mensajes y no envió. El ticket vuelve a «pending» (la oficina no ve un «Sent» que no fue) y la hoja vuelve al inicio. */
+function noSalio(){
+  var s=abierta; if(!s) return; var rl={token:s.tok,state:"pending",at:Date.now(),by:quien()}; if(typeof s.n==="number") rl.n=s.n; if(s.c.text!==s.textoOriginal) rl.text=s.c.text;
+  try{ var t=tk(s.id); if(t) t.reportLink=Object.assign({},t.reportLink||{},rl) }catch(_e){}   /* en memoria ya: el repaso de pendientes no debe leer el «sent» viejo y cerrar esta hoja como «enviado en otro aparato» */
+  s.rl=null; marca(s.id,rl,null); s.via=""; s.paso="ver"; pinta();
+}
+function enviar(){
+  var s=abierta; if(!s) return; guardaBorrador();
+  if(!String(s.c.text||"").trim()){ try{ toast(T("Escribe qué se hizo en la visita","Write what was done on the visit"),"warn") }catch(_e){} var e=$("aspRLTxt"); if(e) e.focus(); return }
+  if(!telVale(s.tel||s.telEscrito)){ try{ toast(T("Revisa el celular del cliente: son 10 dígitos","Check the customer's cell number: it needs 10 digits"),"warn") }catch(_e){} var t=$("aspRLTel"); if(t) t.focus(); return }
+  abreSMS();                         /* primero, dentro del toque: iOS no abre Mensajes después de un await */
+  estadoFinal("sms"); s.via="sms"; s.paso="listo"; pinta();
+}
+function copiarYseguir(){
+  var s=abierta; if(!s) return; guardaBorrador();
+  if(!String(s.c.text||"").trim()){ try{ toast(T("Escribe qué se hizo en la visita","Write what was done on the visit"),"warn") }catch(_e){} return }
+  var u=link(s.tok); try{ navigator.clipboard.writeText(u).catch(function(){}) }catch(_e){}
+  estadoFinal("copy"); s.via="copy"; s.paso="listo"; pinta();
+}
+function motivo(){
+  var s=abierta; if(!s) return; var r=document.querySelector('input[name="aspRLMot"]:checked'), n=String(($("aspRLNota")||{}).value||"").trim();
+  if(!r){ try{ toast(T("Elige un motivo","Pick a reason"),"warn") }catch(_e){} return }
+  if(r.value==="other"&&n.length<3){ try{ toast(T("Escribe el motivo para la oficina","Write the reason for the office"),"warn") }catch(_e){} var e=$("aspRLNota"); if(e) e.focus(); return }
+  estadoFinal("skipped",{reason:r.value,note:n.slice(0,140)}); cierra();
+}
+function cierra(){
+  var s=abierta; if(!s) return; abierta=null;
+  try{ $("aspRLBg").classList.remove("open") }catch(_e){}
+  try{ if(s.fin) s.fin(s.rl||null) }catch(_e){}
+}
+/* Abre la hoja y devuelve una promesa que se cumple cuando el técnico termina. */
+function hoja(id,tok,c,o){
+  o=o||{};
+  return new Promise(function(res){
+    if(abierta){ res(null); return }
+    var t=tk(id)||{customer:c._cliente||c.customer};
+    abierta={id:id,tok:tok,c:c,textoOriginal:c.text,paso:o.paso||"ver",estado:o.estado||"ok",sinSubir:o.sinSubir||0,n:(typeof o.n==="number")?o.n:(c.photos||[]).length,tel:"",telEscrito:"",fin:res};
+    try{ var tl=telefonoDe({customer:c._cliente||t.customer||c.customer,phone:o.tel||t.phone||""}); if(telVale(tl)) abierta.tel=tl; else { abierta.telEscrito=tl.replace(/\D/g,""); abierta.telMalo=!!abierta.telEscrito } }catch(_e){}
+    try{ caja(); pinta(); if(!abierta) return; $("aspRLBg").classList.add("open") }catch(e){ registra("hoja",e,{ticketId:id}); cierra(); return }
+    try{ var e=$("aspRLEnviar"); if(e&&!e.disabled) e.focus({preventScroll:true}) }catch(_e){}
+  });
+}
+
+/* ── DESPUÉS DE GUARDAR UN REPORTE (lo llama submitTkt) ──────────────────────────────── */
+async function trasGuardar(id,datos,fotos,o){
+  try{
+    o=o||{}; if(!id||!datos||o.st!=="complete") return null;
+    var t0=tk(id)||{}, org=(o.origen&&tk(o.origen))||{}, rl0=(t0.reportLink&&t0.reportLink.token)?t0.reportLink:null;
+    var t={customer:datos.customer||t0.customer, date:datos.date||t0.date, techs:datos.techs||t0.techs, workTypes:datos.workTypes||t0.workTypes, notes:datos.notes!=null?datos.notes:t0.notes, parts:datos.parts||t0.parts, warranty:datos.warranty||t0.warranty, media:t0.media, phone:t0.phone||org.phone||""};
+    var suyo=(t.techs||[]).indexOf(quien())>=0;
+    /* la copia se pone al día sola cuando el reporte ya tiene link y: ya se envió / se dio un motivo, o lo corrige la oficina
+       (a la oficina no se le obliga: tiene «Copiar link» en la hoja del ticket). El texto que el técnico corrigió a mano se respeta. */
+    if(rl0 && (rl0.state==="sent"||rl0.state==="skipped"||(!o.nuevo&&!suyo))){
+      var cu=copia(t,{fotos:fotos,text:rl0.text!=null?rl0.text:undefined,by:rl0.by}); cu.updatedAt=Date.now();
+      try{ var bR=db.batch(); bR.set(db.collection(COL).doc(rl0.token),cu,{merge:true});
+        if(Number(rl0.n)!==cu.photos.length) bR.set(db.collection("tickets").doc(id),{reportLink:Object.assign({},rl0,{n:cu.photos.length})},{merge:true});
+        bR.commit().catch(function(e){ registra("refresca",e,{ticketId:id}) }) }catch(e){ registra("refresca",e,{ticketId:id}) }
+      return null;
+    }
+    if(!o.nuevo && !rl0){                                               /* edición sin link: solo su técnico, y solo si la visita es de estos días */
+      if(!suyo) return null;
+      var d=String(t.date||""), lim=new Date(); lim.setDate(lim.getDate()-DIAS_EDIT);
+      var limISO=(typeof fmtD==="function")?fmtD(lim):""; if(!d || (limISO && d<limISO)) return null;
+    }
+    var tok=(rl0&&rl0.token)||token();
+    var c=copia(t,{fotos:fotos}); c.createdAt=c.updatedAt=Date.now(); c._cliente=t.customer;
+    var paraGuardar={}; for(var k in c) if(k.charAt(0)!=="_") paraGuardar[k]=c[k];
+    var p=hoja(id,tok,c,{estado:"guardando",tel:t.phone,sinSubir:sinSubir(fotos),n:paraGuardar.photos.length});
+    var r=await escribe(tok,paraGuardar,id,{token:tok,state:"pending",at:Date.now(),by:quien(),n:paraGuardar.photos.length});
+    if(r==="fallo") fallo(id);
+    if(abierta&&abierta.id===id){
+      if(r==="fallo"){ abierta.paso="fallo"; guardaBorrador(); pinta() }
+      else { abierta.estado=r==="pendiente"?"pendiente":"ok"; guardaBorrador(); pinta() }
+    }
+    return await p;
+  }catch(e){ registra("tras_guardar",e,{ticketId:id}); return null }
+}
+
+/* ── PENDIENTES: la app se cerró con la hoja abierta ─────────────────────────────────── */
+var tecleo=0; try{ document.addEventListener("input",function(){ tecleo=Date.now() },true) }catch(_e){}   /* cuándo tecleó por última vez, en cualquier caja */
+function ocupado(){
+  try{ if(abierta) return true;
+    if(window.__frSubmitting) return true;
+    var cd=$("cdBg"); if(cd&&cd.classList.contains("open")) return true;
+    var n=$("fNotes"); if(n&&String(n.value||"").trim()) return true;       /* está llenando otro reporte: no se le interrumpe */
+    var ae=document.activeElement; if(ae&&ae!==document.body&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName||"")&&Date.now()-tecleo<60000) return true;   /* ni a media escritura en cualquier otra caja (un buscador que solo se quedó con el cursor no cuenta) */
+    if(document.querySelector(".mbg.open")) return true;
+  }catch(_e){} return false }
+/* Fotos que terminan de subir DESPUÉS de mandar el reporte (bandeja de salida, sin señal en la casa): la copia del cliente se pone al
+   día sola. Lo hace el dispositivo de quien mandó el reporte, una por vuelta, durante las mismas 72 h. reportLink.n = fotos en la copia. */
+function ponAlDia(){
+  try{
+    var yo=quien(); if(!yo) return 0; var L=listas(), ahora=Date.now();
+    for(var k=0;k<L.length;k++){ var a=L[k]; for(var i=0;i<a.length;i++){ var t=a[i], rl=t&&t.reportLink;
+      if(!rl||!rl.token||rl.by!==yo||rl.state==="failed"||ahora-(rl.at||0)>HORAS_PEND*3600000) continue;
+      var f=fotosDe(t.media); if(f.length<=(Number(rl.n)||0)) continue;
+      var nuevo=Object.assign({},rl,{n:f.length}), b=db.batch();
+      b.set(db.collection(COL).doc(rl.token),{photos:f,updatedAt:ahora},{merge:true});
+      b.set(db.collection("tickets").doc(t.id),{reportLink:nuevo},{merge:true});
+      b.commit().catch(function(e){ registra("al_dia",e,{ticketId:t.id}) });
+      t.reportLink=nuevo;                     /* en memoria ya, para no repetirlo antes de que vuelva el aviso del servidor */
+      return 1 } }
+  }catch(e){ registra("al_dia",e) }
+  return 0;
+}
+/* El pendiente se resolvió en otro dispositivo (mismo técnico en teléfono y iPad): la hoja de aquí se cierra sola, no se manda dos veces. */
+function yaResuelto(){
+  try{ var s=abierta; if(!s||s.paso!=="ver") return; var t=tk(s.id), rl=t&&t.reportLink;
+    if(rl&&rl.token===s.tok&&(rl.state==="sent"||rl.state==="skipped")){ abierta=null; try{ $("aspRLBg").classList.remove("open") }catch(_e){} try{ if(s.fin) s.fin(null) }catch(_e){} }
+  }catch(_e){}
+}
+function revisa(){
+  try{ yaResuelto(); ponAlDia() }catch(_e){}
+  try{
+    var yo=quien(); if(!yo||ocupado()) return null;
+    var L=listas(), ahora=Date.now(), mio=null;
+    for(var k=0;k<L.length;k++){ var a=L[k]; for(var i=0;i<a.length;i++){ var t=a[i], rl=t&&t.reportLink; if(!rl||rl.state!=="pending"||!rl.token) continue;
+      if(ahora-(rl.at||0)>HORAS_PEND*3600000) continue;
+      if(rl.by?rl.by!==yo:(t.techs||[]).indexOf(yo)<0) continue;
+      if(!mio||(rl.at||0)<(mio.reportLink.at||0)) mio=t } }
+    if(!mio) return null;
+    var c=copia(mio,{text:mio.reportLink.text!=null?mio.reportLink.text:undefined}); c._cliente=mio.customer;
+    hoja(mio.id,mio.reportLink.token,c,{n:Number(mio.reportLink.n)||undefined}); return mio.id;
+  }catch(e){ registra("revisa",e); return null }
+}
+try{ setTimeout(revisa,9000); setInterval(revisa,60000);
+  document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="visible") setTimeout(revisa,1500) }) }catch(_e){}
+
+/* ── FRANJA EN LA HOJA DEL TICKET (oficina) ──────────────────────────────────────────── */
+function hora(ms){ try{ return new Date(ms).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) }catch(_e){ return "" } }
+window._aspRLFila=function(t){
+  try{
+    var rl=t&&t.reportLink; if((!rl||!rl.state)&&t&&t.id&&t.source==="dispatch"){ var rp=tk("rep_"+t.id); rl=rp&&rp.reportLink }
+    if(!rl||!rl.state) return "";
+    var MOT={no_cell:T("sin celular","no cell phone"),declined:T("el cliente no lo quiso","customer declined"),other:T("otro","other")};
+    var p=rl.state==="sent"?'<span class="p ok">'+T("Enviado","Sent")+'</span>':rl.state==="skipped"?'<span class="p no">'+T("No enviado","Not sent")+'</span>':rl.state==="failed"?'<span class="p no">'+T("No se pudo crear","Could not be created")+'</span>':'<span class="p">'+T("Pendiente","Pending")+'</span>';
+    var d=rl.state==="sent"?(rl.via==="copy"?T("link copiado","link copied"):T("por mensaje","by text")):rl.state==="skipped"?(MOT[rl.reason]||"")+(rl.note?": "+esc(rl.note):""):rl.state==="pending"?T("el técnico todavía no lo envía","the technician has not sent it yet"):"";
+    var h='<div class="asp-rl-franja" data-rl="'+esc(rl.state)+'"><b>'+T("Link del reporte","Customer report link")+'</b>'+p+'<span>'+(d?d+" · ":"")+esc(hora(rl.at))+(rl.by?" · "+esc(rl.by):"")+'</span>';
+    if(rl.state!=="failed" && /^[A-Za-z0-9_-]{16,80}$/.test(String(rl.token||""))) h+='<button type="button" onclick="aspRL.copiar(\''+esc(rl.token)+'\')">'+T("Copiar link","Copy link")+'</button><button type="button" onclick="aspRL.abrir(\''+esc(rl.token)+'\')">'+T("Abrir","Open")+'</button>';
+    return h+'</div>';
+  }catch(_e){ return "" }
+};
+window.aspRL={ trasGuardar:trasGuardar, copia:copia, token:token, link:link, revisa:revisa, hoja:hoja, textoSMS:textoSMS,
+  copiar:function(tok){ try{ navigator.clipboard.writeText(link(tok)).then(function(){ toast(T("Link copiado","Link copied")) },function(){ toast(link(tok)) }) }catch(_e){ try{ toast(link(tok)) }catch(_x){} } },
+  abrir:function(tok){ try{ window.open(link(tok)+"&app=1","_blank","noopener") }catch(_e){} },   /* &app=1: la página enseña «Back to TECH-TICKETS» (en el iPad instalado se abre dentro de la app) */
+  abierta:function(){ return abierta?{id:abierta.id,paso:abierta.paso,estado:abierta.estado,tok:abierta.tok}:null } };
 })();
 </script>
 
