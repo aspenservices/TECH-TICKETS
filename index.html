@@ -7537,7 +7537,7 @@ var STAFF_REQUIRED=true;   // v1.11.1 — candado activo: la app confía solo en
    El SW anuncia la suya por SW_ACTIVATED y abajo se comparan: si difieren,
    hay una mezcla de versiones instalada (el dolor de siempre: sw v1.9.x con
    index "v1.11.x"). Se acabaron los números paralelos por feature. */
-var APP_VERSION="3.5.0";
+var APP_VERSION="3.6.3";
 var BUILD_DATE="2026-11-03";
 /* v2.90.0 — LA regla de «termino en vuelta» (no se termino, o la oficina la movio). `status` cambia si alguien
    edita el reporte; el vinculo a la vuelta (`reschedDispatchId` en el REPORTE) no. Una cita (dispatch) vieja que
@@ -16040,12 +16040,11 @@ async function submitTkt(st){
     editingDocId=_formTarget.editDocId||null;
     _backToTktId=_formTarget.dispatchId||null;
   }
-  if(editingDocId&&typeof _validateCheckInForSubmit==="function"){
-    const _origTkt=[...active,...done].find(function(x){return x.id===editingDocId});
-    if(_origTkt&&_origTkt.source==="dispatch"){
-      const errMsg=_validateCheckInForSubmit(_origTkt);
-      if(errMsg){toast(errMsg,"err");return}
-    }
+  if(typeof _validateCheckInForSubmit==="function"){   /* v3.6.0 */
+    const _idCheckIn=editingDocId||_backToTktId||null;
+    const _origTkt=_idCheckIn?[...active,...done].find(function(x){return x.id===_idCheckIn}):null;
+    const errMsg=_idCheckIn?((_origTkt&&_origTkt.source==="dispatch")?_validateCheckInForSubmit(_origTkt):null):_validateCheckInForSubmit(null,true);
+    if(errMsg){toast(errMsg,"err");return}
   }
 
   // RESCHEDULE → ask for a structured reason first (cancelable).
@@ -25360,6 +25359,7 @@ function openTktDetail(id){
   try{if(typeof _paymentAlertBannerHTML==="function")h+=_paymentAlertBannerHTML(t)}catch(_e){}
   try{if(typeof _c360PartWarrantyAlert==="function")h+=_c360PartWarrantyAlert(t)}catch(_e){}
   try{if(typeof _checkInPanelHTML==="function")h+=_checkInPanelHTML(t)}catch(_e){}
+  try{if(typeof _aspCierreTardeNota==="function")h+=_aspCierreTardeNota(t)}catch(_e){}   /* v3.6.0 */
   try{if(typeof _dtSummaryChips==="function")h+=_dtSummaryChips(t)}catch(_e){}
   try{if(typeof _reportedFoundHTML==="function")h+=_reportedFoundHTML(t)}catch(_e){}
   try{if(typeof _visitWarrantyEditorHTML==="function")h+=_visitWarrantyEditorHTML(t)}catch(_e){}
@@ -27002,6 +27002,8 @@ function startTicketFrom(id){
         return hh+":"+mm;
       }catch(_e){return ""}
     }
+    /* v3.6.0 — said at the start, not at the end: this report cannot be sent without Check in and Check out. */
+    try{ if(t&&t.source==="dispatch"){ var _falta=_validateCheckInForSubmit(t); if(_falta) toast(_falta,"warn") } }catch(_e){}
     if(t.checkInAt){
       const arrTime=_isoToLocalTimeInput(t.checkInAt);
       if(arrTime)document.getElementById("fArr").value=arrTime;
@@ -29499,10 +29501,9 @@ function _mapsInitOnFirstShow(){
 })();
 
 const CHECKIN_REQUIRED_FROM_DATE = "2026-05-05";
-// TOGGLE — Check-in/Check-out is OPTIONAL for now: techs can still use the
-// green/red buttons, but are NOT blocked from submitting the Field Report
-// without them. Set CHECKIN_ENFORCE = true to make it mandatory again.
-const CHECKIN_ENFORCE = false;
+// v3.6.0 — MANDATORY (Alberto, 13 dic 2026): there is no toggle any more. The rule applies to visits dated
+// CHECKIN_ENFORCE_FROM_DATE or later. Everything about it lives next to _validateCheckInForSubmit.
+const CHECKIN_ENFORCE_FROM_DATE = "2026-12-15";
 
 // Geofence thresholds (in meters) for distance from registered customer address
 const CHECKIN_GEOFENCE_OK_M = 100;       // <= this = green / verified
@@ -29616,6 +29617,9 @@ async function _doCheckIn0(ticketId){
   if(!currentUser){toast("Please log in first","err");return}
   if(!db){toast("No Firebase connection","err");return}
   if(t.checkInAt){toast("You already checked in for this customer","warn");return}
+  /* v3.6.0 — one visit at a time */
+  const _abierta=(typeof _aspVisitaAbiertaHoy==="function")?_aspVisitaAbiertaHoy(ticketId):null;
+  if(_abierta){ toast(TT("Sigues con el check-in abierto en ","You are still checked in at ")+(_abierta.customer||"another customer")+TT(". Abre ese ticket y haz CHECK OUT primero.",". Open that ticket and CHECK OUT first."),"err"); return }
 
   // Disable button to prevent double-tap
   const btn=document.getElementById("checkInBtn_"+ticketId);
@@ -29812,6 +29816,9 @@ function _checkInPanelHTML0(t){
   if(!_tktIsMine(t))return "";
 
   // Already checked out — show summary
+  /* v3.6.0 — a visit whose day has passed: closed late, or to be closed late (the day's buttons no longer count) */
+  if(_aspCierreTarde(t)&&!(t.checkInAt&&t.checkOutAt)) return _aspCierreTardeCard(t);
+  if(_aspPuedeCerrarTarde(t)) return _aspCierreTardeCard(t);
   if(_ticketIsCheckedOut(t)){
     const inT=new Date(t.checkInAt);
     const outT=new Date(t.checkOutAt);
@@ -29891,15 +29898,73 @@ function _stopCheckOutReminderPoll(){
 
 // ─── Validation: block Field Report submit if no check-in/out ────
 // Returns null if OK to submit, or a string error message if not.
-function _validateCheckInForSubmit(t){
+/* ═══ v3.6.0 · CHECK-IN / CHECK-OUT OBLIGATORIOS (Alberto, 13 dic 2026) ══════════════════════════════════════
+   · Un técnico no envía el Field Report de una visita despachada sin Check in Y Check out.
+   · Una visita a la vez: con una abierta HOY no se empieza otra.
+   · El reporte del técnico sale siempre de una cita; los reportes sin cita los captura la oficina.
+   · La regla de siempre sigue intacta: un check-in / check-out solo cuenta el DÍA de la visita
+     (_stripForeignVisitEvidence). Pasado ese día los botones ya no sirven para esa visita; en su lugar el
+     técnico la CIERRA TARDE (decisión de Alberto): queda escrito quién y cuándo, la oficina lo ve y con eso el
+     reporte se puede enviar. No se inventa ninguna hora de llegada ni de salida.
+   · El cierre tardío vale para la fecha en que se hizo: si la visita se mueve a otro día, deja de contar.
+   · La oficina (admin / organizer) no queda bloqueada: captura por los técnicos y no está en la casa del
+     cliente. Un admin en Modo campo es técnico para esta regla. */
+function _aspHoyD(){ return fmtD(new Date()) }
+function _aspReglaCheckIn(t){ return !!(t&&t.source==="dispatch"&&_ticketRequiresCheckIn(t)&&String(t.date||"")>=CHECKIN_ENFORCE_FROM_DATE) }
+function _aspCierreTarde(t){ var c=t&&t.lateClose; return (c&&c.at&&c.visitDate===t.date)?c:null }
+function _aspPuedeCerrarTarde(t){ return !!(_aspReglaCheckIn(t)&&String(t.date)<_aspHoyD()&&!(t.checkInAt&&t.checkOutAt)&&!_aspCierreTarde(t)&&t.status!=="canceled") }
+/* la visita que este técnico dejó abierta HOY (solo si de verdad puede tocar su Check out) */
+function _aspVisitaAbiertaHoy(ticketId){
+  try{ var hoy=_aspHoyD(); if(hoy<CHECKIN_ENFORCE_FROM_DATE||!currentUser) return null;
+    return [...active].find(function(x){ return x&&x.id!==ticketId&&x.date===hoy&&_ticketIsCheckedIn(x)&&x.checkInBy===currentUser.name&&!!_checkInPanelHTML0(x) })||null }catch(_e){ return null }
+}
+function _aspCierreTardeCard(t){
+  var c=_aspCierreTarde(t), f=function(iso){ try{ return new Date(iso).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}) }catch(_e){ return "" } };
+  var caja='<div style="margin-bottom:14px;padding:14px 16px;background:var(--c-warning-bg);border:2px solid var(--c-warning-fg);border-radius:12px">';
+  if(c) return caja+'<div style="font-weight:800;font-size:var(--fs-md);color:var(--c-warning-fg);margin-bottom:4px">'+TT('⚠ Visita cerrada tarde','⚠ Visit closed late')+'</div>'+
+    '<div style="font-size:var(--fs-sm);color:var(--c-warning-fg)">'+TT('La cerró ','Closed by ')+esc(c.by||"—")+' · '+esc(f(c.at))+TT('. La oficina lo ve. Ya puedes enviar el reporte.','. The office can see it. You can send the report now.')+'</div></div>';
+  return caja+'<div style="font-weight:800;font-size:var(--fs-md);color:var(--c-warning-fg);margin-bottom:6px">'+TT('⚠ Esta visita no se cerró en su día','⚠ This visit was not closed on its day')+'</div>'+
+    '<div style="font-size:var(--fs-sm);color:var(--c-warning-fg);margin-bottom:10px">'+TT('Le faltó el Check in o el Check out el día de la visita, y esos botones solo cuentan ese día. Ciérrala tarde para poder enviar el reporte. La oficina verá que se cerró tarde.','It is missing its Check in or Check out from the day of the visit, and those buttons only count on that day. Close it late to be able to send the report. The office will see it was closed late.')+'</div>'+
+    '<button id="lateCloseBtn_'+esc(t.id)+'" onclick="_doLateClose(\''+esc(t.id)+'\')" style="width:100%;padding:14px;background:var(--c-warning-fg);color:#fff;border:none;border-radius:10px;font-size:var(--fs-md);font-weight:800;cursor:pointer;min-height:48px">'+TT('CERRAR VISITA TARDE','CLOSE VISIT LATE')+'</button></div>';
+}
+/* la oficina no ve el panel del técnico: esta nota sí */
+function _aspCierreTardeNota(t){
+  var c=_aspCierreTarde(t); if(!c||!currentUser||currentUser.role==="tech") return "";
+  var cuando=""; try{ cuando=new Date(c.at).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}) }catch(_e){}
+  return '<div id="aspCierreTardeNota" style="margin-bottom:12px;padding:10px 14px;background:var(--c-warning-bg);border:1.5px solid var(--c-warning-fg);border-radius:10px;font-size:var(--fs-sm);color:var(--c-warning-fg);font-weight:600">'+
+    TT('⚠ Visita cerrada tarde por ','⚠ Visit closed late by ')+esc(c.by||"—")+' · '+esc(cuando)+TT(' — sin Check in / Check out completo el día de la visita.',' — no complete Check in / Check out on the day of the visit.')+'</div>';
+}
+async function _doLateClose(ticketId){
+  const t=[...active,...done].find(function(x){return x.id===ticketId});
+  if(!t){toast("Ticket not found","err");return}
+  if(!currentUser){toast("Please log in first","err");return}
+  if(!db){toast("No Firebase connection","err");return}
+  if(!_aspPuedeCerrarTarde(t))return;
+  const si=await confirmDialog(TT("¿Cerrar tarde esta visita?","Close this visit late?")+"\n\n"+(t.customer||"")+" · "+t.date+"\n\n"+TT("Quedará marcada como CERRADA TARDE y la oficina lo verá.","It will be marked as CLOSED LATE and the office will see it."));
+  if(!si)return;
+  const payload={lateClose:{at:new Date().toISOString(),by:currentUser.name,visitDate:t.date,hadCheckIn:!!t.checkInAt}};
+  try{
+    let errSrv=null;
+    await Promise.race([db.collection("tickets").doc(ticketId).update(payload).catch(function(e){errSrv=e}),new Promise(function(r){setTimeout(r,3000)})]);
+    if(errSrv)throw errSrv;
+    Object.assign(t,payload);
+    toast(TT("Visita cerrada tarde — ya puedes enviar el reporte","Visit closed late — you can send the report now"),"warn");
+    if(typeof openTktDetail==="function")openTktDetail(ticketId);
+    try{rndrA();rndrD()}catch(_e){}
+  }catch(e){ console.warn("Late close error:",e); toast("Error closing the visit","err") }
+}
+/* t = la visita despachada del reporte · sinCita = reporte nuevo que no sale de ninguna cita */
+function _validateCheckInForSubmit(t,sinCita){
+  var _tec=!(currentUser&&(currentUser.role==="admin"||currentUser.role==="organizer"));
+  if(sinCita) return (_tec&&_aspHoyD()>=CHECKIN_ENFORCE_FROM_DATE)?TT("El reporte de un técnico sale de una cita del calendario. Pide a la oficina que agregue esta visita y ábrela desde ahí.","A technician's report starts from an appointment on the schedule. Ask the office to add this visit to the calendar, then open it from there."):null;
   if(!t)return null;
-  if(!CHECKIN_ENFORCE)return null; // check-in/out OPTIONAL for now — see CHECKIN_ENFORCE toggle
-  if(!_ticketRequiresCheckIn(t))return null; // grandfathered
-  // Admin/organizer can override — they may be entering data on behalf of techs
-  if(currentUser&&(currentUser.role==="admin"||currentUser.role==="organizer"))return null;
+  if(!_aspReglaCheckIn(t))return null;   // not a dispatched visit, a legacy ticket, or a visit from before the rule
+  if(!_tec)return null;                  // the office enters data on behalf of technicians
+  if(t.checkInAt&&t.checkOutAt)return null;
+  if(_aspCierreTarde(t))return null;
+  if(String(t.date)<_aspHoyD())return TT("Esta visita no tuvo Check in y Check out en su día. Abre el ticket y toca CERRAR VISITA TARDE antes de enviar el reporte.","This visit was not checked in and out on its day. Open the ticket and tap CLOSE VISIT LATE before sending the report.");
   if(!t.checkInAt)return "You need to CHECK IN before submitting the Field Report. Open the ticket and tap the green Check-In button.";
-  if(!t.checkOutAt)return "You need to CHECK OUT before submitting the Field Report. Open the ticket and tap the red Check-Out button.";
-  return null;
+  return "You need to CHECK OUT before submitting the Field Report. Open the ticket and tap the red Check-Out button.";
 }
 
 const RR_HRRR_META_URL  = "https://mesonet.agron.iastate.edu/data/gis/images/4326/hrrr/refd_1080.json";
@@ -54163,6 +54228,12 @@ html:not(#_r1) #aspRLBg button.asp-rl-ter{appearance:none;border:0;background:no
 .asp-rl-mot{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 .asp-rl-mot label{display:flex;align-items:center;gap:10px;border:1.5px solid var(--ln);border-radius:12px;padding:12px;font-size:15.5px;color:var(--ink);cursor:pointer;min-height:24px}
 .asp-rl-mot input{width:20px;height:20px;accent-color:var(--ac);flex:none}
+/* v3.6.2 · reenviar desde la oficina */
+.asp-rl-lab{display:block;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--i3);margin:14px 0 0}
+.asp-rl-lab+.asp-rl-tel{margin-top:6px}
+.asp-rl-msg{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;border:1px solid var(--ln);border-radius:12px;background:var(--bg);padding:12px;font-size:14.5px;line-height:1.45;color:var(--ink);-webkit-user-select:text;user-select:text}
+.asp-rl-franja span.re{flex-basis:100%;font-weight:700;color:var(--ink)}
+html:not(#_r1) .asp-rl-franja button.re{border-color:var(--ac);color:var(--acd)}
 /* franja en la hoja del ticket (oficina) */
 .asp-rl-franja{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);font-size:13.5px;line-height:1.35;color:var(--i2)}
 .asp-rl-franja b{color:var(--ink);font-weight:800}
@@ -54232,8 +54303,20 @@ function telVale(t){ var d=String(t||"").replace(/\D/g,""); return d.length===10
 function telBonito(t){ var d=String(t||"").replace(/\D/g,""); if(d.length===11&&d.charAt(0)==="1") d=d.slice(1); return d.length===10?"("+d.slice(0,3)+") "+d.slice(3,6)+"-"+d.slice(6):String(t||"") }
 
 /* LA COPIA QUE VE EL CLIENTE — lista blanca. Lo que no está aquí no sale. */
+/* v3.5.1 · Horas de la visita para el cliente. Son Arrival / Departure del Field Report (las mismas que ve la oficina; se llenan
+   solas con el Check in / Check out y el técnico las puede corregir). Reglas para no enseñarle al cliente una hora que nadie registró:
+   · una llegada SIN check-in y SIN salida es la hora de la cita que venía en el ticket → no entra;
+   · una salida que no es posterior a la llegada es un error de dedo → no entra. */
+function horasVisita(t){
+  var hh=function(x){ x=String(x==null?"":x).trim(); return /^([01]?\d|2[0-3]):[0-5]\d$/.test(x)?(x.length===4?"0"+x:x):"" };
+  var lleg=hh(t.arrival), sal=hh(t.departure), conCheckIn=(t._ci===true);
+  if(!conCheckIn){ try{ conCheckIn=!!(typeof _visitCheckInAt==="function"?_visitCheckInAt(t):t.checkInAt) }catch(_e){} }
+  if(!(conCheckIn||sal)) lleg="";
+  if(sal&&lleg&&sal<=lleg) sal="";
+  return { arrival:lleg, departure:sal };
+}
 function copia(t,o){
-  t=t||{}; o=o||{};
+  t=t||{}; o=o||{}; var hv=horasVisita(t);
   var partes=[]; (t.parts||[]).forEach(function(p){ if(!p||(p.c||"")==="Service") return; var n=String(p.n||p.d||"").replace(/\s+/g," ").trim(); if(n&&partes.length<40) partes.push({n:n.slice(0,120), qty:Math.max(1,parseInt(p.qty,10)||1)}) });
   return { v:1, app:"tt",
     customer:nombre(t.customer), date:String(t.date||"").slice(0,10),
@@ -54242,6 +54325,7 @@ function copia(t,o){
     text:String(o.text!=null?o.text:(t.notes||"")).slice(0,6000),
     parts:partes, photos:fotosDe(o.fotos, t.media),
     model:String((t.warranty&&t.warranty.model)||"").slice(0,60),
+    arrival:hv.arrival, departure:hv.departure,
     by:pila(o.by||quien()) };
 }
 function fechaLarga(iso){ try{ var p=String(iso||"").split("-"); if(p.length<3) return String(iso||""); var d=new Date(+p[0],+p[1]-1,+p[2]); return d.toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"}) }catch(_e){ return String(iso||"") } }
@@ -54256,7 +54340,7 @@ function textoSMS(c,tok){
   var sal="Hello"; try{ sal=(typeof aspSaludoHora==="function")?aspSaludoHora():"Hello" }catch(_e){}
   var cuando=(c.date&&c.date===hoyISO())?"today's visit":("your visit on "+fechaLarga(c.date).replace(/^\w+, /,"").replace(/, \d{4}$/,""));
   var yo=pila(quien())||c.by||"your technician";
-  return sal+(nom?" "+nom:"")+",\n\nThis is "+yo+" with Aspen Spas. Your service report from "+cuando+(c.photos&&c.photos.length?", with photos,":"")+" is ready:\n"+link(tok)+"\n\nThank you!";
+  return sal+(nom?" "+nom:"")+",\n\nThis is "+yo+" with Aspen Spas. Your service report from "+cuando+(c.photos&&c.photos.length?", with photos,":"")+" is ready:\n\n"+link(tok)+"\n\nIf it does not open, reply to this text and tap it again. Thank you!";   /* v3.6.1 — el link SOLO en su renglón (línea en blanco arriba y abajo). iPhone no deja tocar links de un número que el cliente no tiene guardado hasta que contesta: por eso la última línea. Solo ASCII. */
 }
 function registra(que,e,x){ try{ if(typeof _frLogFailure==="function") _frLogFailure("report_link_"+que, e instanceof Error?e:new Error(String(e||que)), x||{}) }catch(_e){} try{ console.warn("[link del reporte] "+que, e&&e.message||e) }catch(_e){} }
 
@@ -54384,6 +54468,7 @@ function hoja(id,tok,c,o){
   o=o||{};
   return new Promise(function(res){
     if(abierta){ res(null); return }
+    re=null;   /* v3.6.2: la hoja obligatoria manda sobre la de reenviar */
     var t=tk(id)||{customer:c._cliente||c.customer};
     abierta={id:id,tok:tok,c:c,textoOriginal:c.text,paso:o.paso||"ver",estado:o.estado||"ok",sinSubir:o.sinSubir||0,n:(typeof o.n==="number")?o.n:(c.photos||[]).length,tel:"",telEscrito:"",fin:res};
     try{ var tl=telefonoDe({customer:c._cliente||t.customer||c.customer,phone:o.tel||t.phone||""}); if(telVale(tl)) abierta.tel=tl; else { abierta.telEscrito=tl.replace(/\D/g,""); abierta.telMalo=!!abierta.telEscrito } }catch(_e){}
@@ -54397,7 +54482,9 @@ async function trasGuardar(id,datos,fotos,o){
   try{
     o=o||{}; if(!id||!datos||o.st!=="complete") return null;
     var t0=tk(id)||{}, org=(o.origen&&tk(o.origen))||{}, rl0=(t0.reportLink&&t0.reportLink.token)?t0.reportLink:null;
-    var t={customer:datos.customer||t0.customer, date:datos.date||t0.date, techs:datos.techs||t0.techs, workTypes:datos.workTypes||t0.workTypes, notes:datos.notes!=null?datos.notes:t0.notes, parts:datos.parts||t0.parts, warranty:datos.warranty||t0.warranty, media:t0.media, phone:t0.phone||org.phone||""};
+    var t={customer:datos.customer||t0.customer, date:datos.date||t0.date, techs:datos.techs||t0.techs, workTypes:datos.workTypes||t0.workTypes, notes:datos.notes!=null?datos.notes:t0.notes, parts:datos.parts||t0.parts, warranty:datos.warranty||t0.warranty, media:t0.media, phone:t0.phone||org.phone||"",
+      arrival:datos.arrival!=null?datos.arrival:t0.arrival, departure:datos.departure!=null?datos.departure:t0.departure,
+      _ci:(function(){ try{ return !!(typeof _visitCheckInAt==="function"&&(_visitCheckInAt(t0)||_visitCheckInAt(org))) }catch(_e){ return false } })()};
     var suyo=(t.techs||[]).indexOf(quien())>=0;
     /* la copia se pone al día sola cuando el reporte ya tiene link y: ya se envió / se dio un motivo, o lo corrige la oficina
        (a la oficina no se le obliga: tiene «Copiar link» en la hoja del ticket). El texto que el técnico corrigió a mano se respeta. */
@@ -54430,7 +54517,7 @@ async function trasGuardar(id,datos,fotos,o){
 /* ── PENDIENTES: la app se cerró con la hoja abierta ─────────────────────────────────── */
 var tecleo=0; try{ document.addEventListener("input",function(){ tecleo=Date.now() },true) }catch(_e){}   /* cuándo tecleó por última vez, en cualquier caja */
 function ocupado(){
-  try{ if(abierta) return true;
+  try{ if(abierta||re) return true;   /* v3.6.2: la hoja «Resend» de la oficina usa la misma ventana */
     if(window.__frSubmitting) return true;
     var cd=$("cdBg"); if(cd&&cd.classList.contains("open")) return true;
     var n=$("fNotes"); if(n&&String(n.value||"").trim()) return true;       /* está llenando otro reporte: no se le interrumpe */
@@ -54477,21 +54564,196 @@ function revisa(){
 try{ setTimeout(revisa,9000); setInterval(revisa,60000);
   document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="visible") setTimeout(revisa,1500) }) }catch(_e){}
 
+/* ── v3.6.2 · REENVIAR DESDE LA OFICINA ─────────────────────────────────────────────────
+   El cliente pide otra vez su reporte y el ticket ya está reportado: la oficina (admin / organizer) lo reenvía desde la franja.
+   Es el MISMO link. La copia del cliente ya existe (se escribió en el mismo lote que el estado del ticket) y aquí NO se crea ni
+   se toca: cero escrituras en visit_reports. Tampoco cambia el estado del técnico (sent / pending / skipped) ni su hoja
+   obligatoria. Lo único que se guarda, y solo cuando la oficina confirma que salió, es reportLink.resent = {at, by, via, n}.
+   Usa la misma ventana (#aspRLBg) que la hoja del técnico, pero esta SÍ se cierra: Close, Escape o clic fuera. */
+var re=null, reLista=false;
+function esOficina(){ try{ return !!(currentUser&&(currentUser.role==="admin"||currentUser.role==="organizer")) }catch(_e){ return false } }
+function tokVale(x){ return /^[A-Za-z0-9_-]{16,80}$/.test(String(x||"")) }
+/* El link vive en el documento del REPORTE. Para una cita (dispatch) es rep_<id>. Devuelve el estado, el ticket del reporte y su id. */
+function rlDe(t){ var rl=t&&t.reportLink, rep=t;
+  if((!rl||!rl.state)&&t&&t.id&&t.source==="dispatch"){ var rp=tk("rep_"+t.id); if(rp&&rp.reportLink){ rl=rp.reportLink; rep=rp } }
+  return { rl:(rl&&rl.state)?rl:null, rep:rep||null, doc:String((rep&&rep.id)||"") } }
+/* v3.6.3 · CREAR EL LINK DESDE LA OFICINA — para los reportes terminados que no lo tienen (anteriores al 11 dic 2026, o
+   «Could not be created»). La oficina revisa lo que va a leer el cliente, crea la copia y pasa a enviarla.
+   El estado que queda es uno que la app YA entiende en todas partes: state:"skipped" + reason:"office" = «creado por la oficina,
+   sin enviar». El primer envío confirmado lo pasa a "sent". No se toca trasGuardar, revisa ni la hoja obligatoria del técnico. */
+function repDe(t){ if(!t) return null; if(t.source==="dispatch") return (t.id&&tk("rep_"+t.id))||null; return t }
+function tieneLink(rl){ return !!(rl&&rl.state&&rl.state!=="failed"&&tokVale(rl.token)) }
+function deOficina(rl){ return !!(rl&&rl.state==="skipped"&&rl.reason==="office") }
+/* Reporte TERMINADO, que no fue «Couldn't finish» (esos no llevan link: regla de noviembre), y sin un link que sirva. */
+function puedeCrear(t){
+  try{ if(!esOficina()) return false; var rep=repDe(t); if(!rep||!rep.id||rep.source==="dispatch"||rep.status!=="complete") return false;
+    if(typeof aspReagendo==="function"&&aspReagendo(rep)) return false;
+    return !tieneLink(rep.reportLink) }catch(_e){ return false } }
+function refrescaFranja(){ try{ var f=document.querySelector("#tktDetailBody .asp-rl-franja"), tt=f&&tk(f.getAttribute("data-tk"));
+    if(f&&tt){ var d=document.createElement("div"); d.innerHTML=window._aspRLFila(tt); if(d.firstChild) f.parentNode.replaceChild(d.firstChild,f) } }catch(_e){} }
+function crear(id){
+  try{
+    if(abierta||!esOficina()) return false;
+    var t=tk(id); if(!t) return false;
+    if(!puedeCrear(t)){ var x=rlDe(t); return tieneLink(x.rl)?reenviar(id):false }   /* ya tiene link: no se crea otro */
+    var rep=repDe(t), c=copia(rep,{by:quien()}); c._cliente=rep.customer||t.customer;
+    re={id:id,doc:String(rep.id),tok:"",c:c,textoOriginal:c.text,sinSubir:sinSubir(rep.media),tel:"",mail:"",paso:"crear",via:"",ocupado:false};
+    caja(); reEscucha(); pintaRe(); if(!re) return false; $("aspRLBg").classList.add("open");
+    try{ var b=$("aspRLReCrear"); if(b) b.focus({preventScroll:true}) }catch(_e){}
+    return true;
+  }catch(e){ registra("crear",e,{ticketId:id}); cierraRe(); return false }
+}
+/* Un solo lote: la copia del cliente + el estado en el reporte (escribe()). Si falla no queda nada a medias. */
+async function reCrea(){
+  var s=re; if(!s||s.paso!=="crear"||s.ocupado) return; var e=$("aspRLReTxt"); if(e) s.c.text=String(e.value||"").slice(0,6000);
+  if(!String(s.c.text||"").trim()){ try{ toast(T("Escribe qué se hizo en la visita","Write what was done on the visit"),"warn") }catch(_e){} if(e) e.focus(); return }
+  s.ocupado=true; pintaRe();
+  var c=s.c, guarda={}; c.createdAt=c.updatedAt=Date.now(); for(var k in c) if(k.charAt(0)!=="_") guarda[k]=c[k];
+  var tok=token(), rl={token:tok,state:"skipped",via:"office",reason:"office",at:Date.now(),by:quien(),n:guarda.photos.length};
+  if(c.text!==s.textoOriginal) rl.text=c.text;
+  var r="fallo"; try{ r=await escribe(tok,guarda,s.doc,rl) }catch(_e){ r="fallo" }
+  if(r==="fallo"){ if(re===s){ s.ocupado=false; pintaRe() } try{ toast(T("No se pudo crear el link. Inténtalo otra vez.","The link could not be created. Try again."),"err") }catch(_e){} return }
+  try{ var td=tk(s.doc); if(td) td.reportLink=rl }catch(_e){}
+  refrescaFranja();
+  if(re!==s) return;                         /* cerraron la hoja mientras se guardaba: el link quedó creado y la franja lo enseña */
+  var id=s.id; re=null;
+  if(reenviar(id)&&re){ if(r==="pendiente"){ re.aviso=T("Sin conexión: el link va a abrirle al cliente cuando este equipo vuelva a tener señal.","No connection: the link will open for the customer once this device is back online."); pintaRe() } }
+  else { try{ $("aspRLBg").classList.remove("open") }catch(_e){} }
+}
+/* Estricto a propósito: va dentro de un mailto:, donde un «?» o un «&» en la dirección añadiría destinatarios o campos. */
+function mailVale(m){ return /^[A-Za-z0-9._+\-]{1,64}@[A-Za-z0-9.\-]{1,200}\.[A-Za-z]{2,24}$/.test(String(m||"")) }
+function viaRe(v){ return v==="email"?T("por correo","by email"):v==="copy"?T("mensaje copiado","message copied"):T("por mensaje","by text") }
+function reEscucha(){ if(reLista) return; reLista=true;
+  /* en window y en captura: va ANTES que los Escape de la app (que cerrarían la hoja del ticket de atrás y dejarían esta abierta) */
+  window.addEventListener("keydown",function(e){ if(re&&!abierta&&e.key==="Escape"){ e.stopPropagation(); e.preventDefault(); cierraRe() } },true);
+  caja().addEventListener("click",function(e){ if(re&&!abierta&&e.target===this) cierraRe() });
+}
+function cierraRe(){ if(!re) return; re=null; try{ $("aspRLBg").classList.remove("open") }catch(_e){} }
+function reenviar(id){
+  try{
+    if(abierta||!esOficina()) return false;
+    var t=tk(id); if(!t) return false; var x=rlDe(t);
+    if(!x.rl||x.rl.state==="failed"||!tokVale(x.rl.token)||!x.doc) return false;
+    var c=copia(x.rep,{by:quien()}); c._cliente=x.rep.customer||t.customer;
+    if(typeof x.rl.n==="number") c.photos=x.rl.n>0?(c.photos.length?c.photos:[""]):[];   /* «with photos» según las fotos que de verdad lleva la copia */
+    var tl=""; try{ tl=telefonoDe({customer:c._cliente,phone:x.rep.phone||t.phone||""}) }catch(_e){}
+    var ml=String(x.rep.email||x.rep.customerEmail||t.email||t.customerEmail||"").trim();
+    if(!ml){ try{ var cc=(typeof _convContact==="function")?_convContact(c._cliente):null; if(cc&&cc.email) ml=String(cc.email).trim() }catch(_e){} }
+    re={id:id,doc:x.doc,tok:x.rl.token,c:c,tel:telVale(tl)?telBonito(tl):tl,mail:ml,paso:"ver",via:"",primera:deOficina(x.rl)};
+    caja(); reEscucha(); pintaRe(); if(!re) return false; $("aspRLBg").classList.add("open");
+    try{ var b=$("aspRLReSms"); if(b) b.focus({preventScroll:true}) }catch(_e){}
+    return true;
+  }catch(e){ registra("reenviar",e,{ticketId:id}); cierraRe(); return false }
+}
+function pintaRe(){ try{ pintaRe0() }catch(e){ registra("reenviar_pinta",e,{ticketId:re&&re.id}); cierraRe() } }
+function pintaRe0(){
+  var s=re; if(!s) return; var h="", pie="";
+  if(s.paso==="crear"){
+    var c=s.c;
+    $("aspRLTit").textContent=T("Crear el link del reporte para el cliente","Create the report link for the customer");
+    $("aspRLSub").textContent=T("Esto es lo que va a ver. Corrige el texto si hace falta.","This is what they will see. Fix the text if needed.");
+    h='<div class="asp-rl-prev"><div class="asp-rl-eti">'+T("Vista del cliente","Customer view")+'</div>'
+      +'<div class="asp-rl-quien">'+esc(c.customer||"")+'</div>'
+      +'<div class="asp-rl-meta">'+esc(fechaLarga(c.date))+(c.techs&&c.techs.length?' · '+esc(c.techs.join(" & ")):'')+(c.workTypes&&c.workTypes.length?'<br>'+esc(c.workTypes.join(" · ")):'')+'</div>'
+      +'<textarea class="asp-rl-txt" id="aspRLReTxt" maxlength="6000" aria-label="'+esc(T("Texto para el cliente","Text for the customer"))+'"'+(s.ocupado?" disabled":"")+'>'+esc(c.text||"")+'</textarea>'
+      +'<div class="asp-rl-nota">'+T("El cliente lee este texto tal cual. No ve precios ni notas internas.","The customer reads this text as written. No prices or internal notes are shown.")+'</div>';
+    if(c.parts&&c.parts.length){ h+='<ul class="asp-rl-partes">'; c.parts.slice(0,8).forEach(function(p){ h+='<li>'+esc(p.qty+" × ")+esc(p.n)+'</li>' }); h+='</ul>' }
+    if(c.photos&&c.photos.length){ h+='<div class="asp-rl-fotos">'; c.photos.slice(0,4).forEach(function(u){ h+='<img alt="" loading="lazy" src="'+esc(u)+'">' }); if(c.photos.length>4) h+='<i>+'+(c.photos.length-4)+'</i>'; h+='</div>' }
+    else h+='<div class="asp-rl-nota">'+T("Este reporte no lleva fotos.","This report has no photos.")+'</div>';
+    h+='</div>';
+    if(s.sinSubir) h+='<div class="asp-rl-aviso">'+(s.sinSubir===1?T("1 foto quedó guardada dentro del reporte (sin subir): el cliente no la va a ver.","1 photo is saved inside the report (not uploaded), so the customer won\u2019t see it."):T(s.sinSubir+" fotos quedaron guardadas dentro del reporte (sin subir): el cliente no las va a ver.",s.sinSubir+" photos are saved inside the report (not uploaded), so the customer won\u2019t see them."))+'</div>';
+    if(s.ocupado) h+='<div class="asp-rl-aviso" id="aspRLReAviso">'+T("Preparando el link…","Preparing the link…")+'</div>';
+    pie='<button type="button" class="asp-rl-pri" id="aspRLReCrear"'+(s.ocupado?" disabled":"")+'>'+T("Crear link","Create link")+'</button>'
+       +'<button type="button" class="asp-rl-ter" id="aspRLReCerrar">'+T("Cerrar","Close")+'</button>';
+  }else if(s.paso==="ver"){
+    $("aspRLTit").textContent=s.primera?T("Enviar el reporte al cliente","Send the report to the customer"):T("Reenviar el reporte al cliente","Resend the report to the customer");
+    $("aspRLSub").textContent=(s.c.customer||"")+" · "+fechaLarga(s.c.date);
+    h='<label class="asp-rl-lab" for="aspRLReTel">'+T("Celular del cliente","Customer\u2019s cell number")+'</label>'
+     +'<input class="asp-rl-tel" id="aspRLReTel" type="tel" inputmode="tel" autocomplete="off" value="'+esc(s.tel||"")+'">'
+     +'<label class="asp-rl-lab" for="aspRLReMail">'+T("Correo (si lo prefiere por correo)","Email (if they prefer email)")+'</label>'
+     +'<input class="asp-rl-tel" id="aspRLReMail" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+esc(s.mail||"")+'">'
+     +'<div class="asp-rl-lab">'+T("El mensaje","The message")+'</div><div class="asp-rl-msg" id="aspRLReMsg">'+esc(textoSMS(s.c,s.tok))+'</div>'
+     +'<div class="asp-rl-nota">'+(s.primera?T("El link ya está creado. El reporte no lleva precios.","The link is already created. The report shows no prices."):T("Es el mismo link que ya recibió. El reporte no cambia y no lleva precios.","It is the same link they already received. The report does not change and shows no prices."))+'</div>'
+     +(s.aviso?'<div class="asp-rl-aviso">'+esc(s.aviso)+'</div>':'');
+    pie='<button type="button" class="asp-rl-pri" id="aspRLReSms">'+T("Enviar reporte por mensaje","Text report to customer")+'</button>'
+       +'<div class="asp-rl-fila2"><button type="button" class="asp-rl-sec" id="aspRLReMailBtn">'+T("Enviar por correo","Email it")+'</button><button type="button" class="asp-rl-sec" id="aspRLReCopy">'+T("Copiar mensaje","Copy message")+'</button></div>'
+       +'<button type="button" class="asp-rl-ter" id="aspRLReCerrar">'+T("Cerrar","Close")+'</button>';
+  }else{
+    $("aspRLTit").textContent=T("¿Salió el mensaje?","Did the message go out?");
+    $("aspRLSub").textContent=s.via==="email"?T("Se abrió tu correo con el mensaje listo. Envíalo allá y vuelve.","Your mail app opened with the message ready. Send it there and come back.")
+      :s.via==="copy"?T("Mensaje copiado. Pégalo en un texto o correo para el cliente.","Message copied. Paste it into a text or email for the customer.")
+      :T("Se abrió Mensajes con todo listo. Envíalo allá y vuelve.","Messages opened with everything ready. Send it there and come back.");
+    h='<div class="asp-rl-aviso">'+(s.via==="sms"?T("Si Mensajes no se abrió, el texto quedó copiado: pégalo en un mensaje nuevo.","If Messages did not open, the text was copied: paste it into a new message.")
+      :T("Al confirmar queda anotado en el ticket quién lo reenvió y cuándo.","Confirming notes on the ticket who resent it and when."))+'</div>';
+    pie='<button type="button" class="asp-rl-pri" id="aspRLReHecho">'+T("Listo, enviado","Done, it\u2019s sent")+'</button>'
+       +'<button type="button" class="asp-rl-sec" id="aspRLReNo">'+T("No salió","It didn\u2019t go out")+'</button>';
+  }
+  $("aspRLCuerpo").innerHTML=h; $("aspRLPie").innerHTML=pie;
+  var on=function(i,f){ var e=$(i); if(e) e.onclick=f };
+  on("aspRLReSms",function(){ reManda("sms") }); on("aspRLReMailBtn",function(){ reManda("email") }); on("aspRLReCopy",function(){ reManda("copy") });
+  on("aspRLReCrear",reCrea); on("aspRLReCerrar",cierraRe); on("aspRLReHecho",reAnota); on("aspRLReNo",function(){ s.via=""; s.paso="ver"; pintaRe() });
+}
+function reManda(via){
+  var s=re; if(!s) return; var et=$("aspRLReTel"), em=$("aspRLReMail");
+  if(et) s.tel=String(et.value||"").trim(); if(em) s.mail=String(em.value||"").trim();
+  var msg=textoSMS(s.c,s.tok);
+  if(via==="sms"){
+    var tel=String(s.tel||"").replace(/[^\d+]/g,"");
+    if(!telVale(tel)){ try{ toast(T("Revisa el celular del cliente: son 10 dígitos","Check the customer\u2019s cell number: it needs 10 digits"),"warn") }catch(_e){} if(et) et.focus(); return }
+    try{ var href=(typeof _smsHref==="function")?_smsHref(tel,msg):("sms:"+tel+"?&body="+encodeURIComponent(msg));
+      if(typeof _abrirSMS==="function") _abrirSMS(href,msg); else location.href=href }catch(e){ registra("reenviar_sms",e,{ticketId:s.doc}) }
+  }else if(via==="email"){
+    if(!mailVale(s.mail)){ try{ toast(T("Revisa el correo del cliente","Check the customer\u2019s email address"),"warn") }catch(_e){} if(em) em.focus(); return }
+    try{ var a=document.createElement("a");   /* un <a> con clic: abre el correo sin navegar fuera de la app (no envía nada solo) */
+      a.href="mailto:"+s.mail+"?subject="+encodeURIComponent("Your Aspen Spas service report")+"&body="+encodeURIComponent(msg.replace(/\n/g,"\r\n"));
+      a.style.display="none"; document.body.appendChild(a); a.click(); setTimeout(function(){ try{ a.remove() }catch(_e){} },500) }catch(e){ registra("reenviar_mail",e,{ticketId:s.doc}) }
+  }else{
+    try{ navigator.clipboard.writeText(msg).catch(function(){}) }catch(_e){}
+  }
+  s.via=via; s.paso="listo"; pintaRe();
+}
+/* Solo esta hoja del mapa: un update con ruta ("reportLink.resent") no pisa lo que el técnico esté escribiendo en reportLink. */
+function reAnota(){
+  var s=re; if(!s) return; var td=tk(s.doc), ahora=Date.now(), via=s.via||"sms", cambio={}, mem={};
+  if(s.primera){                                              /* primer envío: pasa a «sent» */
+    cambio={"reportLink.state":"sent","reportLink.via":via,"reportLink.at":ahora,"reportLink.by":quien()};
+    mem={state:"sent",via:via,at:ahora,by:quien()};
+  }else{                                                      /* reenvío: solo se anota en resent */
+    var prev=(td&&td.reportLink&&td.reportLink.resent)||{}, r={at:ahora,by:quien(),via:via,n:(Number(prev.n)||0)+1};
+    cambio={"reportLink.resent":r}; mem={resent:r};
+  }
+  try{ if(td) td.reportLink=Object.assign({},td.reportLink||{},mem) }catch(_e){}
+  try{ db.collection("tickets").doc(s.doc).update(cambio).catch(function(e){ registra("reenviar_anota",e,{ticketId:s.doc}) }) }catch(e){ registra("reenviar_anota",e,{ticketId:s.doc}) }
+  var pri=s.primera; cierraRe();
+  try{ toast(pri?T("Envío anotado en el ticket","Sent noted on the ticket"):T("Reenvío anotado en el ticket","Resend noted on the ticket")) }catch(_e){}
+  refrescaFranja();
+}
+
 /* ── FRANJA EN LA HOJA DEL TICKET (oficina) ──────────────────────────────────────────── */
 function hora(ms){ try{ return new Date(ms).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) }catch(_e){ return "" } }
 window._aspRLFila=function(t){
   try{
     var rl=t&&t.reportLink; if((!rl||!rl.state)&&t&&t.id&&t.source==="dispatch"){ var rp=tk("rep_"+t.id); rl=rp&&rp.reportLink }
-    if(!rl||!rl.state) return "";
+    var idOk=/^[A-Za-z0-9_-]{1,80}$/.test(String((t&&t.id)||"")), ofi=esOficina();
+    /* v3.6.3 — la oficina puede crear el link de un reporte terminado que no lo tiene */
+    var bCrear=(ofi&&idOk&&puedeCrear(t))?'<button type="button" class="re" onclick="aspRL.crear(\''+esc(t.id)+'\')">'+T("Crear link","Create link")+'</button>':'';
+    if(!rl||!rl.state){
+      if(!bCrear) return "";
+      return '<div class="asp-rl-franja" data-rl="none" data-tk="'+esc(t.id)+'"><b>'+T("Link del reporte","Customer report link")+'</b><span class="p">'+T("Sin link todavía","No link yet")+'</span><span>'+T("este reporte no tiene link para el cliente","this report has no link for the customer")+'</span>'+bCrear+'</div>';
+    }
+    var lista=deOficina(rl);                                  /* creado por la oficina, todavía sin enviar */
     var MOT={no_cell:T("sin celular","no cell phone"),declined:T("el cliente no lo quiso","customer declined"),other:T("otro","other")};
-    var p=rl.state==="sent"?'<span class="p ok">'+T("Enviado","Sent")+'</span>':rl.state==="skipped"?'<span class="p no">'+T("No enviado","Not sent")+'</span>':rl.state==="failed"?'<span class="p no">'+T("No se pudo crear","Could not be created")+'</span>':'<span class="p">'+T("Pendiente","Pending")+'</span>';
-    var d=rl.state==="sent"?(rl.via==="copy"?T("link copiado","link copied"):T("por mensaje","by text")):rl.state==="skipped"?(MOT[rl.reason]||"")+(rl.note?": "+esc(rl.note):""):rl.state==="pending"?T("el técnico todavía no lo envía","the technician has not sent it yet"):"";
-    var h='<div class="asp-rl-franja" data-rl="'+esc(rl.state)+'"><b>'+T("Link del reporte","Customer report link")+'</b>'+p+'<span>'+(d?d+" · ":"")+esc(hora(rl.at))+(rl.by?" · "+esc(rl.by):"")+'</span>';
-    if(rl.state!=="failed" && /^[A-Za-z0-9_-]{16,80}$/.test(String(rl.token||""))) h+='<button type="button" onclick="aspRL.copiar(\''+esc(rl.token)+'\')">'+T("Copiar link","Copy link")+'</button><button type="button" onclick="aspRL.abrir(\''+esc(rl.token)+'\')">'+T("Abrir","Open")+'</button>';
-    return h+'</div>';
+    var p=rl.state==="sent"?'<span class="p ok">'+T("Enviado","Sent")+'</span>':lista?'<span class="p">'+T("Listo","Ready")+'</span>':rl.state==="skipped"?'<span class="p no">'+T("No enviado","Not sent")+'</span>':rl.state==="failed"?'<span class="p no">'+T("No se pudo crear","Could not be created")+'</span>':'<span class="p">'+T("Pendiente","Pending")+'</span>';
+    var d=rl.state==="sent"?(rl.via==="copy"?T("link copiado","link copied"):rl.via==="email"?T("por correo","by email"):T("por mensaje","by text")):lista?T("creado por la oficina","created by the office"):rl.state==="skipped"?(MOT[rl.reason]||"")+(rl.note?": "+esc(rl.note):""):rl.state==="pending"?T("el técnico todavía no lo envía","the technician has not sent it yet"):"";
+    var h='<div class="asp-rl-franja" data-rl="'+esc(rl.state)+'" data-tk="'+esc((t&&t.id)||"")+'"><b>'+T("Link del reporte","Customer report link")+'</b>'+p+'<span>'+(d?d+" · ":"")+esc(hora(rl.at))+(rl.by?" · "+esc(rl.by):"")+'</span>';
+    /* v3.6.2 — reenvío desde la oficina: quién, cuándo, por dónde y cuántas veces */
+    var rs=rl.resent; if(rs&&rs.at) h+='<span class="re">'+T("Reenviado","Resent")+' '+viaRe(rs.via)+' · '+esc(hora(rs.at))+(rs.by?' · '+esc(rs.by):'')+(Number(rs.n)>1?' · '+Number(rs.n)+'\u00d7':'')+'</span>';
+    if(tieneLink(rl)) h+='<button type="button" onclick="aspRL.copiar(\''+esc(rl.token)+'\')">'+T("Copiar link","Copy link")+'</button><button type="button" onclick="aspRL.abrir(\''+esc(rl.token)+'\')">'+T("Abrir","Open")+'</button>';
+    if(tieneLink(rl) && ofi && idOk) h+='<button type="button" class="re" onclick="aspRL.reenviar(\''+esc(t.id)+'\')">'+(lista?T("Enviar al cliente","Send to customer"):T("Reenviar al cliente","Resend to customer"))+'</button>';
+    return h+bCrear+'</div>';
   }catch(_e){ return "" }
 };
-window.aspRL={ trasGuardar:trasGuardar, copia:copia, token:token, link:link, revisa:revisa, hoja:hoja, textoSMS:textoSMS,
+window.aspRL={ trasGuardar:trasGuardar, copia:copia, token:token, link:link, revisa:revisa, hoja:hoja, textoSMS:textoSMS, reenviar:reenviar, crear:crear,
   copiar:function(tok){ try{ navigator.clipboard.writeText(link(tok)).then(function(){ toast(T("Link copiado","Link copied")) },function(){ toast(link(tok)) }) }catch(_e){ try{ toast(link(tok)) }catch(_x){} } },
   abrir:function(tok){ try{ window.open(link(tok)+"&app=1","_blank","noopener") }catch(_e){} },   /* &app=1: la página enseña «Back to TECH-TICKETS» (en el iPad instalado se abre dentro de la app) */
   abierta:function(){ return abierta?{id:abierta.id,paso:abierta.paso,estado:abierta.estado,tok:abierta.tok}:null } };

@@ -45,7 +45,6 @@ const FIREBASE_CONFIG = {
   messagingSenderId: "123456789",
   appId: "1:123456789:web:abc123"
 };
-const ADMIN_PIN = "5050";
 ```
 
 ### Step 4: Upload to GitHub + Enable Pages

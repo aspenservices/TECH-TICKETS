@@ -6,11 +6,13 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Aspen Spas — Service Report</title>
+<!-- v3.6.1 · la letra DM Sans se pide SIN frenar la página (media="print" hasta que llega): si Google Fonts no contesta, el reporte abre igual con la letra del teléfono -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><style>#root .center{display:none}#root .nojs{display:block}</style></noscript>
 <!--
   ═══════════════════════════════════════════════════════════════════════════
-  ASPEN SPAS — SERVICE REPORT FOR THE CUSTOMER                 v3.5.0 · Dec 2026
+  ASPEN SPAS — SERVICE REPORT FOR THE CUSTOMER                 v3.6.1 · Dec 2026
   ═══════════════════════════════════════════════════════════════════════════
   The technician texts the customer a link:  report.html?r=<secret token>
   This page reads ONE document, visit_reports/<token>, and shows it. Nothing else.
@@ -87,7 +89,7 @@ h1{margin:0;font-size:26px;line-height:1.2;font-weight:800;letter-spacing:-.01em
 .center .btn{max-width:260px;margin:20px auto 0}
 .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--ln);border-top-color:var(--ac);margin:0 auto;animation:gira .9s linear infinite}
 @keyframes gira{to{transform:rotate(360deg)}}
-#visor{position:fixed;inset:0;background:rgba(20,13,9,.92);display:none;align-items:center;justify-content:center;z-index:10;padding:14px}
+#visor{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;background:rgba(20,13,9,.92);display:none;align-items:center;justify-content:center;z-index:10;padding:14px}
 #visor.open{display:flex}
 #visor img{max-width:100%;max-height:100%;border-radius:8px;object-fit:contain}
 #visorX{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:26px;line-height:1}
@@ -114,6 +116,7 @@ h1{margin:0;font-size:26px;line-height:1.2;font-weight:800;letter-spacing:-.01em
   </header>
   <main id="root" data-st="carga" aria-live="polite">
     <div class="center"><div class="spin"></div><p>Loading your report…</p></div>
+    <noscript><div class="center nojs"><h1>Almost there</h1><p>This page needs JavaScript to show your report. Open the link in Safari or Chrome, or call us at <a href="tel:3147765050">314-776-5050</a> and we’ll send it another way.</p></div></noscript>
   </main>
 </div></div>
 <div id="visor" role="dialog" aria-modal="true" aria-label="Photo"><button type="button" id="visorX" aria-label="Close photo">×</button><img alt=""></div>
@@ -126,7 +129,7 @@ var BASE="https://firestore.googleapis.com/v1/projects/"+PROY+"/databases/(defau
 var FOTO_OK=/^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/tech-tickets-a9485\.[a-z0-9.-]+\/o\/[^\s"'<>\\]+$/i;
 var JSPDF="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
 var root=document.getElementById("root"), visor=document.getElementById("visor"), R=null, ocupado=false, antes=null;
-var TOK=(function(){ try{ var t=new URLSearchParams(location.search).get("r")||""; return /^[A-Za-z0-9_-]{16,80}$/.test(t)?t:"" }catch(_e){ return "" } })();
+var TOK=(function(){ try{ var t=new URLSearchParams(location.search).get("r")||""; t=t.replace(/^\s+/,"").replace(/[^A-Za-z0-9_-][\s\S]*$/,"");   /* v3.6.1 — algunas apps de mensajes pegan al link el punto, el salto de línea o la palabra que sigue: el token es solo el tramo válido del principio */ return /^[A-Za-z0-9_-]{16,80}$/.test(t)?t:"" }catch(_e){ return "" } })();
 
 function el(tag,cls,txt){ var e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e }
 function pon(st){ root.textContent=""; root.setAttribute("data-st",st) }
@@ -144,9 +147,13 @@ function val(v){
 }
 function txt(x,max){ return (typeof x==="string"?x:"").slice(0,max) }
 function lista(x,max,n){ return (Array.isArray(x)?x:[]).filter(function(s){ return typeof s==="string"&&s.trim() }).slice(0,n).map(function(s){ return s.trim().slice(0,max) }) }
+/* v3.5.1 · horas de llegada y salida: solo "HH:MM" bien escrito; se muestran como 9:05 AM */
+function hora(x){ x=txt(x,5).trim(); return /^([01]\d|2[0-3]):[0-5]\d$/.test(x)?x:"" }
+function h12(x){ if(!x) return ""; var p=x.split(":"), h=+p[0]; return ((h%12)||12)+":"+p[1]+" "+(h<12?"AM":"PM") }
 function limpia(f){
   var d={}; f=f||{}; for(var k in f) if(Object.prototype.hasOwnProperty.call(f,k)) d[k]=val(f[k]);
   return { customer:txt(d.customer,120).trim(), date:/^\d{4}-\d{2}-\d{2}$/.test(txt(d.date,10))?d.date:"",
+    arrival:hora(d.arrival), departure:(hora(d.departure)&&hora(d.arrival)&&hora(d.departure)<=hora(d.arrival))?"":hora(d.departure),
     techs:lista(d.techs,40,4), workTypes:lista(d.workTypes,40,8), text:txt(d.text,6000).trim(), model:txt(d.model,60).trim(),
     parts:(Array.isArray(d.parts)?d.parts:[]).filter(function(p){ return p&&typeof p==="object"&&typeof p.n==="string"&&p.n.trim() }).slice(0,40)
       .map(function(p){ return { n:p.n.trim().slice(0,120), qty:Math.max(1,Math.min(999,parseInt(p.qty,10)||1)) } }),
@@ -155,19 +162,29 @@ function limpia(f){
 function fechaLarga(iso){ try{ var p=iso.split("-"); return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"}) }catch(_e){ return iso||"" } }
 
 /* \u2500\u2500 leer \u2500\u2500 */
+/* v3.6.1 · una lectura no puede quedarse colgada: ESPERA ms por intento. Si falla la red (o no contesta), UN reintento solo antes de mostrar el error. */
+var ESPERA=12000, OTRA=1500;
 function pide(conClave){
-  return fetch(BASE+encodeURIComponent(TOK)+(conClave?"?key="+CLAVE:""),{method:"GET",cache:"no-store",credentials:"omit",referrerPolicy:conClave?"origin":"no-referrer"});
+  var op={method:"GET",cache:"no-store",credentials:"omit",referrerPolicy:conClave?"origin":"no-referrer"}, ac=null;
+  try{ if(typeof AbortController==="function"){ ac=new AbortController(); op.signal=ac.signal } }catch(_e){ ac=null }
+  return new Promise(function(si,no){
+    var reloj=setTimeout(function(){ try{ if(ac) ac.abort() }catch(_e){} no(new Error("timeout")) },ESPERA);
+    fetch(BASE+encodeURIComponent(TOK)+(conClave?"?key="+CLAVE:""),op).then(function(x){ clearTimeout(reloj); si(x) },function(e){ clearTimeout(reloj); no(e) });
+  });
 }
 function carga(){
   pon("carga"); var c=el("div","center"); c.appendChild(el("div","spin")); c.appendChild(el("p",null,"Loading your report\u2026")); root.appendChild(c);
   if(!TOK){ noHay(); return }
+  lee(1);
+}
+function lee(intento){
   var NO={400:1,401:1,403:1,404:1};
   pide(true).then(function(r){ return (r.status===400||r.status===401||r.status===403)?pide(false):r })   /* clave restringida: una vez sin clave */
     .then(function(r){
       if(r.status===200) return r.json().then(function(j){ R=limpia(j&&j.fields); pinta() });
       if(NO[r.status]){ noHay(); return }
       throw new Error("HTTP "+r.status);
-    }).catch(function(){ falla() });
+    }).catch(function(){ if(intento<2) setTimeout(function(){ lee(intento+1) },OTRA); else falla() });
 }
 function noHay(){
   pon("no"); var c=el("div","center"); c.appendChild(el("h1",null,"This report link is not available"));
@@ -176,7 +193,7 @@ function noHay(){
 }
 function falla(){
   pon("err"); var c=el("div","center"); c.appendChild(el("h1",null,"We couldn\u2019t load your report"));
-  c.appendChild(el("p",null,"Check your connection and try again."));
+  var p=el("p",null,"Check your connection and try again. If it still won\u2019t open, call us at "); var a=el("a",null,TEL); a.href=TELHREF; p.appendChild(a); p.appendChild(document.createTextNode(".")); c.appendChild(p);
   var b=el("button","btn","Try again"); b.type="button"; b.id="btnOtra"; b.onclick=carga; c.appendChild(b); root.appendChild(c);
 }
 
@@ -190,6 +207,8 @@ function pinta(){
   var dl=el("dl","datos");
   dato(dl,R.techs.length>1?"Technicians":"Technician",R.techs.join(" & "));
   dato(dl,"Service",R.workTypes.join(", "));
+  dato(dl,"Arrived",h12(R.arrival));
+  dato(dl,"Left",h12(R.departure));
   dato(dl,"Spa model",R.model);
   if(dl.childNodes.length) root.appendChild(dl);
   if(R.text) seccion("What we did").appendChild(el("p","hecho",R.text));
@@ -250,7 +269,7 @@ function hazPdf(fotos){
   if(R.date){ d.setFont("helvetica","bold"); d.setFontSize(10); d.setTextColor(168,92,31); d.text(ansi(fechaLarga(R.date)),M,y); y+=24 }
   d.setFont("helvetica","bold"); d.setFontSize(21); d.setTextColor(31,26,21);
   d.splitTextToSize(ansi(R.customer||"Your service visit"),A).forEach(function(l){ d.text(l,M,y); y+=25 }); y+=2;
-  [[R.techs.length>1?"Technicians":"Technician",R.techs.join(" & ")],["Service",R.workTypes.join(", ")],["Spa model",R.model]].forEach(function(p){ if(!p[1]) return;
+  [[R.techs.length>1?"Technicians":"Technician",R.techs.join(" & ")],["Service",R.workTypes.join(", ")],["Arrived",h12(R.arrival)],["Left",h12(R.departure)],["Spa model",R.model]].forEach(function(p){ if(!p[1]) return;
     d.setFont("helvetica","bold"); d.setFontSize(10.5); d.setTextColor(87,78,69); d.text(p[0]+":",M,y);
     d.setFont("helvetica","normal"); d.setTextColor(31,26,21); d.splitTextToSize(ansi(p[1]),A-86).forEach(function(l){ d.text(l,M+86,y); y+=16 }) });
   if(R.text){ titulo("What we did"); d.setFont("helvetica","normal"); d.setFontSize(11.5); d.setTextColor(31,26,21);
