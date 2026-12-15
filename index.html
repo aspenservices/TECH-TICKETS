@@ -7537,7 +7537,7 @@ var STAFF_REQUIRED=true;   // v1.11.1 — candado activo: la app confía solo en
    El SW anuncia la suya por SW_ACTIVATED y abajo se comparan: si difieren,
    hay una mezcla de versiones instalada (el dolor de siempre: sw v1.9.x con
    index "v1.11.x"). Se acabaron los números paralelos por feature. */
-var APP_VERSION="3.6.3";
+var APP_VERSION="3.6.5";
 var BUILD_DATE="2026-11-03";
 /* v2.90.0 — LA regla de «termino en vuelta» (no se termino, o la oficina la movio). `status` cambia si alguien
    edita el reporte; el vinculo a la vuelta (`reschedDispatchId` en el REPORTE) no. Una cita (dispatch) vieja que
@@ -12527,9 +12527,10 @@ function _stripForeignVisitEvidence(t){
   return t;
 }
 function _mergeTicketSources(){
-  var seen=new Set();active=[];done=[];coachingCalls=[];
+  var seen=new Set();active=[];done=[];coachingCalls=[];window._aspPrevia=[];
   function take(d){
     if(seen.has(d.id))return;seen.add(d.id);
+    if(typeof aspEnPrevia==="function"&&aspEnPrevia(d)){window._aspPrevia.push(d);return;}   /* v3.6.4 — bandeja «From Delivery Tracker»: hasta que la oficina lo aprueba no cuenta en nada (lista, calendario, mapa, números) */
     _stripForeignVisitEvidence(d);   // v2.7.0: nadie ve evidencia de otra visita
     if(d&&d.source!=="dispatch"&&d.source!=="coaching"&&d.status==="reschedule"){d.status="complete";d._eraReschedule=true;} // v2.92.0: el resultado no vive en el estado
     if(d.source==="coaching"){coachingCalls.push(d);return;}
@@ -12677,6 +12678,7 @@ function initFirebase(){
     // Uses the SAME helper as rndrSlog so the badge always matches the page's Total.
     const b5=document.getElementById("bdg5");
     let slCount=0;try{slCount=_slogOpenCalls().length}catch(_e){}
+    try{if(typeof aspPreviaN==="function")slCount+=aspPreviaN()}catch(_e){}   /* v3.6.4 — los que esperan en la bandeja «From Delivery Tracker» también piden atención */
     if(b5){if(slCount){b5.style.display="inline";b5.textContent=slCount}else b5.style.display="none"}
     // Re-render ALL visible tabs.
     // AUDIT FIX: the previous version of this block listed pg4/pg5/pg6 twice
@@ -70454,6 +70456,248 @@ html:not(#_h1) .asp-hold-poner{display:inline-flex;align-items:center;gap:6px;mi
   });
 })();
 </script>
+<style id="aspenPrevia364">
+/* ═══ v3.6.4 — BANDEJA «FROM DELIVERY TRACKER» ═══════════════════════════════════════════════
+   Los tickets que crea Delivery Tracker (delivery_id) esperan aquí, arriba del Service Log, hasta que la oficina
+   registra la nota en QuickBooks y los aprueba. Mientras esperan NO entran a active/done (la puerta está en
+   _mergeTicketSources): no salen en la lista para agendar, ni en el calendario, ni en el mapa, ni en los números.
+   Regla única: aspEnPrevia(t). Borrar este bloque + aspenPrevia364Script + la línea «v3.6.4 — bandeja» de
+   _mergeTicketSources = revertir (los tickets vuelven a caer directo al Service Log). */
+#aspPrevia{margin:0 0 18px;border:1.5px solid var(--ac);border-radius:14px;background:var(--cd);overflow:hidden}
+#aspPrevia .asp-pv-h{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;font-weight:800;font-size:var(--fs-sm,13px);letter-spacing:.4px;text-transform:uppercase;color:var(--acd);background:var(--acl);border-bottom:1px solid var(--ln)}
+#aspPrevia .asp-pv-n{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:var(--ac);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+#aspPrevia .asp-pv-sub{color:var(--i2);font-weight:600;text-transform:none;letter-spacing:0}
+#aspPrevia .asp-pv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;padding:12px}
+#aspPrevia .asp-pv-card{min-width:0;border:1px solid var(--ln);border-radius:12px;background:var(--bg);padding:12px;display:flex;flex-direction:column;gap:6px}
+#aspPrevia .asp-pv-org{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;padding:3px 9px;border-radius:999px;background:var(--acl);color:var(--acd);font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+html:not(#_r1) #aspPrevia .asp-pv-b.asp-pv-no{background:transparent;border-color:var(--ln);color:var(--i2);font-weight:700}
+#aspPrevia .asp-pv-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#aspPrevia .asp-pv-nom{font-size:var(--fs-md,16px);font-weight:800;color:var(--ink);line-height:1.25;overflow-wrap:anywhere;padding-top:10px}
+#aspPrevia .asp-pv-li{display:flex;gap:6px;align-items:flex-start;font-size:var(--fs-sm,13px);color:var(--i2);line-height:1.35;overflow-wrap:anywhere}
+#aspPrevia .asp-pv-li svg{flex:none;margin-top:2px}
+#aspPrevia .asp-pv-lab{margin-top:8px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--i3)}
+#aspPrevia .asp-pv-nota{white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--ln);border-left:3px solid var(--ac);border-radius:10px;background:var(--cd);padding:10px 12px;font-size:15px;line-height:1.45;color:var(--ink);-webkit-user-select:text;user-select:text}
+#aspPrevia .asp-pv-sec{white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--fs-xs,12px);line-height:1.4;color:var(--i2);-webkit-user-select:text;user-select:text}
+#aspPrevia .asp-pv-sec b{display:block;color:var(--i3);font-weight:800;margin-top:4px}
+#aspPrevia .asp-pv-llego{font-size:var(--fs-xs,12px);color:var(--i3)}
+#aspPrevia .asp-pv-acc{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+html:not(#_r1) #aspPrevia .asp-pv-b{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--ln);background:var(--cd);color:var(--ink);font-weight:700;font-size:var(--fs-sm,13px);cursor:pointer;text-align:center;flex:none}
+html:not(#_r1) #aspPrevia .asp-pv-b:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+html:not(#_r1) #aspPrevia .asp-pv-b.asp-pv-ok{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:800;min-height:48px}
+html:not(#_r1) #aspPrevia .asp-pv-b[disabled]{opacity:.55;cursor:default}
+.asp-pv-franja{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:8px 12px;border:1px solid var(--ln);border-radius:10px;background:var(--acl);color:var(--acd);font-size:var(--fs-sm,13px)}
+.asp-pv-franja b{font-weight:800}.asp-pv-franja span{color:var(--i2)}
+#aspPreviaDeshacer{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;transition:opacity .2s,transform .2s;z-index:10050;display:flex;align-items:center;gap:12px;max-width:min(560px,calc(100vw - 24px));padding:10px 10px 10px 16px;border-radius:14px;background:#1f1a15;color:#fff;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.28)}
+#aspPreviaDeshacer.on{opacity:1;transform:translate(-50%,0)}
+#aspPreviaDeshacer span{overflow-wrap:anywhere}
+#aspPreviaDeshacer button{all:unset;box-sizing:border-box;flex:none;min-height:44px;padding:0 14px;border-radius:10px;background:#fff;color:#1f1a15;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+#aspPreviaDeshacer button i{font-style:normal;font-weight:600;opacity:.6}
+</style>
+<script id="aspenPrevia364Script">
+(function(){
+  "use strict";
+  if(window.__aspPrevia364)return; window.__aspPrevia364=true;
+  var L=function(es,en){ try{ return (typeof L2==="function")?L2(es,en):en }catch(_e){ return en } };
+  /* Desde cuándo: el momento en que se armó esta versión. Lo que Delivery mandó ANTES se queda donde está (decisión de Alberto). */
+  var ASP_PREVIA_DESDE_MS=1797294590858;
+  window.aspPreviaDesdeMs=ASP_PREVIA_DESDE_MS;
+
+  function oficina(){ try{ return !!(currentUser&&(currentUser.role==="admin"||currentUser.role==="organizer")); }catch(_e){ return false; } }
+  function quien(){ try{ return String((currentUser&&(currentUser.name||currentUser.email))||""); }catch(_e){ return ""; } }
+  function E(x){ return String(x==null?"":x).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function ic(n,sz){ try{ return (typeof icon==="function")?icon(n,sz||14):""; }catch(_e){ return ""; } }
+  function es(){ try{ return L("a","b")==="a"; }catch(_e){ return false; } }
+  function creadoMs(t){ try{ return (typeof _ticketCreatedMs==="function")?(Number(_ticketCreatedMs(t))||0):(Number(t&&t.createdAtMs)||0); }catch(_e){ return 0; } }
+  function fechaHora(ms){ try{ return ms?new Date(ms).toLocaleString(es()?"es-US":"en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):""; }catch(_e){ return ""; } }
+  function diaIso(iso){ try{ return new Date(String(iso).slice(0,10)+"T12:00:00").toLocaleDateString(es()?"es-US":"en-US",{weekday:"short",month:"short",day:"numeric"}); }catch(_e){ return String(iso); } }
+  function hora12(h){ var m=/^(\d{1,2}):(\d{2})$/.exec(String(h||"")); if(!m)return ""; var H=+m[1]; return ((H%12)||12)+":"+m[2]+(H<12?" AM":" PM"); }
+  function telB(x){ var d=String(x||"").replace(/\D/g,""); if(d.length===11&&d.charAt(0)==="1")d=d.slice(1); return d.length===10?"("+d.slice(0,3)+") "+d.slice(3,6)+"-"+d.slice(6):String(x||""); }
+  function avisa(m,t){ try{ if(typeof toast==="function")toast(m,t); }catch(_e){} }
+
+  /* LA regla. Un ticket espera en la bandeja si lo creó Delivery Tracker (delivery_id) desde el inicio de esta función,
+     nadie lo ha aprobado, y sigue sin técnico, sin reporte y abierto. Sin fecha de creación legible NO entra (se comporta como antes). */
+  /* v3.6.5 — de qué app viene: Delivery Tracker (delivery_id) o un PROBLEMA que el técnico marcó en una visita de
+     Chemical Maintenance (chemProblem===true). Lo demás que manda Chemical (cambio de agua automático, tickets que arma la
+     oficina) NO pasa por la bandeja: cae al Service Log como siempre. */
+  window.aspPreviaOrigen=function(t){ if(!t)return ""; if(Number(t.delivery_id)>0)return "delivery"; if(t.chemProblem===true)return "chem"; return ""; };
+  function nomOrigen(o){ return o==="chem"?L("De Chemical Maintenance","From Chemical Maintenance"):L("De Delivery Tracker","From Delivery Tracker"); }
+  function icoOrigen(o,sz){ return ic(o==="chem"?"flask-conical":"truck",sz||14); }
+  window.aspEnPrevia=function(t){
+    if(!t||t.source!=="dispatch")return false;
+    if(!window.aspPreviaOrigen(t))return false;
+    if(Number(t.dtOkAtMs)>0)return false;
+    var st=String(t.status||"");
+    if(st==="canceled"||st==="cancelled"||st==="done"||st==="complete"||st==="reschedule")return false;
+    if(t.fieldReportSubmitted)return false;
+    if(Array.isArray(t.techs)&&t.techs.length)return false;
+    var c=creadoMs(t); return c>0&&c>=ASP_PREVIA_DESDE_MS;
+  };
+
+  /* Las notas que manda Delivery: «🚚 From Delivery Tracker — Cliente», la nota, y secciones «— Delivery notes —»,
+     «— Customer feedback —», «— Delivery context —». Devuelve la nota sola (lo que se registra en QuickBooks) y lo demás aparte. */
+  var SECC=/^\s*[—–-]{1,2}\s*(Delivery notes|Customer feedback|Delivery context|Chemical visit)\s*[—–-]{1,2}\s*$/i;
+  window.aspPreviaNota=function(t){
+    var crudo=String((t&&t.notes)||"").replace(/\r\n?/g,"\n"), lin=crudo.split("\n"), i=0, nota=[], sec=[], cur=null;
+    if(/From (Delivery Tracker|Chemical Maintenance)/i.test(lin[0]||""))i=1;
+    for(;i<lin.length;i++){ var m=SECC.exec(lin[i]); if(m){ cur={t:m[1],x:[]}; sec.push(cur); continue; } (cur?cur.x:nota).push(lin[i]); }
+    var limpia=function(a){ return a.join("\n").replace(/^\s*\n+|\n+\s*$/g,"").trim(); };
+    return { nota:limpia(nota)||crudo.trim(), secciones:sec.map(function(s){ return {t:s.t,x:limpia(s.x)}; }).filter(function(s){ return s.x; }) };
+  };
+
+  function enBandeja(){ return (window._aspPrevia||[]).slice(); }
+  window.aspPreviaN=function(){ return oficina()?enBandeja().length:0; };   /* para el número de la pestaña Log */
+  function porId(id){ var l=enBandeja(); for(var i=0;i<l.length;i++)if(l[i]&&l[i].id===id)return l[i]; return null; }
+  function enJuego(id){ try{ var l=[].concat(typeof active!=="undefined"?active:[],typeof done!=="undefined"?done:[]); for(var i=0;i<l.length;i++)if(l[i]&&l[i].id===id)return l[i]; }catch(_e){} return null; }
+  function refresca(){ try{ if(typeof _mergeTicketSources==="function")_mergeTicketSources(); }catch(_e){} try{ if(typeof refreshAll==="function")refreshAll(); }catch(_e){} try{ if(typeof rndrSlog==="function")rndrSlog(); }catch(_e){} }
+
+  /* ── LA BANDEJA, arriba de la lista del Service Log ── */
+  function tarjeta(t){
+    var n=window.aspPreviaNota(t), dir=[t.address,t.city,t.zip].filter(function(x){ return String(x||"").trim(); }).join(", ");
+    var spa=String(t.spaDesc||"").trim()||[(t.warranty&&t.warranty.model)||"",(t.warranty&&t.warranty.year)||""].filter(Boolean).join(" ");
+    var org=window.aspPreviaOrigen(t);
+    return '<article class="asp-pv-card" data-pv-id="'+E(t.id)+'" data-pv-org="'+E(org)+'">'
+      +'<div class="asp-pv-org">'+icoOrigen(org,14)+'<span>'+E(nomOrigen(org))+'</span></div>'
+      +'<div class="asp-pv-top"><div class="asp-pv-nom">'+E(t.customer||"")+'</div><button type="button" class="asp-pv-b" data-pv-acc="nombre">'+E(L("Copiar nombre","Copy name"))+'</button></div>'
+      +(t.phone?'<div class="asp-pv-li">'+ic("phone",14)+'<span>'+E(telB(t.phone))+'</span></div>':'')
+      +(dir?'<div class="asp-pv-li">'+ic("map-pin",14)+'<span>'+E(dir)+'</span></div>':'')
+      +(spa?'<div class="asp-pv-li">'+ic("droplets",14)+'<span>'+E(spa)+'</span></div>':'')
+      +(String(t.date||"").trim()?'<div class="asp-pv-li">'+ic("calendar",14)+'<span>'+E(L("Fecha pedida: ","Requested: ")+diaIso(t.date)+(hora12(t.arrival)?" · "+hora12(t.arrival):""))+'</span></div>':'')
+      +'<div class="asp-pv-lab">'+E(L("Nota del técnico","Technician’s note"))+'</div>'
+      +'<div class="asp-pv-nota">'+E(n.nota)+'</div>'
+      +n.secciones.map(function(s){ return '<div class="asp-pv-sec"><b>'+E(s.t)+'</b>'+E(s.x)+'</div>'; }).join("")
+      +(creadoMs(t)?'<div class="asp-pv-llego">'+E(L("Llegó · ","Received · ")+fechaHora(creadoMs(t)))+'</div>':'')
+      +'<div class="asp-pv-acc"><button type="button" class="asp-pv-b" data-pv-acc="nota">'+ic("copy",16)+E(L("Copiar nota","Copy note"))+'</button>'
+      +'<button type="button" class="asp-pv-b asp-pv-ok" data-pv-acc="ok">'+E(L("Registrado en QuickBooks · pasar a Service Log","Recorded in QuickBooks · send to Service Log"))+'</button>'
+      +(org==="chem"?'<button type="button" class="asp-pv-b asp-pv-no" data-pv-acc="no">'+E(L("Descartar · no necesita servicio","Dismiss · no service needed"))+'</button>':'')
+      +'</div></article>';
+  }
+  function pinta(){
+    var el=document.getElementById("slogList"); if(!el)return;
+    var vieja=document.getElementById("aspPrevia"); if(vieja)vieja.remove();
+    if(!oficina())return;
+    var q=(document.getElementById("searchSlog")||{}).value||"";
+    var l=enBandeja().filter(function(t){ try{ if(q&&typeof tktMatchesSearch==="function"&&!tktMatchesSearch(t,q))return false; }catch(_e){} return true; });
+    if(!l.length)return;
+    l.sort(function(a,b){ return creadoMs(a)-creadoMs(b); });              /* el que lleva más tiempo esperando, primero */
+    var os={}; l.forEach(function(t){ os[window.aspPreviaOrigen(t)]=1; });
+    var tit=(os.delivery&&os.chem)?L("De Delivery Tracker y Chemical Maintenance","From Delivery Tracker & Chemical Maintenance"):nomOrigen(os.chem?"chem":"delivery");
+    el.insertAdjacentHTML("afterbegin",'<section id="aspPrevia" aria-label="'+E(tit)+'">'
+      +'<div class="asp-pv-h">'+((os.delivery&&os.chem)?ic("inbox",16):icoOrigen(os.chem?"chem":"delivery",16))+'<span>'+E(tit)+'</span><b class="asp-pv-n">'+l.length+'</b>'
+      +'<span class="asp-pv-sub">'+E(L("esperan tu OK antes de entrar al Service Log","waiting for your OK before the Service Log"))+'</span></div>'
+      +'<div class="asp-pv-grid">'+l.map(tarjeta).join("")+'</div></section>');
+  }
+  function despues(){ try{ pinta(); }catch(e){ try{ console.warn("[previa] bandeja",e); }catch(_x){} } }
+  if(typeof window.rndrSlog==="function"){
+    var _rs=window.rndrSlog;
+    window.rndrSlog=function(){
+      var r=_rs.apply(this,arguments);
+      despues();
+      setTimeout(function(){ var el=document.getElementById("slogList"), b=document.getElementById("aspPrevia"); if(el&&(!b||el.firstElementChild!==b))despues(); },0);   /* otros repintan después */
+      return r;
+    };
+  }
+
+  /* ── COPIAR (siempre con el nombre del cliente en el aviso) ── */
+  function copia(txt,msg){
+    var listo=function(){ avisa(msg); }, mal=function(){ avisa(L("No se pudo copiar","Could not copy"),"err"); };
+    var viejo=function(){ try{ var a=document.createElement("textarea"); a.value=txt; a.setAttribute("readonly",""); a.style.cssText="position:fixed;left:-9999px;top:0"; document.body.appendChild(a); a.select(); var ok=document.execCommand("copy"); a.remove(); ok?listo():mal(); }catch(_e){ mal(); } };
+    try{ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(listo,viejo); return; } }catch(_e){}
+    viejo();
+  }
+
+  /* ── APROBAR: solo la oficina. Tres campos; del ticket no cambia nada más (Delivery Tracker lo sigue leyendo igual). ── */
+  window.aspPreviaOk=async function(id){
+    if(!oficina()||typeof db==="undefined"||!db)return false;
+    var t=porId(id); if(!t||!window.aspEnPrevia(t))return false;
+    if(typeof navigator!=="undefined"&&navigator.onLine===false){ avisa(L("Sin conexión: apruébalo cuando vuelva la señal","No connection: approve it once you are back online"),"warn"); return false; }
+    var u={dtOkAtMs:Date.now(),dtOkAt:new Date().toLocaleString(),dtOkBy:quien()};
+    try{
+      await db.collection("tickets").doc(id).update(u);
+      try{ Object.assign(t,u); }catch(_e){}                                 /* por si el eco de la escucha tarda */
+      try{ if(typeof _audit==="function")_audit("delivery-ok",{ticketId:id}); }catch(_a){}
+      refresca(); barra(t,"ok");
+      return true;
+    }catch(e){ avisa(L("No se pudo aprobar: ","Could not approve: ")+((e&&e.message)||e),"err"); return false; }
+  };
+  /* v3.6.5 — DESCARTAR: solo los que vienen de Chemical (una nota que no necesita servicio). Queda cancelado como cualquier
+     ticket cancelado, con quién, cuándo y por qué; nunca llega a la lista para agendar. */
+  var MOTIVO_NO="dismissed from the Chemical inbox: no service needed";
+  window.aspPreviaDescartar=async function(id){
+    if(!oficina()||typeof db==="undefined"||!db)return false;
+    var t=porId(id); if(!t||!window.aspEnPrevia(t)||window.aspPreviaOrigen(t)!=="chem")return false;
+    if(typeof navigator!=="undefined"&&navigator.onLine===false){ avisa(L("Sin conexión: descártalo cuando vuelva la señal","No connection: dismiss it once you are back online"),"warn"); return false; }
+    var antes=String(t.status||"pending"), u={status:"canceled",canceledAt:new Date().toLocaleString(),canceledBy:quien(),canceledReason:MOTIVO_NO,dtNoAtMs:Date.now(),dtNoPrev:antes};
+    try{
+      await db.collection("tickets").doc(id).update(u);
+      try{ Object.assign(t,u); }catch(_e){}
+      try{ if(typeof _audit==="function")_audit("chem-dismiss",{ticketId:id}); }catch(_a){}
+      refresca(); barra(t,"no");
+      return true;
+    }catch(e){ avisa(L("No se pudo descartar: ","Could not dismiss: ")+((e&&e.message)||e),"err"); return false; }
+  };
+  window.aspPreviaRestaurar=async function(id){
+    if(!oficina()||typeof db==="undefined"||!db)return false;
+    var t=enJuego(id)||porId(id), del=firebase.firestore.FieldValue.delete(), st=(t&&t.dtNoPrev)||"pending";
+    try{
+      await db.collection("tickets").doc(id).update({status:st,canceledAt:del,canceledBy:del,canceledReason:del,dtNoAtMs:del,dtNoPrev:del});
+      if(t){ try{ t.status=st; delete t.canceledAt; delete t.canceledBy; delete t.canceledReason; delete t.dtNoAtMs; delete t.dtNoPrev; }catch(_e){} }
+      try{ if(typeof _audit==="function")_audit("chem-dismiss-undo",{ticketId:id}); }catch(_a){}
+      refresca(); avisa(L("De vuelta en la bandeja — ","Back in the tray — ")+((t&&t.customer)||""));
+      return true;
+    }catch(e){ avisa(L("No se pudo deshacer: ","Could not undo: ")+((e&&e.message)||e),"err"); return false; }
+  };
+  /* Deshacer (10 s): borra la aprobación. Si alguien ya lo agendó, la regla no lo regresa a la bandeja. */
+  window.aspPreviaDeshacer=async function(id){
+    if(!oficina()||typeof db==="undefined"||!db)return false;
+    var del=firebase.firestore.FieldValue.delete();
+    try{
+      await db.collection("tickets").doc(id).update({dtOkAtMs:del,dtOkAt:del,dtOkBy:del});
+      var t=enJuego(id); if(t){ try{ delete t.dtOkAtMs; delete t.dtOkAt; delete t.dtOkBy; }catch(_e){} }
+      try{ if(typeof _audit==="function")_audit("delivery-ok-undo",{ticketId:id}); }catch(_a){}
+      refresca(); avisa(L("De vuelta en la bandeja — ","Back in the Delivery tray — ")+((t&&t.customer)||""));
+      return true;
+    }catch(e){ avisa(L("No se pudo deshacer: ","Could not undo: ")+((e&&e.message)||e),"err"); return false; }
+  };
+  function barra(t,tipo){
+    var old=document.getElementById("aspPreviaDeshacer"); if(old)old.remove();
+    var b=document.createElement("div"); b.id="aspPreviaDeshacer"; b.setAttribute("role","status");
+    b.innerHTML='<span>'+E((tipo==="no"?L("Descartado — ","Dismissed — "):L("Pasó al Service Log — ","Sent to Service Log — "))+(t.customer||""))+'</span><button type="button">'+E(L("Deshacer","Undo"))+' <i>10</i></button>';
+    document.body.appendChild(b); requestAnimationFrame(function(){ b.classList.add("on"); });
+    var n=10, iv=setInterval(function(){ n--; var i=b.querySelector("i"); if(i)i.textContent=String(n); if(n<=0){ clearInterval(iv); quita(); } },1000);
+    function quita(){ b.classList.remove("on"); setTimeout(function(){ try{ b.remove(); }catch(_e){} },250); }
+    b.querySelector("button").onclick=async function(){ clearInterval(iv); this.disabled=true; if(tipo==="no")await window.aspPreviaRestaurar(t.id); else await window.aspPreviaDeshacer(t.id); quita(); };
+  }
+
+  /* clics de la bandeja (uno solo, delegado) */
+  document.addEventListener("click",function(e){
+    var b=e.target&&e.target.closest?e.target.closest("#aspPrevia [data-pv-acc]"):null; if(!b)return;
+    var c=b.closest(".asp-pv-card"), id=c&&c.getAttribute("data-pv-id"), t=porId(id); if(!t)return;
+    var a=b.getAttribute("data-pv-acc");
+    if(a==="nombre")copia(String(t.customer||""),L("Nombre copiado — ","Name copied — ")+(t.customer||""));
+    else if(a==="nota")copia(window.aspPreviaNota(t).nota,L("Nota copiada — ","Note copied — ")+(t.customer||""));
+    else if(a==="ok"){ b.disabled=true; window.aspPreviaOk(id).then(function(r){ if(!r)b.disabled=false; },function(){ b.disabled=false; }); }
+    else if(a==="no"){ b.disabled=true; window.aspPreviaDescartar(id).then(function(r){ if(!r)b.disabled=false; },function(){ b.disabled=false; }); }
+  });
+
+  /* ── LA MARCA en la hoja del ticket: de dónde vino y quién lo aprobó ── */
+  if(typeof window.openTktDetail==="function"){
+    var _od=window.openTktDetail;
+    window.openTktDetail=function(id){
+      var r=_od.apply(this,arguments);
+      try{
+        var body=document.getElementById("tktDetailBody"), t=enJuego(id); if(!body||!t)return r;
+        Array.prototype.forEach.call(body.querySelectorAll(".asp-pv-franja"),function(x){ x.remove(); });
+        var og=window.aspPreviaOrigen(t); if(t.source!=="dispatch"||!og)return r;
+        body.insertAdjacentHTML("afterbegin",'<div class="asp-pv-franja">'+icoOrigen(og,14)+'<b>'+E(nomOrigen(og))+'</b>'
+          +(Number(t.dtNoAtMs)>0?'<span>'+E(L("descartado por ","dismissed by ")+(t.canceledBy||"")+" · "+fechaHora(Number(t.dtNoAtMs)))+'</span>'
+            :Number(t.dtOkAtMs)>0?'<span>'+E(L("aprobado por ","approved by ")+(t.dtOkBy||"")+" · "+fechaHora(Number(t.dtOkAtMs)))+'</span>':'')+'</div>');
+      }catch(e){ try{ console.warn("[previa] hoja",e); }catch(_x){} }
+      return r;
+    };
+  }
+})();
+</script>
+
 <style id="aspenCierre2934">
 /* ═══ v2.93.4 — CIERRE DE LA OFICINA (feriado / medio día desde las 12:00) ════════════════════
    Una entrada de Time Off con tech:"*". La regla (aspCierreDe, _isTechOff, _techsOffOn) está junto

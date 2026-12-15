@@ -33,7 +33,7 @@ try{
  * To force update: bump CACHE_VERSION below.
  */
 
-const CACHE_VERSION = "v3.6.3";  // 14 dic 2026 · la oficina puede crear el link del reporte donde no lo hay, y reenviarlo («Create link» / «Resend to customer») · el link separado en el mensaje · check-in obligatorio desde el 15
+const CACHE_VERSION = "v3.6.5";  // 15 dic 2026 · la bandeja antes del Service Log recibe también los problemas que el técnico marca en Chemical Maintenance (con «Dismiss») · bandeja «From Delivery Tracker»
 const CACHE_NAME = "aspen-spas-" + CACHE_VERSION;
 
 // Cap for runtime-cached entries (fonts, images, CDN extras). The app-shell
