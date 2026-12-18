@@ -33,7 +33,7 @@ try{
  * To force update: bump CACHE_VERSION below.
  */
 
-const CACHE_VERSION = "v3.6.5";  // 15 dic 2026 · la bandeja antes del Service Log recibe también los problemas que el técnico marca en Chemical Maintenance (con «Dismiss») · bandeja «From Delivery Tracker»
+const CACHE_VERSION = "v3.7.1";  // 18 dic 2026 · las facturas viven en TECH-TICKETS (mudanza desde el Invoice Tracker) · My Apps retirado
 const CACHE_NAME = "aspen-spas-" + CACHE_VERSION;
 
 // Cap for runtime-cached entries (fonts, images, CDN extras). The app-shell
