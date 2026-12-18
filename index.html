@@ -7536,7 +7536,7 @@ var STAFF_REQUIRED=true;   // v1.11.1 — candado activo: la app confía solo en
    El SW anuncia la suya por SW_ACTIVATED y abajo se comparan: si difieren,
    hay una mezcla de versiones instalada (el dolor de siempre: sw v1.9.x con
    index "v1.11.x"). Se acabaron los números paralelos por feature. */
-var APP_VERSION="3.7.1";
+var APP_VERSION="3.8.0";
 var BUILD_DATE="2026-11-03";
 /* v2.90.0 — LA regla de «termino en vuelta» (no se termino, o la oficina la movio). `status` cambia si alguien
    edita el reporte; el vinculo a la vuelta (`reschedDispatchId` en el REPORTE) no. Una cita (dispatch) vieja que
@@ -58237,6 +58237,17 @@ function alerts20(){
   return out;
 }
 window.pf20DataSource=alerts20;
+/* v3.8.0 — la lista (aspenPayFacilScript, otro bloque) lee y guarda por aqui: asi lista y tablero nunca dan numeros distintos. */
+window.pf20Api={
+  all:function(){return alerts20()},
+  open:function(){var q0=q;q='';try{return active20()}finally{q=q0}},
+  active:function(){return active20()},
+  reason:function(e){return reason20(e)},amount:function(e){return amount20(e)},age:function(e){return age20(e)},
+  inv:function(e){return inv20(e)},customer:function(e){return customer20(e)},invNo:function(e){return invNo20(e)},
+  notes:function(e){return notes20(e)},bal:function(i){return _pfInvBalance(i)},
+  pend:function(id){return _pfOutboxLoad().filter(function(r){return String(r.caseId)===String(id)}).map(function(r){return r.note})},
+  saveNote:function(id,note){return saveNote20(id,note)},delNote:function(id,ix){return window.pf20DelNote(id,ix)}
+};
 function invoices20(){try{return typeof window.itkGetAllInvoices==='function'?(window.itkGetAllInvoices()||[]):[]}catch(e){return[]}}
 /* v2.61.0 — devolvia la factura ENTERA: una tarjeta rotulada PARTIAL PAYMENT
    mostraba el monto completo, y a un cliente que pago $400 de $850 le salia un
@@ -58540,19 +58551,21 @@ window.addEventListener("aspen:invoice-data",function(){setTimeout(_pfOutboxRetr
 setTimeout(_pfOutboxRetry,4000);
 /* v2.79.1 — Payment Follow-up notes use TECH-TICKETS cases as the primary store.
    Invoice Tracker mirroring is best-effort only, so RTDB/auth issues can never lose the note. */
-window.pf20AddNote=async function(id){
-  try{var mm=menuEl20();if(mm)mm.classList.remove('on')}catch(_e){}
-  if(typeof currentUser==="undefined"||!currentUser){toast("Login first","err");return}
-  var e=alerts20().find(function(x){return String(x.id)===String(id)});if(!e){toast("Case not found","err");return}
-  var txt=await promptDialog("Follow-up note — "+customer20(e)+"\n\nWhat happened or what comes next: a call, a promise to pay, a card updated… Saved with this invoice until the payment is resolved.","");
-  txt=String(txt||"").trim();if(!txt)return;
-  var note={name:currentUser.name||"User",text:txt,date:new Date().toISOString()},d=evDoc20(id),i=null;
+/* v3.8.0 — el guardado, separado del prompt. Es el mismo de la v2.79.1/2.80.0 (caso de TECH-TICKETS primero; si la tarjeta era
+   de una factura sin caso, se crea el caso; copia a la factura sin que su fallo tumbe la nota; bandeja si falla lo principal).
+   Devuelve {ok,id} — id es el del caso real (cambia cuando hubo que crearlo) — o {ok:false,queued:true,id}. */
+async function saveNote20(id,note){
+  var e=alerts20().find(function(x){return String(x.id)===String(id)});if(!e)throw new Error("Case not found");
+  var d=evDoc20(id),i=null;
   try{i=inv20(e)}catch(_e){}
   try{
     /* Primary store = TECH-TICKETS payment case. */
     if(d){
       var ns=Array.isArray(d.userNotes)?d.userNotes.slice():[];ns.push(note);
-      await db.collection("cross_app_events").doc(String(d.id||id)).update({userNotes:ns});
+      /* v3.8.0 — se AGREGA a la lista de la base (arrayUnion), no se reescribe la lista entera: con la lista, Nela y Celia
+         anotan a la vez, y la copia de un dispositivo puede ir un instante atrasada; reescribir borraba la nota de la otra. */
+      var FV=(typeof firebase!=="undefined"&&firebase.firestore&&firebase.firestore.FieldValue)||null;
+      await db.collection("cross_app_events").doc(String(d.id||id)).update({userNotes:(FV&&typeof FV.arrayUnion==="function")?FV.arrayUnion(note):ns});
       d.userNotes=ns;e.userNotes=ns;
     }else{
       var made=await pf20MaterializeCaseForNote(e,[note]);
@@ -58563,21 +58576,30 @@ window.pf20AddNote=async function(id){
       try{
         var arr=Array.isArray(i.paymentFollowupNotes)?i.paymentFollowupNotes.slice():[];
         if(!arr.some(function(n){return _pfNoteKey(n)===_pfNoteKey(note)}))arr.push(note);
-        var hist=Array.isArray(i.history)?i.history.slice():[];hist.push({ts:Date.now(),action:'followup_note_added',by:currentUser.name||'User'});
+        var hist=Array.isArray(i.history)?i.history.slice():[];hist.push({ts:Date.now(),action:'followup_note_added',by:(currentUser&&currentUser.name)||'User'});
         await window.itkUpdateInvoiceData(i.id,{paymentFollowupNotes:arr,history:hist});
         i.paymentFollowupNotes=arr;i.history=hist;
       }catch(mirrorErr){console.warn('[pf20AddNote mirror only]',mirrorErr)}
     }
-    toast("Note added ✓");render20();
+    return {ok:true,id:String(id)};
   }catch(err){
     console.error("[pf20AddNote PRIMARY SAVE]",err);
     /* v2.80.0 — the note is never lost: it waits on this device and is retried
        (on reconnect and when invoice data arrives) against the SAME primary store. */
     try{_pfOutboxPush({caseId:String(id),note:note});}catch(_q){}
-    toast("Note kept on this device · will sync when the connection returns","warn");
-    try{render20();}catch(_r){}
-    return;
+    return {ok:false,queued:true,id:String(id)};
   }
+}
+window.pf20AddNote=async function(id){
+  try{var mm=menuEl20();if(mm)mm.classList.remove('on')}catch(_e){}
+  if(typeof currentUser==="undefined"||!currentUser){toast("Login first","err");return}
+  var e=alerts20().find(function(x){return String(x.id)===String(id)});if(!e){toast("Case not found","err");return}
+  var txt=await promptDialog("Follow-up note — "+customer20(e)+"\n\nWhat happened or what comes next: a call, a promise to pay, a card updated… Saved with this invoice until the payment is resolved.","");
+  txt=String(txt||"").trim();if(!txt)return;
+  var note={name:currentUser.name||"User",text:txt,date:new Date().toISOString()};
+  var r=await saveNote20(id,note);
+  if(r.ok){toast("Note added ✓");render20();}
+  else{toast("Note kept on this device · will sync when the connection returns","warn");try{render20();}catch(_r){}}
 };
 window.pf20DelNote=async function(id,ix){
   var e=alerts20().find(function(x){return String(x.id)===String(id)}),d=evDoc20(id);if(!e)e=d;if(!e)return;
@@ -58597,6 +58619,13 @@ window.pf20DelNote=async function(id,ix){
       b.splice(Number(n.__pfIndex)||0,1);
       await db.collection("cross_app_events").doc(String(ed.id||id)).update({userNotes:b});
       ed.userNotes=b;
+      /* v3.8.0 — la copia en la factura se va con ella: si no, la nota borrada reaparecia leida de esa copia */
+      if(i&&Array.isArray(i.paymentFollowupNotes)&&typeof window.itkUpdateInvoiceData==='function'){
+        var kx=_pfNoteKey(n),a2=i.paymentFollowupNotes.filter(function(x){return _pfNoteKey(x)!==kx});
+        if(a2.length!==i.paymentFollowupNotes.length){
+          try{await window.itkUpdateInvoiceData(i.id,{paymentFollowupNotes:a2.length?a2:null});i.paymentFollowupNotes=a2}catch(mirrorErr){console.warn('[pf20DelNote mirror only]',mirrorErr)}
+        }
+      }
     }
     toast("Note deleted");render20();
   }catch(err){
@@ -58642,6 +58671,9 @@ function countReason20(all,key){return all.filter(function(e){return e.collectio
 
 function render20(){
   var pg=document.getElementById('pg8');if(!pg)return;
+  /* v3.8.0 — la lista es la vista por defecto; el tablero queda a un toque (aspPay.ver('board')). Cualquier render20() interno
+     (una nota, mover a cobranza, datos nuevos) pinta lo que este elegido, no el tablero encima de la lista. */
+  try{if(window.aspPay&&window.aspPay.lista()){window.aspPay.pinta();return}}catch(_e380){console.warn('[Payments list] falling back to the board',_e380)}
   ['cbTools','cabHeader','cabInline'].forEach(function(id){var n=document.getElementById(id);if(n&&n.parentNode===pg)n.remove();});
   if(typeof window.pfOfficialPaymentPool!=='function'){
     pg.innerHTML='<main class="pf20"><section class="pf20-head"><div class="pf20-title">Payment Follow-up Center</div><div class="pf20-sub">Connecting to official payment data…</div></section><div style="padding:40px;text-align:center;color:#84746A">Loading pending payments…</div></main>';
@@ -58656,7 +58688,7 @@ function render20(){
   var outstanding=sum20(all);
   pg.innerHTML='<main class="pf20"><section class="pf20-head"><div class="pf20-top"><div><div class="pf20-title">Payment Follow-up Center</div>'
     +'<div class="pf20-sub">Planner view · one operational board organized by payment reason and active collections.</div><span class="pf20-live"><i></i>Aspen Ops · Trello Planner v22 · PayTrace</span></div>'
-    +'<div class="pf20-head-actions"><button onclick="pf20Warranty()">🛡 Warranty calculator</button><button onclick="pf20Archive()">Invoice archive</button><button class="primary" onclick="pf20New()">+ New invoice</button></div></div>'
+    +'<div class="pf20-head-actions"><button class="aspay-volver" onclick="aspPay.ver(\'list\')">☰ List view</button><button onclick="pf20Warranty()">🛡 Warranty calculator</button><button onclick="pf20Archive()">Invoice archive</button><button class="primary" onclick="pf20New()">+ New invoice</button></div></div>'
     +'<div class="pf20-kpis">'
     +'<div class="pf20-kpi"><b>Open cases</b><strong>'+all.length+'</strong><small>'+money20(outstanding)+' active</small></div>'
     +(function(){ /* v2.89.1 — lo cobrado este mes y la factura abierta mas vieja */
@@ -59115,6 +59147,647 @@ document.addEventListener('DOMContentLoaded',function(){setTimeout(decorate,700)
 (function(){'use strict';var timer=null,lastSig='';function sig(){try{var p=typeof window.pf20DataSource==='function'?(window.pf20DataSource()||[]):(typeof window.pfOfficialPaymentPool==='function'?(window.pfOfficialPaymentPool()||[]):[]);return p.map(function(e){var x=e.payload||{};return[e.id,e.updatedAt&&e.updatedAt.seconds||e.updatedAt||'',e.collectionStage||'',e.resolvedAt||'',x.reason||e.reason||'',x.amount||e.amount||''].join(':')}).sort().join('|')}catch(e){return''}}var base=window.pf20Render;if(typeof base==='function'){window.pf20Render=function(force){clearTimeout(timer);timer=setTimeout(function(){var s=sig(),pg=document.getElementById('pg8');if(!force&&s===lastSig&&pg&&pg.querySelector('.pf20'))return;lastSig=s;base()},55)};window.pf12Render=window.pf20Render;window.rndrAlerts=window.pf20Render}})();
 </script>
 
+<style id="aspenPayFacilStyle">
+/* v3.8.0 — Payments, easier (la lista de cobros). Clara tambien en tema oscuro, como el tablero. Nada azul. */
+#aspPayMain{--k:#1f1a15;--k2:#574E45;--k3:#6F665B;--ln:#EBE4DA;--ln2:#D9CFC2;--bg:#F8F5F0;--ac:#A85C1F;--acl:#FDF0E3;
+  /* las tintas de la app (--ink/--i2/--i3) se redefinen aqui: en tema oscuro son claras y este bloque tiene fondo blanco.
+     Hay reglas globales con !important que las usan (enlaces tel:, texto de ayuda de los campos) y asi salen oscuras sobre claro. */
+  --ink:#1f1a15;--i2:#574E45;--i3:#6F665B;
+  display:block;box-sizing:border-box;margin:0;padding:16px 22px 72px;background:var(--bg);color:var(--k);font-size:14px;line-height:1.35;text-align:left;border-radius:14px}
+#aspPayMain *,#aspPayMain *::before,#aspPayMain *::after{box-sizing:border-box}
+#aspPayMain button{font:inherit;cursor:pointer;margin:0;text-transform:none;letter-spacing:0;box-shadow:none;width:auto}
+#aspPayMain button:disabled{cursor:default;opacity:.55}
+#aspPayMain button:focus-visible,#aspPayMain input:focus-visible,#aspPayMain a:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#aspPayMain .aspay-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+#aspPayMain .aspay-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;margin:0 0 12px}
+#aspPayMain .aspay-top.con-hdr .aspay-h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#aspPayMain .aspay-top.con-hdr .aspay-sub{margin:0;font-size:15px}
+#aspPayMain .aspay-h1{margin:0;font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.02em;color:var(--k)}
+#aspPayMain .aspay-sub{margin:5px 0 0;font-size:14.5px;color:var(--k2)}
+#aspPayMain .aspay-sub b{color:var(--k);font-weight:800}
+#aspPayMain .aspay-cerr{border:0;background:#FBE9E7;color:#8F2A22;font-weight:800;font-size:13.5px;padding:3px 10px;border-radius:999px;min-height:26px}
+#aspPayMain .aspay-cerr:hover{background:#F6D5D1}
+#aspPayMain .aspay-acc{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#aspPayMain .aspay-seg{display:flex;border:1px solid var(--ln2);border-radius:10px;overflow:hidden;background:#fff}
+#aspPayMain .aspay-seg button{min-height:42px;padding:0 16px;border:0;border-radius:0;background:#fff;color:var(--k);font-size:14px;font-weight:700}
+#aspPayMain .aspay-seg button[aria-pressed="true"]{background:var(--k);color:#fff}
+#aspPayMain .aspay-mas{position:relative}
+#aspPayMain .aspay-mas>button{min-height:42px;padding:0 16px;border:1px solid var(--ln2);border-radius:10px;background:#fff;color:var(--k);font-size:14px;font-weight:700}
+#aspPayMain .aspay-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:250px;padding:6px;background:#fff;border:1px solid var(--ln2);border-radius:12px;box-shadow:0 18px 44px rgba(49,32,21,.2);display:flex;flex-direction:column}
+#aspPayMain .aspay-menu button{min-height:42px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--k);font-size:14px;font-weight:600;text-align:left}
+#aspPayMain .aspay-menu button:hover:not(:disabled){background:#F3EEE7}
+#aspPayMain .aspay-new{min-height:42px;padding:0 18px;border:0;border-radius:10px;background:var(--ac);color:#fff;font-size:14px;font-weight:800;display:inline-flex;align-items:center;gap:7px}
+#aspPayMain .aspay-new:hover{background:#8F4D18}
+
+#aspPayMain .aspay-nums{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+#aspPayMain .aspay-n{flex:1 1 190px;min-height:58px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;padding:7px 14px;border:1px solid var(--ln);border-radius:14px;background:#fff;color:var(--k)}
+#aspPayMain .aspay-n-num{grid-row:1 / span 2;min-width:28px;text-align:center}
+#aspPayMain .aspay-n-tit{align-self:end;white-space:nowrap}
+#aspPayMain .aspay-n-sub{align-self:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aspPayMain .aspay-n:hover{border-color:var(--ln2)}
+#aspPayMain .aspay-n-num{font-size:26px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;color:inherit}
+#aspPayMain .aspay-n-tit{font-size:14.5px;font-weight:700;color:inherit}
+#aspPayMain .aspay-n-sub{font-size:13px;color:var(--k3)}
+#aspPayMain .aspay-n[aria-pressed="true"]{background:var(--k);border-color:var(--k);color:#fff}
+#aspPayMain .aspay-n[aria-pressed="true"] .aspay-n-sub{color:#E9DDD0}
+#aspPayMain .aspay-q{flex:2 1 250px;min-height:58px;display:flex;align-items:center;gap:10px;padding:0 14px;border:1px solid var(--ln);border-radius:14px;background:#fff;color:var(--k3);margin:0;position:relative}
+#aspPayMain .aspay-q:focus-within{border-color:var(--ac)}
+#aspPayMain .aspay-q input{flex:1;min-width:0;height:44px;border:0;outline:0;background:transparent!important;font:inherit;font-size:16px;padding:0;margin:0;box-shadow:none}
+/* claro tambien en tema oscuro: el tema oscuro de la app pinta de claro el texto de campos y enlaces; aqui el fondo es blanco */
+#aspPayMain input{color:var(--k)!important;-webkit-text-fill-color:var(--k)!important;caret-color:var(--k);color-scheme:light}
+#aspPayMain input::placeholder{color:var(--k3)!important;-webkit-text-fill-color:var(--k3)!important;opacity:1}
+#aspPayMain .s-con a{color:var(--k)!important}
+#aspPayMain .aspay-mostr{margin:-4px 0 12px;font-size:14px;color:var(--k2)}
+#aspPayMain .aspay-mostr b{color:var(--k)}
+#aspPayMain .aspay-mostr button,#aspPayMain .s-liga,#aspPayMain .aspay-atras,#aspPayMain .aspay-vermas{border:0;background:transparent;padding:0;color:var(--ac);font-weight:700;text-decoration:underline;text-underline-offset:2px;font-size:inherit;min-height:24px}
+
+#aspPayMain .aspay-cuerpo{display:flex;align-items:flex-start;gap:20px}
+#aspPayMain .aspay-lista{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:22px}
+#aspPayMain .aspay-sec-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px;margin:0 0 8px}
+#aspPayMain .aspay-sec h2{margin:0;font-size:17px;font-weight:800;color:var(--k);letter-spacing:0}
+#aspPayMain .aspay-sec-n{font-size:13.5px;font-weight:600;color:var(--k2)}
+#aspPayMain .aspay-vacio,#aspPayMain .aspay-nota{margin:0;padding:14px 16px;border:1px dashed var(--ln2);border-radius:12px;color:var(--k2);font-size:14px;background:#fff}
+#aspPayMain .aspay-nota{border-style:solid;border-color:var(--ln);margin:0 0 10px}
+#aspPayMain .aspay-vermas{margin-top:8px}
+#aspPayMain .aspay-atras{margin:0 0 10px}
+#aspPayMain .aspay-tw{overflow-x:auto;border:1px solid var(--ln);border-radius:14px;background:#fff}
+#aspPayMain .aspay-t{width:100%;min-width:680px;border-collapse:separate;border-spacing:0;table-layout:fixed;margin:0;background:#fff}
+/* tres columnas a su medida; Customer y Where it stands se reparten el resto */
+#aspPayMain .aspay-t th.c-w1{width:112px}#aspPayMain .aspay-t th.c-w2{width:78px}#aspPayMain .aspay-t th.c-w3{width:176px}#aspPayMain .aspay-t th.c-w4{width:250px}
+#aspPayMain .aspay-t thead th{padding:7px 14px;border:0;border-bottom:1px solid var(--ln);background:#fff;text-align:left;font-size:13px;font-weight:600;color:var(--k3)}
+#aspPayMain .aspay-t thead th.r{text-align:right}
+#aspPayMain .aspay-t tbody th,#aspPayMain .aspay-t tbody td{padding:7px 14px;border:0;border-bottom:1px solid var(--ln);vertical-align:middle;text-align:left;font-weight:400;background:transparent;color:var(--k)}
+#aspPayMain .aspay-t tbody tr:last-child th,#aspPayMain .aspay-t tbody tr:last-child td{border-bottom:0}
+#aspPayMain .aspay-t tbody tr[data-row]{cursor:pointer}
+#aspPayMain .aspay-t tbody tr[data-row]:hover{background:#FBF8F4}
+#aspPayMain .aspay-t tbody tr.on{background:var(--acl)}
+#aspPayMain .c-nom button,#aspPayMain .c-nom .c-n{display:block;max-width:100%;border:0;background:transparent;padding:0;text-align:left;font-size:15px;font-weight:700;color:var(--k);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aspPayMain .c-sub{font-size:13px;color:var(--k3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aspPayMain .aspay-t td.c-mon{text-align:right;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+#aspPayMain .c-dias span{display:inline-block;padding:3px 9px;border-radius:999px;font-size:13px;font-weight:700;background:#F3EEE7;color:var(--k2);white-space:nowrap}
+#aspPayMain .c-dias span.viejo{background:#FBE9E7;color:#8F2A22}
+#aspPayMain .c-est .e1{font-size:14px;font-weight:700;color:var(--k)}
+#aspPayMain .c-est .e2{font-size:13px;color:var(--k3);margin-top:1px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#aspPayMain .chip{display:inline-block;padding:1px 8px;border-radius:999px;background:#F3EEE7;color:var(--k2);font-size:13px;font-weight:700;vertical-align:middle}
+#aspPayMain .chip.aviso{background:#FEF3C7;color:#7A4A0B}
+#aspPayMain .c-paso button{min-height:36px;max-width:100%;padding:0 14px;border:0;border-radius:10px;background:var(--k);color:#fff;font-size:13.5px;font-weight:700;white-space:nowrap}
+#aspPayMain .c-paso button:hover:not(:disabled){background:#3A2A21}
+#aspPayMain .c-paso button.sec{background:#fff;color:var(--k);border:1px solid var(--ln2)}
+#aspPayMain .c-paso .dos{display:flex;flex-wrap:wrap;gap:6px}
+#aspPayMain .c-fecha{font-size:14px;font-weight:700;color:var(--k2);white-space:nowrap}
+
+#aspPayMain .aspay-hint{flex:0 0 340px;padding:20px;border:1px dashed var(--ln2);border-radius:16px;color:var(--k2);font-size:14px;background:#fff}
+#aspPayMain .aspay-side{flex:0 0 340px;position:sticky;top:var(--aspay-top,12px);max-height:var(--aspay-alto,calc(100vh - 24px));overflow-y:auto;padding:18px;background:#fff;border:1px solid var(--ln);border-radius:16px;color:var(--k)}
+#aspPayMain .aspay-side .s-x{display:none}
+#aspPayMain .s-raz{font-size:13px;font-weight:600;color:var(--k3)}
+#aspPayMain .s-nom{margin:3px 0 0;font-size:19px;line-height:1.2;font-weight:800;color:var(--k);letter-spacing:0}
+#aspPayMain .s-inv{margin-top:2px;font-size:14.5px;color:var(--k2)}
+#aspPayMain .s-inv b{color:var(--k)}
+#aspPayMain .s-con{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:8px;font-size:14px}
+#aspPayMain .s-con a{display:inline-flex;align-items:center;gap:6px;min-height:24px;color:var(--k);text-decoration:none;font-weight:600}
+#aspPayMain .s-con a svg{color:var(--k3)}
+#aspPayMain .s-con a:hover{text-decoration:underline}
+#aspPayMain .aspay-side h3{margin:16px 0 7px;font-size:13px;font-weight:700;color:var(--k2)}
+#aspPayMain .s-outs,#aspPayMain .s-back,#aspPayMain .s-go{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#aspPayMain .s-outs button,#aspPayMain .s-back button{min-height:44px;padding:4px 8px;border:1px solid var(--ln2);border-radius:10px;background:#fff;color:var(--k);font-size:13.5px;font-weight:700;line-height:1.15}
+#aspPayMain .s-outs button:hover:not(:disabled),#aspPayMain .s-back button:hover:not(:disabled){background:#FBF8F4;border-color:var(--k3)}
+#aspPayMain .s-back button[aria-pressed="true"]{background:var(--acl);border:2px solid var(--k)}
+#aspPayMain .s-go{margin-top:7px}
+#aspPayMain .s-go button{min-height:44px;padding:0 10px;border:1px solid var(--k);border-radius:10px;background:#fff;color:var(--k);font-size:14px;font-weight:800}
+#aspPayMain .s-go button.pri{background:var(--k);color:#fff}
+#aspPayMain .s-fecha{display:flex;align-items:center;gap:10px;margin:8px 0 0;font-size:13px;font-weight:700;color:var(--k2)}
+#aspPayMain .s-fecha input{flex:1;min-height:44px;padding:0 10px;border:1px solid var(--ln2);border-radius:10px;background:#fff!important;font:inherit;font-size:15px}
+#aspPayMain .s-vuelve{margin:8px 0 0;font-size:14px;color:var(--k2)}
+#aspPayMain .s-vuelve b{color:var(--k)}
+#aspPayMain .s-ayuda{margin:3px 0 0;font-size:13px;color:var(--k3)}
+#aspPayMain .s-nada{margin:0;font-size:13.5px;color:var(--k3)}
+#aspPayMain .s-tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+#aspPayMain .s-tl li{display:flex;align-items:flex-start;gap:10px;margin:0;padding:0}
+#aspPayMain .s-tl .dot{flex:0 0 9px;height:9px;margin-top:6px;border-radius:50%;background:#CDBFAF}
+#aspPayMain .s-tl .dot.on{background:#D4772C}
+#aspPayMain .s-tl .tl-c{flex:1;min-width:0}
+#aspPayMain .s-tl .tl-t{font-size:14px;font-weight:600;color:var(--k);overflow-wrap:anywhere}
+#aspPayMain .s-tl li:first-child .tl-t{font-weight:800}
+#aspPayMain .s-tl .tl-m{font-size:13px;color:var(--k3)}
+#aspPayMain .s-tl li.pend .tl-t{color:var(--k2)}
+#aspPayMain .s-tl .tl-m em{font-style:normal;font-weight:700;color:#7A4A0B}
+#aspPayMain .s-tl .tl-x{flex:0 0 28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--k3);font-size:18px;line-height:1}
+#aspPayMain .s-tl .tl-x:hover{background:#FBE9E7;color:#8F2A22}
+#aspPayMain .s-nota{margin-top:16px}
+#aspPayMain .s-nota label{display:block;margin:0 0 5px;font-size:13px;font-weight:700;color:var(--k2);text-transform:none;letter-spacing:0}
+#aspPayMain .s-nota-f{display:flex;gap:7px}
+#aspPayMain .s-nota-f input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--ln2);border-radius:10px;background:#fff!important;font:inherit;font-size:15px;margin:0;box-shadow:none}
+#aspPayMain .s-nota-f button{min-height:44px;padding:0 14px;border:1px solid var(--ln2);border-radius:10px;background:#fff;color:var(--k);font-size:14px;font-weight:700}
+#aspPayMain .s-pie{display:flex;align-items:center;gap:10px;margin-top:14px;padding-top:12px;border-top:1px solid var(--ln);font-size:13px;color:var(--k3)}
+#aspPayMain .s-mas{flex:0 0 44px;height:36px;border:1px solid var(--ln2);border-radius:10px;background:#fff;color:var(--k);font-size:15px;font-weight:800;letter-spacing:1px}
+
+/* el tablero: el boton para volver a la lista */
+.pf20 .pf20-head-actions .aspay-volver{font-weight:800}
+
+/* ancho medio (el bloque mide menos de 1400 px): panel y buscador mas angostos */
+#aspPayMain.medio .aspay-side,#aspPayMain.medio .aspay-hint{flex-basis:300px}
+#aspPayMain.medio .aspay-q{flex:1 1 180px}
+#aspPayMain.medio .aspay-cuerpo{gap:16px}
+#aspPayMain.medio .s-go button{padding:0 6px;font-size:13.5px}
+/* angosto (menos de 1060 px): no cabe el panel al lado; se abre como hoja desde abajo al tocar una fila */
+#aspPayMain.angosto{padding:14px 12px 72px}
+#aspPayMain.angosto .aspay-hint{display:none}
+#aspPayMain.angosto .aspay-cuerpo{display:block}
+#aspPayMain.angosto .aspay-side{position:fixed;z-index:2000;left:0;right:0;bottom:0;top:auto;width:auto;max-height:var(--aspay-hoja,84vh);border-radius:18px 18px 0 0;border-width:1px 0 0;box-shadow:0 -18px 50px rgba(31,26,21,.28);padding:16px 16px calc(120px + env(safe-area-inset-bottom))}
+#aspPayMain.angosto .aspay-side .s-x{display:flex;align-items:center;justify-content:center;position:absolute;right:10px;top:8px;width:44px;height:44px;border:0;border-radius:12px;background:#F3EEE7;color:var(--k);font-size:24px;line-height:1}
+#aspPayMain.angosto .aspay-side .s-raz{padding-right:52px}
+/* telefono (menos de 700 px): cada fila es una tarjeta — nombre y monto arriba, donde va y su boton abajo */
+#aspPayMain.movil .aspay-seg button,#aspPayMain.movil .aspay-mas>button,#aspPayMain.movil .aspay-new{padding:0 12px}
+#aspPayMain.movil .aspay-acc{width:100%}
+#aspPayMain.movil .aspay-new{margin-left:auto}
+#aspPayMain.movil .aspay-n{flex:1 1 44%}
+#aspPayMain.movil .aspay-n-sub{display:none}
+#aspPayMain.movil .aspay-n-tit{align-self:center;grid-row:1 / span 2;white-space:normal}
+#aspPayMain.movil .aspay-q{flex:1 1 100%;min-height:52px}
+#aspPayMain.movil .aspay-t{min-width:0;display:block}
+#aspPayMain.movil .aspay-t thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#aspPayMain.movil .aspay-t tbody{display:block}
+#aspPayMain.movil .aspay-t tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:11px 12px;border-bottom:1px solid var(--ln)}
+#aspPayMain.movil .aspay-t tbody tr:last-child{border-bottom:0}
+#aspPayMain.movil .aspay-t tbody th,#aspPayMain.movil .aspay-t tbody td{display:block;padding:0;border:0;min-width:0}
+#aspPayMain.movil .aspay-t tbody .c-nom{grid-column:1;grid-row:1}
+#aspPayMain.movil .aspay-t tbody .c-mon{grid-column:2;grid-row:1}
+#aspPayMain.movil .aspay-t tbody .c-dias{grid-column:2;grid-row:2;justify-self:end}
+#aspPayMain.movil .aspay-t tbody .c-est{grid-column:1;grid-row:2}
+#aspPayMain.movil .aspay-t tbody .c-est+.c-est{grid-row:3}
+#aspPayMain.movil .aspay-t tbody .c-paso{grid-column:1 / -1;margin-top:5px}
+#aspPayMain.movil .c-paso button{min-height:44px}
+/* con el dedo, los botones de las filas miden 44 px */
+@media(pointer:coarse){#aspPayMain .c-paso button{min-height:44px}}
+@media(prefers-reduced-motion:no-preference){#aspPayMain .aspay-t tbody tr[data-row]{transition:background .12s}}
+</style>
+<script id="aspenPayFacilScript">
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════
+   v3.8.0 (18 dic 2026) — PAYMENTS, EASIER
+   Alberto: «queria hacerlo mas facil de usar y trakear, siento que es muy extenso y complicado» → «me gustan todas haslas».
+   1 · Una LISTA en vez del muro de tarjetas: una fila por caso, un solo boton con el siguiente paso.
+   2 · SEGUIMIENTO DE UN TOQUE: que paso + cuando vuelve. Se guarda como una entrada mas de las notas del caso
+       (userNotes en cross_app_events) con dos campos extra: kind y next (AAAA-MM-DD). Sin reglas nuevas.
+   3 · MENOS COSAS ARRIBA: cuatro numeros que filtran, el buscador, «More» y «New invoice».
+   4 · CLOSED WITH A BALANCE: «Resolve / outcome» cierra el seguimiento aunque la factura siga con saldo y el
+       tablero deja de mostrarla; aqui se cuentan, se listan y se pueden reabrir.
+   Mismos casos, montos y notas que el tablero: todo se lee y se guarda por window.pf20Api (bloque pfv20TrelloPlanner).
+   El tablero de siempre queda a un toque («Board») y es tambien el respaldo: si esta capa falla, render20 lo pinta.
+   Seccion de Nela y Celia: en ingles. Los tecnicos no tienen la pestaña.
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════ */
+(function(){
+'use strict';
+var LS='asp_pay_view';
+var st={f:'today',q:'',sel:null,tocado:false,cerrado:false,luego:false,draft:'',menu:false,pick:false,cerr:false,busy:{},vuelo:{},reab:{}};
+
+function A(){return window.pf20Api||null}
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(m){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]})}
+function money(v){return Number(v||0).toLocaleString('en-US',{style:'currency',currency:'USD'})}
+function yo(){try{return (typeof currentUser!=='undefined'&&currentUser&&currentUser.name)||''}catch(_e){return ''}}
+function soyAdmin(){try{return typeof currentUser!=='undefined'&&!!currentUser&&currentUser.role==='admin'}catch(_e){return false}}
+function aviso(m,t){try{if(typeof toast==='function')toast(m,t)}catch(_e){}}
+function ms(v){if(!v)return 0;try{if(typeof v.toDate==='function')return v.toDate().getTime();if(typeof v.seconds==='number')return v.seconds*1000;if(typeof v==='number')return v;var n=Number(v);if(n>0)return n;var d=Date.parse(v);return isNaN(d)?0:d}catch(_e){return 0}}
+function dia(t){return t?new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'}):''}
+/* el ancho que cuenta es el del bloque de Payments (la barra lateral de la app puede estar abierta o plegada), no el de la ventana:
+   con menos de 1060 px no cabe el panel al lado (se abre como hoja); con menos de 700, las filas pasan a tarjetas */
+function anchoDe(main){var w=main?main.clientWidth:0;if(!w)w=Math.max(0,window.innerWidth-260);return w}
+/* el encabezado de la app se queda pegado arriba al deslizar: el panel del caso se pega DEBAJO de el (si no, tapaba el nombre del
+   cliente). La app agranda su contenido con zoom, asi que 100vh no es el alto visible: se mide y se pasa al CSS en sus propias unidades. */
+function mide(main){
+  try{
+    var z=1,r=main.getBoundingClientRect();if(main.offsetWidth&&r.width)z=r.width/main.offsetWidth;if(!(z>0.5&&z<3))z=1;
+    var top=12,h=document.querySelector('.hdr');
+    if(h&&h.offsetHeight){var p=getComputedStyle(h).position;if(p==='sticky'||p==='fixed')top=Math.ceil(h.getBoundingClientRect().height/z)+12}
+    var vh=Math.floor(window.innerHeight/z);
+    main.style.setProperty('--aspay-top',top+'px');main.style.setProperty('--aspay-alto',Math.max(300,vh-top-12)+'px');main.style.setProperty('--aspay-hoja',Math.max(300,Math.floor(vh*0.84))+'px');
+  }catch(_e){}
+  var w=anchoDe(main),a=w<1060,c=[a,w<700,w<1400].join();main.classList.toggle('angosto',a);main.classList.toggle('movil',w<700);main.classList.toggle('medio',!a&&w<1400);var cambio=main._w!==undefined&&main._w!==c;main._w=c;return cambio}
+function ancho(){var m=document.getElementById('aspPayMain');return anchoDe(m)>=1060}
+
+/* ── fechas: siempre el dia LOCAL (la oficina esta en America/Chicago; toISOString daria el dia de Londres) ── */
+function iso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function hoy(t){return iso(new Date(t==null?Date.now():t))}
+/* dentro de N dias; si cae en sabado o domingo, el lunes (la oficina no cobra en fin de semana) */
+function mas(t,dias){var d=new Date(t==null?Date.now():t);d.setHours(12,0,0,0);d.setDate(d.getDate()+dias);var w=d.getDay();if(w===6)d.setDate(d.getDate()+2);else if(w===0)d.setDate(d.getDate()+1);return iso(d)}
+function esFecha(v){if(typeof v!=='string'||!/^\d{4}-\d\d-\d\d$/.test(v))return false;var p=v.split('-'),d=new Date(+p[0],+p[1]-1,+p[2],12);return d.getFullYear()===+p[0]&&d.getMonth()===+p[1]-1&&d.getDate()===+p[2]}
+function txt(v){if(!esFecha(v))return '';var p=v.split('-');return new Date(+p[0],+p[1]-1,+p[2],12).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
+function tsN(n){return ms(n&&(n.date||n.ts||n.createdAt))}
+/* la fecha de regreso de un caso = la de la entrada mas nueva que traiga una */
+function regreso(notas){var best=null,bt=-1,nota=null;(notas||[]).forEach(function(n){if(n&&esFecha(n.next)){var t=tsN(n);if(t>=bt){bt=t;best=n.next;nota=n}}});regreso.nota=nota;return best}
+
+var K={emailed:'Emailed',texted:'Texted',called_na:'Called · no answer',talked:'Talked to them',promised:'Promised to pay',card_req:'Card requested'};
+var KORD=['emailed','texted','called_na','talked','promised','card_req'];
+var RAZ={no_cc:'No card on file',declined:'Card declined',partial:'Partial payment',pending:'Waiting for payment',no_response:'No response',disputed:'Disputed',check:'Paying by check',aged:'30+ days unpaid',open_invoice:'Not paid yet',review:'Needs payment review'};
+var METODO={card_collected:'Card collected',customer_paid:'Customer paid',reminder_sent:'Reminder sent',contacted:'Contacted',no_contact:'No contact',written_off:'Written off',other:'Other'};
+function razon(r){if(RAZ[r.key])return RAZ[r.key];var l=String(r.label||'Other').toLowerCase();return l.charAt(0).toUpperCase()+l.slice(1)}
+function clave(n){return [String(n&&n.name||''),String(n&&(n.date||n.ts)||''),String(n&&n.text||'')].join('|')}
+
+/* envios que la app ya registro en la factura (misma lectura que «Attempts» del tablero) */
+function envios(inv){
+  var rows=[];if(!inv)return rows;
+  (inv.history||[]).forEach(function(x){
+    var a=String(x&&x.action||'').toLowerCase(),c=String(x&&x.channel||'').toLowerCase(),lab='';
+    if(c==='sms'||a.indexOf('sms')>=0)lab='Text';
+    else if(a==='eml_generated'||c==='email'||a.indexOf('email')>=0||a==='sent'||a.indexOf('resent')>=0)lab='Email';
+    else if(a.indexOf('reminder')>=0)lab='Reminder';
+    else if(a.indexOf('call')>=0||a.indexOf('contact')>=0)lab='Call';
+    if(lab)rows.push({ts:ms(x.ts||x.createdAt),label:lab,by:x.by||''});
+  });
+  rows.sort(function(a,b){return a.ts-b.ts});return rows;
+}
+
+/* ── el modelo: un objeto por caso abierto ── */
+function caso(e){
+  var api=A(),id=String(e.id),r=api.reason(e),inv=null,reales=[],vistas={},notas=[];
+  try{inv=api.inv(e)}catch(_e){}
+  try{reales=api.notes(e)||[]}catch(_e){}
+  reales.forEach(function(n,ix){var x=Object.assign({},n);x._ix=ix;vistas[clave(n)]=1;notas.push(x)});
+  /* lo que va en camino (guardando) o espera en la bandeja de este dispositivo: se ve y cuenta, marcado como pendiente */
+  var extra=(st.vuelo[id]||[]).slice();try{extra=extra.concat(api.pend(id)||[])}catch(_e){}
+  extra.forEach(function(n){var k=clave(n);if(vistas[k])return;vistas[k]=1;var x=Object.assign({},n);x._pend=1;notas.push(x)});
+  notas.sort(function(a,b){return tsN(a)-tsN(b)});
+  var env=envios(inv),ult=null;
+  for(var k=notas.length-1;k>=0;k--){if(notas[k].kind!=='back'){ult=notas[k];break}}
+  var primero=env.length?env[0].ts:0;if(inv&&ms(inv.sentAt)&&(!primero||ms(inv.sentAt)<primero))primero=ms(inv.sentAt);
+  var c={e:e,id:id,nombre:api.customer(e),num:api.invNo(e),monto:Number(api.amount(e))||0,dias:Number(api.age(e))||0,r:r,raz:razon(r),inv:inv,notas:notas,env:env,ult:ult,
+    proc:e.collectionStage==='proceso',tec:String((e.payload||{}).technician||(inv&&inv.technician)||'')};
+  c.vuelve=regreso(notas);c.nRegreso=regreso.nota;
+  c.seguido=notas.length>0||env.some(function(x){return x.ts>primero+60000});
+  c.vence=!c.vuelve||c.vuelve<=hoy();
+  return c;
+}
+function paso(c){
+  if(!c.inv)return {t:'Open',a:'sel'};
+  var k=c.r.key,u=c.ult&&c.ult.kind;
+  if(k==='disputed'||k==='review')return {t:'Review',a:'sel'};
+  if(u==='promised'||k==='pending'||k==='check'||k==='partial')return {t:'Record payment',a:'pay'};
+  if(k==='no_cc')return {t:'Request card',a:'send'};
+  return {t:c.seguido?'Send reminder':'Send request',a:'send'};
+}
+function ultimo(c){
+  var u=c.ult;
+  if(u){var q=u.kind&&K[u.kind]?K[u.kind]:('“'+String(u.text||'').slice(0,60)+(String(u.text||'').length>60?'…':'')+'”');return q+' · '+dia(tsN(u))+(u.name?' · '+u.name:'')}
+  if(c.seguido&&c.env.length){var x=c.env[c.env.length-1];return x.label+' '+dia(x.ts)}
+  return 'No follow-up yet';
+}
+function orden(a,b){
+  if(a.vence!==b.vence)return a.vence?-1:1;
+  if(a.vence){ /* hoy: primero las que tenian fecha (la mas vieja arriba), luego por dias de la factura */
+    if(!!a.vuelve!==!!b.vuelve)return a.vuelve?-1:1;
+    if(a.vuelve&&a.vuelve!==b.vuelve)return a.vuelve<b.vuelve?-1:1;
+    if(a.dias!==b.dias)return b.dias-a.dias;
+    return b.monto-a.monto;
+  }
+  if(a.vuelve!==b.vuelve)return a.vuelve<b.vuelve?-1:1;
+  return b.dias-a.dias;
+}
+function busca(c,q){
+  q=q.toLowerCase();
+  return [c.nombre,c.num,c.raz,c.tec,(c.inv&&c.inv.customerPhone)||'',(c.e.payload||{}).reasonLabel||''].join(' ').toLowerCase().indexOf(q)>=0;
+}
+function facturas(){try{return typeof window.itkGetAllInvoices==='function'?(window.itkGetAllInvoices()||[]):[]}catch(_e){return[]}}
+function pagada(i){try{return String((typeof window.itkDeriveInvoiceStatus==='function'?window.itkDeriveInvoiceStatus(i):i.status)||'').toLowerCase()==='paid'}catch(_e){return String(i.status||'').toLowerCase()==='paid'}}
+/* facturas con saldo, no pagadas, con el seguimiento cerrado y que la lista no muestra */
+function cerradas(casos){
+  var api=A(),enLista={};
+  casos.forEach(function(c){if(c.inv&&c.inv.id!=null)enLista[String(c.inv.id)]=1});
+  return facturas().filter(function(i){
+    if(!i||enLista[String(i.id)])return false;
+    if(!(i.followupResolvedAt||i.paymentFollowupResolved===true))return false;
+    if(pagada(i))return false;
+    return Number(api.bal(i))>0.009;
+  }).sort(function(a,b){return ms(b.followupResolvedAt)-ms(a.followupResolvedAt)});
+}
+function modelo(){
+  var api=A(),casos=(api.open()||[]).map(caso);
+  casos.sort(orden);
+  var m={casos:casos,total:0,hoy:[],luego:[],n:{today:0,nofollow:0,declined:0,no_cc:0}};
+  casos.forEach(function(c){
+    m.total+=c.monto;(c.vence?m.hoy:m.luego).push(c);
+    if(c.vence)m.n.today++;if(!c.seguido)m.n.nofollow++;if(c.r.key==='declined')m.n.declined++;if(c.r.key==='no_cc')m.n.no_cc++;
+  });
+  var t0=new Date();t0.setDate(1);t0.setHours(0,0,0,0);m.cob=0;m.nCob=0;
+  facturas().forEach(function(i){var pa=Number(i&&i.paidAt)||0;if(pa>=t0.getTime()&&pagada(i)){m.cob+=Number(i.amount)||0;m.nCob++}});
+  m.cerr=cerradas(casos);m.cerrTotal=m.cerr.reduce(function(s,i){return s+(Number(api.bal(i))||0)},0);
+  return m;
+}
+function pasa(c){
+  if(st.f==='nofollow')return !c.seguido;
+  if(st.f==='declined')return c.r.key==='declined';
+  if(st.f==='no_cc')return c.r.key==='no_cc';
+  return true;
+}
+
+/* ── pintado ── */
+var ICO={
+  q:'<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+  tel:'<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h3l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 4 5a2 2 0 0 1 2-2z"/></svg>',
+  mail:'<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>',
+  mas:'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>'
+};
+function fila(c){
+  var p=paso(c),sub=[];
+  if(c.num&&c.num!=='—')sub.push('#'+esc(c.num));
+  var env=c.inv?(ms(c.inv.sentAt)||ms(c.inv.createdAt)):ms(c.e.createdAt);if(env)sub.push(esc(dia(env)));
+  if(c.tec)sub.push(esc(c.tec));
+  var sv='';try{if(c.inv&&typeof window.itkMontoSinVerificar==='function'&&window.itkMontoSinVerificar(c.inv))sv=' <span class="chip aviso" title="Check this amount against the invoice before collecting it">amount not verified</span>'}catch(_e){}
+  return '<tr data-row="'+esc(c.id)+'"'+(st.sel===c.id?' class="on"':'')+'>'
+    +'<th scope="row" class="c-nom"><button type="button" data-sel title="'+esc(c.nombre)+'">'+esc(c.nombre)+'</button><div class="c-sub">'+sub.join(' · ')+sv+'</div></th>'
+    +'<td class="c-mon">'+money(c.monto)+'</td>'
+    +'<td class="c-dias"><span'+(c.dias>=60?' class="viejo"':'')+'>'+c.dias+' d</span></td>'
+    +'<td class="c-est"><div class="e1">'+esc(c.raz)+(c.proc?' <span class="chip">In collection</span>':'')+'</div><div class="e2">'+esc(ultimo(c))+'</div></td>'
+    +'<td class="c-paso">'+(c.vence?'<button type="button" data-go="'+p.a+'" data-id="'+esc(c.id)+'">'+p.t+'</button>':'<span class="c-fecha" title="Comes back on this date">'+esc(txt(c.vuelve))+'</span>')+'</td>'
+    +'</tr>';
+}
+function tabla(filas){
+  return '<div class="aspay-tw"><table class="aspay-t"><thead><tr><th scope="col">Customer</th><th scope="col" class="r c-w1">Amount</th><th scope="col" class="c-w2">Age</th><th scope="col">Where it stands</th><th scope="col" class="c-w3">Next step</th></tr></thead><tbody>'
+    +filas.map(fila).join('')+'</tbody></table></div>';
+}
+function seccion(sec,titulo,detalle,filas,vacio,pie){
+  return '<section class="aspay-sec" data-sec="'+sec+'"><div class="aspay-sec-h"><h2>'+titulo+'</h2><span class="aspay-sec-n">'+detalle+'</span></div>'
+    +(filas.length?tabla(filas):'<p class="aspay-vacio">'+vacio+'</p>')+(pie||'')+'</section>';
+}
+function suma(a){return a.reduce(function(s,c){return s+c.monto},0)}
+function cuantas(n){return n+' invoice'+(n===1?'':'s')}
+function lineaTiempo(c){
+  var rows=[],mio=yo(),adm=soyAdmin();
+  c.notas.forEach(function(n){
+    var t=n.kind==='back'?('Come back '+txt(n.next)):(n.kind&&K[n.kind]?K[n.kind]:String(n.text||''));
+    var m=dia(tsN(n))+(n.name?' · '+n.name:'')+(n.kind!=='back'&&esFecha(n.next)?' · back '+txt(n.next):'');
+    rows.push({ts:tsN(n),t:t,m:m,pend:!!n._pend,del:(!n._pend&&n._ix!=null&&(adm||(mio&&n.name===mio)))?n._ix:null,nuevo:true});
+  });
+  c.env.forEach(function(x,ix){rows.push({ts:x.ts,t:ix===0?'Invoice sent':(x.label==='Call'?'Call':x.label+' sent'),m:dia(x.ts)+(x.by?' · '+x.by:'')})});
+  if(c.inv&&ms(c.inv.createdAt))rows.push({ts:ms(c.inv.createdAt)-1,t:'Invoice created',m:dia(ms(c.inv.createdAt))});
+  rows.sort(function(a,b){return b.ts-a.ts});
+  if(!rows.length)return '<p class="s-nada">Nothing recorded yet.</p>';
+  return '<ol class="s-tl">'+rows.map(function(x,ix){
+    return '<li'+(x.pend?' class="pend"':'')+'><span class="dot'+(ix===0?' on':'')+'" aria-hidden="true"></span><div class="tl-c"><div class="tl-t">'+esc(x.t)+'</div><div class="tl-m">'+esc(x.m)+(x.pend?' · <em>not synced yet</em>':'')+'</div></div>'
+      +(x.del!=null?'<button type="button" class="tl-x" data-del="'+x.del+'" aria-label="Delete this entry" title="Delete this entry">×</button>':'')+'</li>';
+  }).join('')+'</ol>';
+}
+function panel(c){
+  var busy=!!st.busy[c.id],dis=busy?' disabled':'',inv=c.inv||{},cli=null;
+  try{if(typeof window.itkFindCustomerByName==='function')cli=window.itkFindCustomerByName(c.nombre)||null}catch(_e){}
+  cli=cli||{};
+  var tel=cli.phone||inv.customerPhone||(c.e.payload||{}).customerPhone||'',mail=cli.email||inv.customerEmail||(c.e.payload||{}).customerEmail||'';
+  var h=hoy(),d1=mas(null,1),d3=mas(null,3),d7=mas(null,7),on='';
+  if(c.vuelve&&c.vuelve>h){
+    var dn=c.nRegreso&&c.nRegreso.d;
+    if((dn===1&&c.vuelve===d1)||(dn===3&&c.vuelve===d3)||(dn===7&&c.vuelve===d7))on=String(dn);
+    else if(c.vuelve===d3)on='3';else if(c.vuelve===d1)on='1';else if(c.vuelve===d7)on='7';else on='pick';
+  }
+  var cuando=!c.vuelve?'No date yet — it stays in today’s list.':(c.vuelve>h?'Comes back '+txt(c.vuelve)+'.':(c.vuelve===h?'Due today.':'Was due '+txt(c.vuelve)+'.'));
+  function chip(v,t){return '<button type="button" data-back="'+v+'" aria-pressed="'+(on===v?'true':'false')+'"'+dis+'>'+t+'</button>'}
+  var sinFac=c.inv?'':' disabled title="This case has no invoice linked"';
+  return '<aside class="aspay-side" data-id="'+esc(c.id)+'" aria-label="Selected invoice">'
+    +'<button type="button" class="s-x" data-x aria-label="Close">×</button>'
+    +'<div class="s-raz">'+esc(c.raz)+' · '+c.dias+' days'+(c.proc?' · in collection':'')+'</div>'
+    +'<h2 class="s-nom">'+esc(c.nombre)+'</h2>'
+    +'<div class="s-inv">'+(c.num&&c.num!=='—'?'Invoice #'+esc(c.num)+' · ':'')+'<b>'+money(c.monto)+'</b></div>'
+    +'<div class="s-con">'+(tel?'<a class="s-tel" href="tel:'+esc(String(tel).replace(/[^\d+]/g,''))+'">'+ICO.tel+esc(tel)+'</a>':'')+(mail?'<a class="s-mail" href="mailto:'+esc(mail)+'">'+ICO.mail+esc(mail)+'</a>':'')
+      +'<button type="button" class="s-liga" data-cust>Customer file</button></div>'
+    +'<h3>What happened?</h3><div class="s-outs">'+KORD.map(function(k){return '<button type="button" data-out="'+k+'"'+dis+'>'+K[k]+'</button>'}).join('')+'</div>'
+    +'<div class="s-go"><button type="button" data-go="send" data-id="'+esc(c.id)+'"'+sinFac+'>Send request</button><button type="button" class="pri" data-go="pay" data-id="'+esc(c.id)+'"'+sinFac+'>Record payment</button></div>'
+    +'<h3>Come back</h3><div class="s-back">'+chip('1','Tomorrow')+chip('3','In 3 days')+chip('7','In a week')+chip('pick','Pick a date')+'</div>'
+    +(st.pick?'<label class="s-fecha">Date<input type="date" data-k="fecha" min="'+h+'"'+dis+'></label>':'')
+    +'<p class="s-vuelve"><b>'+esc(cuando)+'</b>'+(busy?' Saving…':'')+'</p>'
+    +'<p class="s-ayuda">One tap saves who did it and when. The invoice leaves today’s list until its date.</p>'
+    +'<h3>Follow-up so far</h3>'+lineaTiempo(c)
+    +'<div class="s-nota"><label for="aspPayNota">Note</label><div class="s-nota-f"><input id="aspPayNota" type="text" data-k="nota" maxlength="500" placeholder="Anything worth remembering" autocomplete="off"><button type="button" data-nota>Add</button></div></div>'
+    +'<div class="s-pie"><button type="button" class="s-mas" data-menu aria-label="More actions" title="More actions">•••</button><span>Customer 360, PDF, warranty, collection, resolve</span></div>'
+    +'</aside>';
+}
+function vistaCerradas(m){
+  var api=A(),filas=m.cerr.map(function(i){
+    var h=null;(i.history||[]).forEach(function(x){if(x&&x.action==='followup_resolved')h=x});
+    var met=METODO[i.followupResolutionMethod||(h&&h.method)]||'Closed',nota=i.followupResolutionNote||(h&&h.note)||'',quien=(h&&h.by)||'',busy=!!st.reab[String(i.id)];
+    return '<tr data-inv="'+esc(i.id)+'"><th scope="row" class="c-nom"><span class="c-n">'+esc(i.customerName||'Unknown customer')+'</span><div class="c-sub">#'+esc(i.invoiceNumber||'—')+(i.technician?' · '+esc(i.technician):'')+'</div></th>'
+      +'<td class="c-mon">'+money(api.bal(i))+'</td>'
+      +'<td class="c-est"><div class="e1">'+esc(met)+'</div><div class="e2">'+esc('Closed '+dia(ms(i.followupResolvedAt))+(quien?' · '+quien:''))+'</div></td>'
+      +'<td class="c-est"><div class="e2">'+(nota?esc(nota):'No note')+'</div></td>'
+      +'<td class="c-paso"><div class="dos"><button type="button" data-reopen="'+esc(i.id)+'"'+(busy?' disabled':'')+'>Reopen</button><button type="button" class="sec" data-paycl="'+esc(i.id)+'">Record payment</button></div></td></tr>';
+  }).join('');
+  return '<section class="aspay-sec" data-sec="closed"><button type="button" class="aspay-atras" data-volver>← Back to the list</button>'
+    +'<div class="aspay-sec-h"><h2>Follow-up closed, invoice still has a balance</h2><span class="aspay-sec-n">'+cuantas(m.cerr.length)+' · '+money(m.cerrTotal)+'</span></div>'
+    +'<p class="aspay-nota">Someone closed the follow-up with “Resolve / outcome”, but the invoice was never marked paid, so it left the list. <b>Reopen</b> brings it back; <b>Record payment</b> marks it paid if it really was.</p>'
+    +'<div class="aspay-tw"><table class="aspay-t"><thead><tr><th scope="col">Customer</th><th scope="col" class="r c-w1">Balance</th><th scope="col">How it was closed</th><th scope="col">Note</th><th scope="col" class="c-w4"><span class="aspay-vh">Actions</span></th></tr></thead><tbody>'+filas+'</tbody></table></div></section>';
+}
+function arma(m){
+  var q=st.q.trim(),f=q?'all':st.f,lista,cuerpo='',mostr='',sel=null,N=m.casos.length;
+  if(st.cerr&&!m.cerr.length)st.cerr=false;
+  if(st.sel&&!m.casos.some(function(c){return c.id===st.sel})){
+    /* la factura sin caso («invoice:<id>») acaba de recibir su caso real: el elegido es ESE, no «el primero de la lista».
+       (Con la red lenta el caso nuevo aparece antes de que el servidor confirme; sin esto el panel saltaba a otro cliente
+       y el siguiente toque se guardaba en el cliente equivocado.) */
+    var mi=/^invoice:(.+)$/.exec(st.sel),nu=mi?m.casos.filter(function(c){return c.inv&&String(c.inv.id)===mi[1]})[0]:null;
+    if(nu)st.sel=nu.id;else{st.sel=null;if(st.tocado)st.cerrado=true}
+  }
+  if(st.cerr){
+    cuerpo=vistaCerradas(m);
+  }else{
+    if(q){
+      lista=m.casos.filter(function(c){return busca(c,q)});
+      cuerpo=seccion('list','Results',cuantas(lista.length)+' · '+money(suma(lista)),lista,'Nothing matches “'+esc(q)+'”.');
+      mostr='<b>'+lista.length+'</b> of '+N+' match “'+esc(q)+'” · <button type="button" data-limpia>Clear search</button>';
+    }else if(f==='today'){
+      var lg=m.luego,corta=!st.luego&&lg.length>6;
+      lista=m.hoy.concat(corta?lg.slice(0,5):lg);
+      cuerpo=seccion('today','Follow up today',cuantas(m.hoy.length)+' · '+money(suma(m.hoy)),m.hoy,'Nothing to follow up today.')
+        +seccion('later','Coming back later',lg.length?(cuantas(lg.length)+' · they leave today’s list until their date'):'none yet',corta?lg.slice(0,5):lg,'When you log a follow-up, the invoice waits here until its date.',
+          corta?'<button type="button" class="aspay-vermas" data-luego>Show all '+lg.length+'</button>':'');
+    }else{
+      lista=m.casos.filter(pasa);
+      var tit={nofollow:'No follow-up yet',declined:'Card declined',no_cc:'No card on file',all:'All open invoices'}[f];
+      cuerpo=seccion('list',tit,cuantas(lista.length)+' · '+money(suma(lista)),lista,'None right now.');
+      mostr=f==='all'?('All '+N+' open invoices · <button type="button" data-f="today">Back to today</button>'):('Showing <b>'+lista.length+'</b> of '+N+' · <button type="button" data-all>Show all '+N+'</button>');
+    }
+    /* en pantalla ancha siempre hay un caso elegido (el primero visible); en telefono, solo el que se toca */
+    if(!st.sel&&ancho()&&!st.cerrado&&lista.length)st.sel=lista[0].id;
+    if(st.sel)sel=m.casos.filter(function(c){return c.id===st.sel})[0]||null;
+  }
+  function num(k,t,s){return '<button type="button" class="aspay-n" data-f="'+k+'" aria-pressed="'+(!q&&!st.cerr&&st.f===k?'true':'false')+'"><span class="aspay-n-num">'+m.n[k]+'</span><span class="aspay-n-tit">'+t+'</span><span class="aspay-n-sub">'+s+'</span></button>'}
+  var lst=(function(){try{return localStorage.getItem(LS)==='board'}catch(_e){return false}})();
+  /* el encabezado de la app ya dice «Payments» y la fecha: aqui solo se repiten cuando ese encabezado no esta a la vista */
+  var conHdr=(function(){try{var h=document.getElementById('aspAHdrT');return !!(h&&h.offsetParent&&/\S/.test(h.textContent||''))}catch(_e){return false}})();
+  var top='<header class="aspay-top'+(conHdr?' con-hdr':'')+'"><div class="aspay-tit"><h1 class="aspay-h1">Payments</h1>'
+    +'<p class="aspay-sub">'+(conHdr?'':esc(new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'}))+' · ')+'<b>'+N+'</b> to collect · <b>'+money(m.total)+'</b> · Collected this month <b>'+money(m.cob)+'</b> ('+m.nCob+')'
+    +(m.cerr.length?' · <button type="button" class="aspay-cerr" data-m="closed">'+m.cerr.length+' closed with a balance · '+money(m.cerrTotal)+'</button>':'')+'</p></div>'
+    +'<div class="aspay-acc"><div class="aspay-seg" role="group" aria-label="View"><button type="button" data-ver="list" aria-pressed="'+(lst?'false':'true')+'">List</button><button type="button" data-ver="board" aria-pressed="'+(lst?'true':'false')+'">Board</button></div>'
+    +'<div class="aspay-mas"><button type="button" data-more aria-haspopup="true" aria-expanded="'+(st.menu?'true':'false')+'">More</button>'
+    +(st.menu?'<div class="aspay-menu" role="menu"><button type="button" role="menuitem" data-m="war">Warranty calculator</button><button type="button" role="menuitem" data-m="arch">Invoice archive (paid)</button><button type="button" role="menuitem" data-m="batch">Batch emails (on the board)</button><button type="button" role="menuitem" data-m="closed"'+(m.cerr.length?'':' disabled')+'>Closed with a balance ('+m.cerr.length+')</button></div>':'')+'</div>'
+    +'<button type="button" class="aspay-new" data-new>'+ICO.mas+'New invoice</button></div></header>';
+  var nums='<div class="aspay-nums">'+num('today','Follow up today','Due, or no date yet')+num('nofollow','No follow-up yet','Not contacted yet')+num('declined','Card declined','Ask for a new card')+num('no_cc','No card on file','Ask how they’ll pay')
+    +'<label class="aspay-q">'+ICO.q+'<span class="aspay-vh">Search customer or invoice</span><input type="search" data-k="q" placeholder="Search customer or invoice" autocomplete="off"></label></div>';
+  return top+nums+(mostr?'<p class="aspay-mostr">'+mostr+'</p>':'')
+    +'<div class="aspay-cuerpo'+(st.cerr?' solo':'')+'"><div class="aspay-lista">'+cuerpo+'</div>'
+    +(st.cerr?'':(sel?panel(sel):'<div class="aspay-hint">Select an invoice to log what happened and when to come back to it.</div>'))+'</div>';
+}
+function pinta(){
+  var pg=document.getElementById('pg8');if(!pg)return;
+  var main=document.getElementById('aspPayMain');
+  /* solo se retira lo del tablero; la franja de Cobros y cualquier aviso de otros modulos se quedan */
+  Array.prototype.slice.call(pg.children).forEach(function(n){if(n!==main&&((n.classList&&n.classList.contains('pf20'))||n.id==='cbTools'||n.id==='cabHeader'||n.id==='cabInline'||n.id==='pf25ViewWrap'))n.remove()});
+  if(!main){main=document.createElement('main');main.id='aspPayMain';main.className='aspay';main._h='';pg.appendChild(main);cablea(main);try{if(typeof ResizeObserver==='function')new ResizeObserver(remide).observe(main)}catch(_e){}}
+  mide(main);
+  if(tecnico()){var ct='<header class="aspay-top"><div class="aspay-tit"><h1 class="aspay-h1">Payments</h1><p class="aspay-sub">This section is for the office.</p></div></header>';if(main._h!==ct){main.innerHTML=ct;main._h=ct}return}
+  if(!A()||typeof window.pfOfficialPaymentPool!=='function'){var c='<header class="aspay-top"><div class="aspay-tit"><h1 class="aspay-h1">Payments</h1><p class="aspay-sub">Loading payments…</p></div></header>';if(main._h!==c){main.innerHTML=c;main._h=c}return}
+  var html=arma(modelo());
+  if(html===main._h){escribe(main);return}
+  /* lo que se estaba escribiendo sobrevive al repintado: foco, cursor y la posicion de las listas */
+  var a=document.activeElement,k=(a&&main.contains(a)&&a.getAttribute)?a.getAttribute('data-k'):null,p0=null,p1=null,sc=[],foco=null;
+  /* con teclado: el boton que tenia el foco lo conserva despues de repintar (se busca el mismo por su atributo y su fila) */
+  try{
+    if(a&&!k&&main.contains(a)&&a.getAttribute){
+      var AT=['data-out','data-back','data-f','data-ver','data-go','data-m','data-sel','data-more','data-nota','data-all','data-luego','data-reopen','data-paycl','data-new','data-menu','data-cust'],fr=a.closest('tr[data-row],tr[data-inv]'),ctx=a.closest('.aspay-side')?'.aspay-side ':'';
+      if(fr)ctx='tr['+(fr.hasAttribute('data-row')?'data-row':'data-inv')+'="'+String(fr.getAttribute('data-row')||fr.getAttribute('data-inv')).replace(/["\\]/g,'\\$&')+'"] ';
+      for(var q=0;q<AT.length;q++){if(a.hasAttribute(AT[q])){var v=a.getAttribute(AT[q]);foco=ctx+'['+AT[q]+(v?'="'+String(v).replace(/["\\]/g,'\\$&')+'"':'')+']';break}}
+    }
+  }catch(_e){foco=null}
+  try{if(k){p0=a.selectionStart;p1=a.selectionEnd}}catch(_e){}
+  Array.prototype.slice.call(main.querySelectorAll('.aspay-tw,.aspay-side')).forEach(function(n,ix){sc[ix]=[n.scrollLeft,n.scrollTop]});
+  main.innerHTML=html;main._h=html;
+  escribe(main);
+  Array.prototype.slice.call(main.querySelectorAll('.aspay-tw,.aspay-side')).forEach(function(n,ix){if(sc[ix]){n.scrollLeft=sc[ix][0];n.scrollTop=sc[ix][1]}});
+  if(k){var n=main.querySelector('[data-k="'+k+'"]');if(n){try{n.focus({preventScroll:true});if(p0!=null&&n.setSelectionRange&&n.type!=='date')n.setSelectionRange(p0,p1)}catch(_e){}}}
+  else if(foco){try{var nf=main.querySelector(foco);if(nf&&!nf.disabled)nf.focus({preventScroll:true})}catch(_e){}}
+}
+/* los valores de los campos no van en el HTML (asi teclear no obliga a repintar): se ponen aqui */
+function escribe(main){
+  var q=main.querySelector('input[data-k="q"]');if(q&&q.value!==st.q)q.value=st.q;
+  var n=main.querySelector('input[data-k="nota"]');if(n&&n.value!==st.draft)n.value=st.draft;
+}
+
+/* ── acciones ── */
+function elegido(){var id=st.sel;if(!id)return null;var api=A(),e=(api.open()||[]).filter(function(x){return String(x.id)===id})[0];return e?caso(e):null}
+function guarda(id,nota,dicho){
+  if(st.busy[id])return Promise.resolve(null);
+  st.busy[id]=1;(st.vuelo[id]=st.vuelo[id]||[]).push(nota);pinta();
+  var p;try{p=A().saveNote(id,nota)}catch(err){p=Promise.reject(err)}
+  return Promise.resolve(p).then(function(r){return r||{ok:false}},function(err){console.error('[Payments list] save',err);return {ok:false,error:err}}).then(function(r){
+    delete st.busy[id];delete st.vuelo[id];
+    if(r.id&&String(r.id)!==String(id)&&st.sel===id)st.sel=String(r.id);   /* la factura sin caso ya tiene su caso */
+    if(r.ok)aviso(dicho||'Saved ✓');
+    else if(r.queued)aviso('Kept on this device · will sync when the connection returns','warn');
+    else aviso('Could not save · '+String((r.error&&r.error.message)||'error').slice(0,100),'err');
+    pinta();return r;
+  });
+}
+function nueva(extra){var n={name:yo()||'User',text:'',date:new Date().toISOString()};Object.keys(extra).forEach(function(k){if(extra[k]!==undefined)n[k]=extra[k]});return n}
+function toca(kind){
+  var c=elegido();if(!c||!K[kind]||st.busy[c.id])return;
+  if(!yo()){aviso('Login first','err');return}
+  /* si ya tenia una fecha futura se respeta; si no, vuelve en 3 dias */
+  var sigue=c.vuelve&&c.vuelve>hoy(),n=nueva({text:K[kind],kind:kind,next:sigue?undefined:mas(null,3),d:sigue?undefined:3});
+  return guarda(c.id,n,K[kind]+' · comes back '+txt(sigue?c.vuelve:n.next));
+}
+function vuelveEn(v){
+  var c=elegido();if(!c||st.busy[c.id])return;
+  if(!yo()){aviso('Login first','err');return}
+  var f,d;
+  if(v==='1'||v==='3'||v==='7'){d=Number(v);f=mas(null,d)}else{f=v;d=undefined}
+  if(!esFecha(f)){aviso('Pick a valid date','warn');return}
+  if(f===c.vuelve){st.pick=false;pinta();return}   /* ya tiene esa fecha: no se guarda una entrada repetida */
+  st.pick=false;
+  return guarda(c.id,nueva({text:'Come back '+txt(f),kind:'back',next:f,d:d}),'Comes back '+txt(f));
+}
+function notaLibre(){
+  var c=elegido(),t=String(st.draft||'').trim();if(!c||!t||st.busy[c.id])return;
+  if(!yo()){aviso('Login first','err');return}
+  st.draft='';
+  return guarda(c.id,nueva({text:t}),'Note added ✓');
+}
+function motor(){var pg=document.getElementById('pg15');if(pg)pg.classList.add('pf10-engine')}
+function reabre(invId){
+  var i=facturas().filter(function(x){return String(x.id)===String(invId)})[0];if(!i||st.reab[String(invId)])return;
+  if(typeof window.itkUpdateInvoiceData!=='function'){aviso('Invoices are still loading','warn');return}
+  st.reab[String(invId)]=1;pinta();
+  var hist=(Array.isArray(i.history)?i.history.slice():[]);hist.push({action:'followup_reopened',by:yo()||'User',ts:Date.now()});
+  /* null borra el campo (asi lo trata la base de facturas); el metodo y la nota del cierre quedan en el historial */
+  return Promise.resolve().then(function(){return window.itkUpdateInvoiceData(i.id,{followupResolvedAt:null,paymentFollowupResolved:null,history:hist})}).then(function(){
+    delete st.reab[String(invId)];aviso((i.customerName||'Invoice')+' is back in the list ✓');pinta();
+  },function(err){delete st.reab[String(invId)];console.error('[Payments list] reopen',err);aviso('Could not reopen · '+String((err&&err.message)||'error').slice(0,100),'err');pinta()});
+}
+function ver(v){
+  v=v==='board'?'board':'list';
+  try{localStorage.setItem(LS,v)}catch(_e){}
+  st.menu=false;
+  if(v==='board'){var m=document.getElementById('aspPayMain');if(m)m.remove();try{if(typeof window.pf20Render==='function')window.pf20Render(true)}catch(_e){}}
+  else pinta();
+}
+/* los tecnicos no ven dinero: no tienen la pestaña, y si algo llama a showTab(8) igual caen aqui (nunca en el tablero) y no se pinta nada */
+function tecnico(){try{return typeof currentUser!=='undefined'&&!!currentUser&&currentUser.role==='tech'}catch(_e){return false}}
+function lista(){if(tecnico())return true;try{return localStorage.getItem(LS)!=='board'}catch(_e){return true}}
+
+function cablea(main){
+  main.addEventListener('click',function(ev){
+    var t=ev.target,b=t.closest&&t.closest('button,[data-row]');if(!b||!main.contains(b))return;
+    var g=function(a){return b.getAttribute(a)},fila=t.closest('tr[data-row]');
+    if(b.disabled)return;
+    if(b.hasAttribute('data-go')){
+      var id=g('data-id'),a=g('data-go');
+      if(a==='sel'){st.sel=id;st.tocado=true;st.cerrado=false;st.pick=false;pinta();return}
+      try{if(a==='pay')window.pf20Payment(id);else window.pf20Contact(id)}catch(err){console.error(err)}
+      return;
+    }
+    if(b.hasAttribute('data-f')){st.f=g('data-f');st.q='';st.cerr=false;st.luego=false;st.sel=null;st.tocado=false;st.cerrado=false;pinta();return}
+    if(b.hasAttribute('data-all')){st.f='all';st.q='';st.sel=null;st.tocado=false;st.cerrado=false;pinta();return}
+    if(b.hasAttribute('data-limpia')){st.q='';pinta();return}
+    if(b.hasAttribute('data-luego')){st.luego=true;pinta();return}
+    if(b.hasAttribute('data-ver')){ver(g('data-ver'));return}
+    if(b.hasAttribute('data-more')){st.menu=!st.menu;pinta();return}
+    if(b.hasAttribute('data-new')){try{window.pf20New()}catch(err){console.error(err)}return}
+    if(b.hasAttribute('data-m')){
+      var m=g('data-m');st.menu=false;
+      if(m==='closed'){st.cerr=true;st.sel=null;pinta();return}
+      pinta();
+      try{
+        if(m==='war')window.pf20Warranty();
+        else if(m==='arch')window.pf20Archive();
+        else if(m==='batch'){ver('board');setTimeout(function(){try{if(!document.querySelector('#pg8 .pf32-selectmode.on')&&typeof window.pf32ToggleSelectionMode==='function')window.pf32ToggleSelectionMode()}catch(_e){}},350)}
+      }catch(err){console.error(err)}
+      return;
+    }
+    if(b.hasAttribute('data-volver')){st.cerr=false;st.tocado=false;st.cerrado=false;pinta();return}
+    if(b.hasAttribute('data-reopen')){reabre(g('data-reopen'));return}
+    if(b.hasAttribute('data-paycl')){motor();try{window.openPaymentModal(g('data-paycl'))}catch(err){console.error(err)}return}
+    if(b.hasAttribute('data-out')){toca(g('data-out'));return}
+    if(b.hasAttribute('data-back')){var v=g('data-back');if(v==='pick'){st.pick=!st.pick;pinta();var i=main.querySelector('input[data-k="fecha"]');if(i){try{i.focus()}catch(_e){}}}else vuelveEn(v);return}
+    if(b.hasAttribute('data-del')){var c=elegido();if(c){try{A().delNote(c.id,Number(g('data-del')))}catch(err){console.error(err)}}return}
+    if(b.hasAttribute('data-nota')){notaLibre();return}
+    if(b.hasAttribute('data-cust')){if(st.sel){try{window.pf20OpenCustomer(st.sel)}catch(err){console.error(err)}}return}
+    if(b.hasAttribute('data-menu')){if(st.sel){try{window.pf20Menu({preventDefault:function(){},stopPropagation:function(){},currentTarget:b},st.sel)}catch(err){console.error(err)}}return}
+    if(b.hasAttribute('data-x')){st.sel=null;st.cerrado=true;st.pick=false;pinta();return}
+    if(fila){st.sel=fila.getAttribute('data-row');st.tocado=true;st.cerrado=false;st.pick=false;pinta();return}
+  });
+  main.addEventListener('input',function(ev){
+    var k=ev.target.getAttribute&&ev.target.getAttribute('data-k');
+    if(k==='q'){st.q=ev.target.value;st.sel=null;st.tocado=false;st.cerrado=false;pinta()}
+    else if(k==='nota'){st.draft=ev.target.value}
+  });
+  main.addEventListener('change',function(ev){
+    var k=ev.target.getAttribute&&ev.target.getAttribute('data-k');
+    if(k==='fecha'&&ev.target.value)vuelveEn(ev.target.value);
+  });
+  main.addEventListener('keydown',function(ev){
+    var k=ev.target.getAttribute&&ev.target.getAttribute('data-k');
+    if(k==='nota'&&ev.key==='Enter'){ev.preventDefault();notaLibre()}
+    else if(ev.key==='Escape'&&st.menu){st.menu=false;pinta()}
+  });
+}
+/* el menu «More» se cierra al tocar fuera */
+document.addEventListener('click',function(ev){
+  if(!st.menu)return;var t=ev.target;
+  if(t&&t.closest&&(t.closest('[data-more]')||t.closest('.aspay-menu')))return;
+  st.menu=false;if(lista()&&document.getElementById('aspPayMain'))pinta();
+});
+/* al cruzar el ancho en que cabe el panel al lado, se repinta (cambia si hay un caso elegido de entrada) */
+var rz=null;function remide(){if(rz)return;rz=setTimeout(function(){rz=null;var pg=document.getElementById('pg8'),m=document.getElementById('aspPayMain');if(m&&lista()&&pg&&pg.classList.contains('show')&&mide(m))pinta()},150)}
+window.addEventListener('resize',remide);
+
+window.aspPay={lista:lista,pinta:pinta,ver:ver,calc:{hoy:hoy,mas:mas,txt:txt,regreso:function(n){return regreso(n)},esFecha:esFecha},_st:st};
+})();
+</script>
 <style id="dailyBillingSprintWindowV27">
 /* v27 — Billing Sprint behaves like a stable desktop work window. */
 #bsOv{

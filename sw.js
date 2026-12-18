@@ -33,7 +33,7 @@ try{
  * To force update: bump CACHE_VERSION below.
  */
 
-const CACHE_VERSION = "v3.7.1";  // 18 dic 2026 · las facturas viven en TECH-TICKETS (mudanza desde el Invoice Tracker) · My Apps retirado
+const CACHE_VERSION = "v3.8.0";  // 18 dic 2026 · Payments, easier: la lista de cobros, seguimiento de un toque, menos cosas arriba, Closed with a balance
 const CACHE_NAME = "aspen-spas-" + CACHE_VERSION;
 
 // Cap for runtime-cached entries (fonts, images, CDN extras). The app-shell
