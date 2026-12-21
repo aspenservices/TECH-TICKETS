@@ -33,7 +33,7 @@ try{
  * To force update: bump CACHE_VERSION below.
  */
 
-const CACHE_VERSION = "v3.8.0";  // 18 dic 2026 · Payments, easier: la lista de cobros, seguimiento de un toque, menos cosas arriba, Closed with a balance
+const CACHE_VERSION = "v3.10.0";  // 21 dic 2026 · Scores: panel del bono por técnico (avatar, qué le falta, aprobar), uniforme solo fallas, pedir permiso cuenta como tarde; incluye 3.9.0
 const CACHE_NAME = "aspen-spas-" + CACHE_VERSION;
 
 // Cap for runtime-cached entries (fonts, images, CDN extras). The app-shell

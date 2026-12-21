@@ -7536,7 +7536,7 @@ var STAFF_REQUIRED=true;   // v1.11.1 — candado activo: la app confía solo en
    El SW anuncia la suya por SW_ACTIVATED y abajo se comparan: si difieren,
    hay una mezcla de versiones instalada (el dolor de siempre: sw v1.9.x con
    index "v1.11.x"). Se acabaron los números paralelos por feature. */
-var APP_VERSION="3.8.0";
+var APP_VERSION="3.10.0";
 var BUILD_DATE="2026-11-03";
 /* v2.90.0 — LA regla de «termino en vuelta» (no se termino, o la oficina la movio). `status` cambia si alguien
    edita el reporte; el vinculo a la vuelta (`reschedDispatchId` en el REPORTE) no. Una cita (dispatch) vieja que
@@ -25169,7 +25169,7 @@ function _techSpaHistoryHTML(t){
       +'<div style="min-width:0"><div style="font-size:var(--fs-base);color:var(--i1);font-weight:600">'+esc(vt)+(who?' \u2014 '+esc(who):'')+'</div>'
       +(sub?'<div style="font-size:var(--fs-sm);color:var(--i3);line-height:1.4">'+esc(sub)+'</div>':'')+'</div></div>';
   }).join("");
-  return '<div class="dt-sec"><div class="dt-sec-t">\uD83E\uDDF0 '+L2("Historial del spa","Spa history")+'</div>'
+  return '<div class="dt-sec" data-asp-spahist="1"><div class="dt-sec-t">\uD83E\uDDF0 '+L2("Historial del spa","Spa history")+'</div>'
     +'<div style="background:var(--cd);border:1px solid var(--ln);border-radius:10px;padding:2px 12px">'+items+'</div></div>';
 }
 // Office one-tap: open the satisfaction-link modal straight from a ticket (no Customer 360 needed).
@@ -25360,7 +25360,7 @@ function openTktDetail(id){
   try{if(typeof _paymentAlertBannerHTML==="function")h+=_paymentAlertBannerHTML(t)}catch(_e){}
   try{if(typeof _c360PartWarrantyAlert==="function")h+=_c360PartWarrantyAlert(t)}catch(_e){}
   try{if(typeof _checkInPanelHTML==="function")h+=_checkInPanelHTML(t)}catch(_e){}
-  try{if(typeof _aspCierreTardeNota==="function")h+=_aspCierreTardeNota(t)}catch(_e){}   /* v3.6.0 */
+  try{if(typeof _aspCierreTardeNota==="function")h+='<div data-asp-tarde-nota="1">'+_aspCierreTardeNota(t)+'</div>'}catch(_e){}   /* v3.6.0 · v3.9.0: en su caja, para repintarla sola */
   try{if(typeof _dtSummaryChips==="function")h+=_dtSummaryChips(t)}catch(_e){}
   try{if(typeof _reportedFoundHTML==="function")h+=_reportedFoundHTML(t)}catch(_e){}
   try{if(typeof _visitWarrantyEditorHTML==="function")h+=_visitWarrantyEditorHTML(t)}catch(_e){}
@@ -25602,7 +25602,7 @@ function openTktDetail(id){
   if(_isTechView){
     var _wl=(typeof _warrantyLabelForTicket==="function"?_warrantyLabelForTicket(t):((t.warranty&&t.warranty.label)?String(t.warranty.label):""));
     var _wCov=_wl&&_wl!=="N/W"&&!/no\s*warranty/i.test(_wl);
-    h+='<div class="dt-sec"><div class="dt-sec-t">🛁 Spa Info</div>';
+    h+='<div class="dt-sec" data-asp-spainfo="1"><div class="dt-sec-t">🛁 Spa Info</div>';
     if(_spa)h+='<div class="notes" style="min-height:60px;font-size:var(--fs-base);background:#f0f7ff;border-left:3px solid var(--ac);white-space:pre-wrap">'+esc(_spa)+'</div>'+_spaHeredadoHTML(_spaR,false);
     if(_wl)h+='<div style="margin-top:8px"><span style="display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:9px;font-weight:800;font-size:var(--fs-sm);'+(_wCov?'background:var(--c-success-bg);color:var(--c-success-fg)':'background:var(--c-ash);color:var(--i2)')+'">\uD83D\uDEE1\uFE0F '+esc(_wl)+'</span></div>';
     h+='<button onclick="showTab(10)" style="margin-top:10px;display:inline-flex;align-items:center;gap:6px;color:var(--c-info-strong);font-weight:800;font-size:var(--fs-sm);border:1.5px dashed var(--c-info-strong);border-radius:9px;padding:7px 11px;background:#fff;cursor:pointer">\uD83D\uDCD6 '+L2("Guía de diagnóstico","Diagnostic guide")+'</button>';
@@ -25610,7 +25610,7 @@ function openTktDetail(id){
     h+='</div>';
     try{if(typeof _techSpaHistoryHTML==="function")h+=_techSpaHistoryHTML(t)}catch(_e){}
   }else{
-    h+='<div class="dt-sec"><div class="dt-sec-t">🛁 Spa Info</div>';
+    h+='<div class="dt-sec" data-asp-spainfo="1"><div class="dt-sec-t">🛁 Spa Info</div>';
     h+='<textarea id="tktDetailSpaDesc" class="notes" style="min-height:80px;font-size:var(--fs-base);background:#f0f7ff;border-left:3px solid var(--ac)" onblur="saveTktSpaDesc(\''+t.id+'\')">'+esc(_spa)+'</textarea>';
     h+=_spaHeredadoHTML(_spaR,true);   // v2.86.2
     h+='<div style="font-size:var(--fs-xs);color:var(--i3);margin-top:2px">Spa description auto-saves when you tap away</div>';
@@ -27614,7 +27614,7 @@ function _c360PaymentTabHTML(c){
       +'<div class="pf28-c360-main"><b>Invoice #'+esc(i.invoiceNumber||"—")+'</b><span>'+esc(i.serviceDate||"No service date")+'</span></div>'
       +'<div class="pf28-c360-state"><span class="c360pay-status">'+esc(st)+'</span>'+(_reason?'<small>'+esc(_reason)+'</small>':'')+'</div>'
       +'<div class="pf28-c360-money"><small>Balance</small><strong>'+_c360PayMoney(_bal||amt)+'</strong><em>Invoice '+_c360PayMoney(amt)+'</em></div>'
-      +'<div class="pf28-c360-actions">'+(st!=="paid"?'<button class="qb-cust-btn primary" onclick="_c360PayContact(\''+rid+'\')">Send payment request</button>':'')+'<button class="qb-cust-btn" onclick="_c360PayPayment(\''+rid+'\')">Payment</button><button class="qb-cust-btn" onclick="_c360PayOpenInvoice(\''+rid+'\')">Edit</button></div></div>';
+      +'<div class="pf28-c360-actions"'+(aspFichaSoloLectura()?' hidden style="display:none!important"':'')+'>'+(st!=="paid"?'<button class="qb-cust-btn primary" onclick="_c360PayContact(\''+rid+'\')">Send payment request</button>':'')+'<button class="qb-cust-btn" onclick="_c360PayPayment(\''+rid+'\')">Payment</button><button class="qb-cust-btn" onclick="_c360PayOpenInvoice(\''+rid+'\')">Edit</button></div></div>';
   });
   h+='</div></section>';
 
@@ -27630,12 +27630,15 @@ function _c360PaymentTabHTML(c){
   return h;
 }
 function _c360PayContact(id){
+  if(_aspFichaNiega())return;   /* v3.9.0 */
   try{var pg=document.getElementById("pg15");if(pg)pg.classList.add("pf10-engine");if(typeof window.openSendModal==="function")window.openSendModal(id)}catch(e){console.warn(e)}
 }
 function _c360PayPayment(id){
+  if(_aspFichaNiega())return;   /* v3.9.0 */
   try{var pg=document.getElementById("pg15");if(pg)pg.classList.add("pf10-engine");if(typeof window.openPaymentModal==="function")window.openPaymentModal(id)}catch(e){console.warn(e)}
 }
 function _c360PayOpenInvoice(id){
+  if(_aspFichaNiega())return;   /* v3.9.0 */
   try{var pg=document.getElementById("pg15");if(pg)pg.classList.add("pf10-engine");if(typeof window.openEditModal==="function")window.openEditModal(id)}catch(e){console.warn(e)}
 }
 function _c360PayWarranty(name){
@@ -27784,7 +27787,7 @@ function qbCustRenderDetail(customers){
 
   // ── ACTION BAR
   h+='<div class="qb-cust-action-bar">';
-  h+='<button class="qb-cust-btn primary" onclick="custSaveInfo()">'+icon("save",14)+' Save Customer Info</button>';
+  if(!aspFichaSoloLectura())h+='<button class="qb-cust-btn primary" onclick="custSaveInfo()">'+icon("save",14)+' Save Customer Info</button>';   /* v3.9.0 */
   // AUDIT ADDITION Jun 2026: admin-only merge — folds this customer's tickets
   // into another customer (fixes historical duplicate cards created before the
   // identity fixes; uses the same batch-rename pattern as custSaveInfo).
@@ -27792,7 +27795,7 @@ function qbCustRenderDetail(customers){
     h+='<button class="qb-cust-btn" onclick="custMergeStart()">⇄ Merge into another customer…</button>';
     h+='<div id="custMergePanel"></div>';
   }
-  h+='<button class="qb-cust-btn brand" onclick="custCreateTicket()">+ Schedule Service Call</button>';
+  if(!aspFichaSoloLectura())h+='<button class="qb-cust-btn brand" onclick="custCreateTicket()">+ Schedule Service Call</button>';   /* v3.9.0 */
   h+='<button class="qb-cust-btn" data-n="'+esc(c.name)+'" data-d="'+esc(c.lastDate||"")+'" onclick="_satisfLinkModal(this.dataset.n,this.dataset.d)">\uD83D\uDCCB Satisfaction link</button>';
   if(c.phone)h+='<a class="qb-cust-btn" href="tel:'+esc(c.phone)+'">'+icon("phone",13)+' Call</a>';
   if(fullAddr)h+='<a class="qb-cust-btn" href="https://maps.apple.com/?q='+encodeURIComponent(fullAddr)+'" target="_blank">'+icon("map-pin",13)+' Map</a>';
@@ -27855,8 +27858,9 @@ function qbCustRenderDetail(customers){
     }
   }else if(qbCustTab==="spa"){
     h+='<div style="margin-bottom:8px;font-size:var(--fs-sm);color:var(--i3);font-weight:600;text-transform:uppercase;letter-spacing:.5px">🛁 Spa / Equipment Description</div>';
-    h+='<textarea id="custSpaDescEdit" class="qb-spa-desc-box" placeholder="Spa model, serial number, jets, equipment details, install date, color...">'+esc(spaDesc||"")+'</textarea>';
-    h+='<div style="margin-top:10px"><button class="qb-cust-btn primary" onclick="custSaveSpaDesc()">'+icon("save",14)+' Save Spa Description</button><span class="qb-saved-flash" id="qbSpaSavedFlash">✓ Saved on all tickets</span></div>';
+    var _roF=aspFichaSoloLectura();   /* v3.9.0 — el técnico la lee; no la edita */
+    h+='<textarea id="custSpaDescEdit" class="qb-spa-desc-box"'+(_roF?' readonly':'')+' placeholder="'+(_roF?'':'Spa model, serial number, jets, equipment details, install date, color...')+'">'+esc(spaDesc||"")+'</textarea>';
+    if(!_roF)h+='<div style="margin-top:10px"><button class="qb-cust-btn primary" onclick="custSaveSpaDesc()">'+icon("save",14)+' Save Spa Description</button><span class="qb-saved-flash" id="qbSpaSavedFlash">✓ Saved on all tickets</span></div>';
     // AUTO-WARRANTY panel: parse the description, compute warranty status using
     // the same rules as the ticket form (gWT/gLabWT). Catches human error like
     // tickets marked N/W when the spa is clearly still under coverage.
@@ -27877,6 +27881,7 @@ function qbCustRenderDetail(customers){
 
  // no longer used; right pane is rendered by qbCustRenderDetail
 async function custSaveSpaDesc(){
+  if(_aspFichaNiega())return;   /* v3.9.0 — ficha de solo lectura para el técnico */
   if(!db||!selectedCustKey)return;
   var el=document.getElementById("custSpaDescEdit");
   if(!el)return;
@@ -27908,6 +27913,7 @@ function getCustData(name){if(!name)return null;var allTkts=[...active,...done];
 var gkey=(typeof _custGroupKey==="function"?_custGroupKey(name):"")||name.trim().toLowerCase();
 var c={phone:"",phone2:"",email:"",address:"",city:"",zip:"",zone:"",spaDesc:"",notes:""};var found=false;allTkts.forEach(function(t){var tk=(typeof _custGroupKey==="function"?_custGroupKey(t.customer||""):"")||(t.customer||"").trim().toLowerCase();if(tk!==gkey||!tk)return;found=true;if(t.phone&&!c.phone)c.phone=t.phone;if(t.phone2&&!c.phone2)c.phone2=t.phone2;if(t.email&&!c.email)c.email=t.email;if(t.address&&!c.address)c.address=t.address;var _ec=effectiveCity(t);if(_ec&&!c.city)c.city=_ec;if(t.zip&&!c.zip)c.zip=t.zip;var _ez=effectiveZone(t);if(_ez&&!c.zone)c.zone=_ez;if(t.spaDesc&&!c.spaDesc)c.spaDesc=t.spaDesc;if(t.notes&&t.notes.length>c.notes.length)c.notes=t.notes});return found?c:null}
 async function custSaveInfo(){
+  if(_aspFichaNiega())return;   /* v3.9.0 — ficha de solo lectura para el técnico */
   if(!db||!selectedCustKey)return;
   var nameEl=document.getElementById("custName");
   var newName=nameEl?nameEl.value.trim():"";
@@ -28008,6 +28014,7 @@ function custTogglePhone2(show){
   else{row.style.display="none";row.setAttribute("hidden","");add.style.display="";add.removeAttribute("hidden");var p=document.getElementById("custPhone2");if(p)p.value=""}
 }
 async function custCreateTicket(){
+  if(_aspFichaNiega())return;   /* v3.9.0 — ficha de solo lectura para el técnico */
   if(!db||!selectedCustKey)return;
   var allTkts=[...active,...done];
   // AUDIT FIX (May 2026 — Alberto's bug report): selectedCustKey is now a
@@ -29907,6 +29914,7 @@ function _stopCheckOutReminderPoll(){
      (_stripForeignVisitEvidence). Pasado ese día los botones ya no sirven para esa visita; en su lugar el
      técnico la CIERRA TARDE (decisión de Alberto): queda escrito quién y cuándo, la oficina lo ve y con eso el
      reporte se puede enviar. No se inventa ninguna hora de llegada ni de salida.
+     v3.9.0 (21 dic) — ya no la cierra solo: PIDE PERMISO y la oficina autoriza (ver «PERMISO PARA EL REPORTE ATRASADO»).
    · El cierre tardío vale para la fecha en que se hizo: si la visita se mueve a otro día, deja de contar.
    · La oficina (admin / organizer) no queda bloqueada: captura por los técnicos y no está en la casa del
      cliente. Un admin en Modo campo es técnico para esta regla. */
@@ -29919,40 +29927,167 @@ function _aspVisitaAbiertaHoy(ticketId){
   try{ var hoy=_aspHoyD(); if(hoy<CHECKIN_ENFORCE_FROM_DATE||!currentUser) return null;
     return [...active].find(function(x){ return x&&x.id!==ticketId&&x.date===hoy&&_ticketIsCheckedIn(x)&&x.checkInBy===currentUser.name&&!!_checkInPanelHTML0(x) })||null }catch(_e){ return null }
 }
+/* ═══ v3.9.0 · PERMISO PARA EL REPORTE ATRASADO (Alberto, 21 dic 2026) ═══════════════════════════════════════════
+   El cierre tardío ya no lo hace el técnico solo: PIDE PERMISO y la oficina (admin u organizer) autoriza o niega.
+   · La solicitud vive en el ticket: lateReq:{at,by,visitDate,reason,status:"pending"|"ok"|"no",resAt,resBy,note}.
+   · Autorizar escribe lateClose (by = el técnico, okBy = quien autorizó, reason): todo lo que ya entendía «cerrada
+     tarde» (la validación al enviar, la nota de la oficina) sigue igual, y los cierres de antes siguen valiendo.
+   · Solicitud y cierre valen para la fecha en que se hicieron: si la visita se mueve de día, dejan de contar.
+   · Avisos: un mensaje directo del chat de la app (aspAvisoChat) a la oficina al pedir y al técnico al resolver.
+   · Un admin u organizer en Modo campo sigue siendo quien autoriza (su rol real): su propia visita la cierra él. */
+function _aspPermiso(t){ var r=t&&t.lateReq; return (r&&r.at&&r.visitDate===t.date)?r:null }
+function aspEsAprobador(){ try{ var u=currentUser; return !!(u&&(u.role==="admin"||u.role==="organizer"||u._rolReal==="admin"||u._rolReal==="organizer")) }catch(_e){ return false } }
+/* v3.9.0 — la ficha del cliente (Customer 360) es de solo lectura para el técnico (Alberto, 21 dic: «que tenga acceso
+   pero no pueda editar nada»). Un admin u organizer en Modo campo conserva la edición. */
+function aspFichaSoloLectura(){ try{ var u=currentUser; return !!(u&&(u.role==="tech"||u.role==="viewer")&&u._rolReal!=="admin"&&u._rolReal!=="organizer") }catch(_e){ return false } }
+function _aspFichaNiega(){ if(!aspFichaSoloLectura())return false; try{ toast(TT("Solo lectura: los cambios los hace la oficina","Read only: the office makes the changes"),"warn") }catch(_e){} return true }
+var ASP_TARDE_MOTIVOS=[["Forgot check in / out","Olvidé el check in / out"],["No signal / app problem","Sin señal / falló la app"],["Other","Otro"]];
+function _aspTardeHora(iso){ try{ return new Date(iso).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}) }catch(_e){ return "" } }
+function _aspTardeFecha(t){ try{ return new Date(String(t.date).slice(0,10)+"T12:00:00").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"}) }catch(_e){ return String((t&&t.date)||"") } }
+function _aspTardeBuscar(id){ return [].concat(active||[],done||[]).find(function(x){ return x&&x.id===id }) }
+/* solicitudes vivas, para quien autoriza */
+function aspTardePend(){
+  try{ if(!aspEsAprobador())return [];
+    return [].concat(active||[],done||[]).filter(function(t){ var r=_aspPermiso(t); return !!(r&&r.status==="pending"&&t.source==="dispatch"&&_aspPuedeCerrarTarde(t)) })
+      .sort(function(a,b){ return String(a.lateReq.at).localeCompare(String(b.lateReq.at)) });
+  }catch(_e){ return [] }
+}
+function aspTardeFirma(){ try{ return aspTardePend().map(function(t){ return t.id+"@"+t.lateReq.at }).join(",") }catch(_e){ return "" } }
+function aspTardeMotivo(btn){
+  try{ var caja=btn.parentNode; Array.prototype.forEach.call(caja.querySelectorAll("[data-asp-motivo]"),function(b){ b.setAttribute("aria-pressed",b===btn?"true":"false") });
+    var otro=Number(btn.getAttribute("data-asp-motivo"))===ASP_TARDE_MOTIVOS.length-1, n=caja.parentNode.querySelector(".asp-td-nota");
+    if(n){ n.placeholder=otro?TT("Escribe qué pasó","Write what happened"):TT("Nota (opcional)","Note (optional)"); if(otro)try{ n.focus() }catch(_e){} }
+  }catch(_e){}
+}
 function _aspCierreTardeCard(t){
-  var c=_aspCierreTarde(t), f=function(iso){ try{ return new Date(iso).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}) }catch(_e){ return "" } };
-  var caja='<div style="margin-bottom:14px;padding:14px 16px;background:var(--c-warning-bg);border:2px solid var(--c-warning-fg);border-radius:12px">';
-  if(c) return caja+'<div style="font-weight:800;font-size:var(--fs-md);color:var(--c-warning-fg);margin-bottom:4px">'+TT('⚠ Visita cerrada tarde','⚠ Visit closed late')+'</div>'+
-    '<div style="font-size:var(--fs-sm);color:var(--c-warning-fg)">'+TT('La cerró ','Closed by ')+esc(c.by||"—")+' · '+esc(f(c.at))+TT('. La oficina lo ve. Ya puedes enviar el reporte.','. The office can see it. You can send the report now.')+'</div></div>';
-  return caja+'<div style="font-weight:800;font-size:var(--fs-md);color:var(--c-warning-fg);margin-bottom:6px">'+TT('⚠ Esta visita no se cerró en su día','⚠ This visit was not closed on its day')+'</div>'+
-    '<div style="font-size:var(--fs-sm);color:var(--c-warning-fg);margin-bottom:10px">'+TT('Le faltó el Check in o el Check out el día de la visita, y esos botones solo cuentan ese día. Ciérrala tarde para poder enviar el reporte. La oficina verá que se cerró tarde.','It is missing its Check in or Check out from the day of the visit, and those buttons only count on that day. Close it late to be able to send the report. The office will see it was closed late.')+'</div>'+
-    '<button id="lateCloseBtn_'+esc(t.id)+'" onclick="_doLateClose(\''+esc(t.id)+'\')" style="width:100%;padding:14px;background:var(--c-warning-fg);color:#fff;border:none;border-radius:10px;font-size:var(--fs-md);font-weight:800;cursor:pointer;min-height:48px">'+TT('CERRAR VISITA TARDE','CLOSE VISIT LATE')+'</button></div>';
+  var c=_aspCierreTarde(t), r=_aspPermiso(t), id=esc(t.id);
+  var caja=function(tono){ return '<div class="asp-td-card" data-tono="'+tono+'" style="margin-bottom:14px;padding:14px 16px;background:var(--c-'+tono+'-bg);border:2px solid var(--c-'+tono+'-fg);border-radius:12px;color:var(--c-'+tono+'-fg)">' };
+  var tit=function(x){ return '<div style="font-weight:800;font-size:var(--fs-md);margin-bottom:4px">'+x+'</div>' }, txt=function(x){ return '<div style="font-size:var(--fs-sm);line-height:1.45">'+x+'</div>' };
+  var boton=function(et){ return '<button id="aspTardePedirBtn_'+id+'" onclick="aspTardePedir(\''+id+'\')" style="width:100%;margin-top:10px;padding:14px;background:var(--c-warning-fg);color:var(--asp-td-on,#fff);border:none;border-radius:10px;font-size:var(--fs-md);font-weight:800;cursor:pointer;min-height:48px">'+et+'</button>' };
+  if(c){
+    if(c.okBy&&c.okBy!==c.by) return caja("success")+tit(TT('✓ Autorizado por ','✓ Authorized by ')+esc(c.okBy))+txt(esc(_aspTardeHora(c.at))+TT(' · visita cerrada tarde. Ya puedes llenar y enviar el reporte.',' · visit closed late. You can fill and send the report now.'))+'</div>';
+    return caja("warning")+tit(TT('⚠ Visita cerrada tarde','⚠ Visit closed late'))+txt(TT('La cerró ','Closed by ')+esc(c.by||"—")+' · '+esc(_aspTardeHora(c.at))+TT('. La oficina lo ve. Ya puedes enviar el reporte.','. The office can see it. You can send the report now.'))+'</div>';
+  }
+  if(r&&r.status==="pending") return caja("warning")+tit(TT('⏳ Permiso solicitado','⏳ Permission requested'))+txt(esc(_aspTardeHora(r.at))+TT(' · esperando a la oficina.',' · waiting for the office.')+(r.reason?'<br>'+esc(r.reason):''))+'</div>';
+  var h=caja("warning");
+  if(r&&r.status==="no") h+=tit(TT('✕ No autorizado por ','✕ Not authorized by ')+esc(r.resBy||"—"))+txt((r.note?'«'+esc(r.note)+'» · ':'')+TT('Puedes volver a pedirlo.','You can ask again.'))+'<div style="height:10px"></div>';
+  else h+=tit(TT('⚠ Esta visita no se cerró en su día','⚠ This visit was not closed on its day'));
+  if(aspEsAprobador())
+    return h+txt(TT('Le faltó el Check in o el Check out el día de la visita, y esos botones solo cuentan ese día. Ciérrala tarde para poder enviar el reporte.','It is missing its Check in or Check out from the day of the visit, and those buttons only count on that day. Close it late to be able to send the report.'))+boton(TT('CERRAR VISITA TARDE','CLOSE VISIT LATE'))+'</div>';
+  h+=txt(TT('Para llenar el reporte fuera de tiempo necesitas el permiso de la oficina. ¿Qué pasó?','To fill the report late you need the office\u2019s permission. What happened?'));
+  h+='<div id="aspTardeMot_'+id+'" class="asp-td-mot">'+ASP_TARDE_MOTIVOS.map(function(m,i){ return '<button type="button" data-asp-motivo="'+i+'" aria-pressed="false" onclick="aspTardeMotivo(this)">'+esc(TT(m[1],m[0]))+'</button>' }).join("")+'</div>';
+  h+='<input id="aspTardeNota_'+id+'" class="asp-td-nota" type="text" maxlength="140" autocomplete="off" placeholder="'+TT('Nota (opcional)','Note (optional)')+'">';
+  return h+boton(TT('PEDIR PERMISO','ASK PERMISSION'))+'</div>';
 }
-/* la oficina no ve el panel del técnico: esta nota sí */
+/* la oficina no ve el panel del técnico: ve esto (la solicitud con sus dos botones, o la nota de lo que pasó) */
 function _aspCierreTardeNota(t){
-  var c=_aspCierreTarde(t); if(!c||!currentUser||currentUser.role==="tech") return "";
-  var cuando=""; try{ cuando=new Date(c.at).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}) }catch(_e){}
-  return '<div id="aspCierreTardeNota" style="margin-bottom:12px;padding:10px 14px;background:var(--c-warning-bg);border:1.5px solid var(--c-warning-fg);border-radius:10px;font-size:var(--fs-sm);color:var(--c-warning-fg);font-weight:600">'+
-    TT('⚠ Visita cerrada tarde por ','⚠ Visit closed late by ')+esc(c.by||"—")+' · '+esc(cuando)+TT(' — sin Check in / Check out completo el día de la visita.',' — no complete Check in / Check out on the day of the visit.')+'</div>';
+  if(!t||!currentUser)return "";
+  var c=_aspCierreTarde(t), r=_aspPermiso(t), id=esc(t.id), soyTec=currentUser.role==="tech", h="";
+  if(aspEsAprobador()&&r&&r.status==="pending"&&_aspPuedeCerrarTarde(t)&&!(soyTec&&_tktIsMine(t)))
+    h+='<div id="aspTardeOfi_'+id+'" class="asp-td-card asp-td-ofi" style="margin-bottom:12px;padding:12px 14px;background:var(--c-warning-bg);border:1.5px solid var(--c-warning-fg);border-radius:12px;color:var(--c-warning-fg)">'+
+      '<div style="font-weight:800;font-size:var(--fs-base)">'+esc(r.by||"—")+TT(' pide permiso para llenar este reporte fuera de tiempo',' asks permission to fill this report late')+'</div>'+
+      '<div style="font-size:var(--fs-sm);margin-top:3px">'+esc(r.reason||"")+(r.reason?' · ':'')+esc(_aspTardeHora(r.at))+'</div>'+
+      '<div class="asp-td-bt"><button type="button" class="asp-td-no" data-asp-tarde-no="'+id+'" onclick="event.stopPropagation();aspTardeResolver(\''+id+'\',false)">'+TT('Negar','Deny')+'</button>'+
+      '<button type="button" class="asp-td-ok" data-asp-tarde-ok="'+id+'" onclick="event.stopPropagation();aspTardeResolver(\''+id+'\',true)">'+TT('Autorizar','Approve')+'</button></div></div>';
+  if(soyTec)return h;
+  if(c)
+    h+='<div id="aspCierreTardeNota" style="margin-bottom:12px;padding:10px 14px;background:var(--c-warning-bg);border:1.5px solid var(--c-warning-fg);border-radius:10px;font-size:var(--fs-sm);color:var(--c-warning-fg);font-weight:600">'+
+      TT('⚠ Visita cerrada tarde por ','⚠ Visit closed late by ')+esc(c.by||"—")+((c.okBy&&c.okBy!==c.by)?TT(' · autorizó ',' · authorized by ')+esc(c.okBy):'')+' · '+esc(_aspTardeHora(c.at))+(c.reason?' · '+esc(c.reason):'')+
+      TT(' — sin Check in / Check out completo el día de la visita.',' — no complete Check in / Check out on the day of the visit.')+'</div>';
+  else if(r&&r.status==="no")
+    h+='<div id="aspTardeNegada" style="margin-bottom:12px;padding:10px 14px;background:var(--c-ash);border:1.5px solid var(--ln);border-radius:10px;font-size:var(--fs-sm);color:var(--i2);font-weight:600">'+
+      TT('Permiso de reporte atrasado negado por ','Late report request denied by ')+esc(r.resBy||"—")+' · '+esc(_aspTardeHora(r.resAt||r.at))+(r.note?' · «'+esc(r.note)+'»':'')+'</div>';
+  return h;
 }
-async function _doLateClose(ticketId){
-  const t=[...active,...done].find(function(x){return x.id===ticketId});
+/* un mensaje directo del chat de la app, escrito igual que _dmSend: el destinatario recibe el aviso y el contador del chat */
+function aspAvisoChat(peer,txt){
+  try{
+    if(!db||!currentUser||!peer||peer===currentUser.name)return Promise.resolve(false);
+    var me=currentUser.name, tid=_dmTid(me,peer), SV=firebase.firestore.FieldValue, u={}; u[peer]=SV.increment(1); u[me]=0;
+    var b=db.batch();
+    b.set(db.collection("dmThreads").doc(tid).collection("msgs").doc(),{from:me,to:peer,text:txt,ts:SV.serverTimestamp()});
+    b.set(db.collection("dmThreads").doc(tid),{users:[me,peer],last:{text:String(txt).slice(0,80),from:me,ts:SV.serverTimestamp()},unread:u,updatedAt:SV.serverTimestamp()},{merge:true});
+    return b.commit().then(function(){ return true }).catch(function(e){ try{console.warn("[aviso chat]",(e&&e.code)||e)}catch(_e){} return false });
+  }catch(e){ try{console.warn("[aviso chat]",e)}catch(_e){} return Promise.resolve(false) }
+}
+function _aspOficina(){ try{ return (allUsers||[]).filter(function(u){ return u&&u.name&&!u.hidden&&(u.role==="admin"||u.role==="organizer") }).map(function(u){ return u.name }) }catch(_e){ return [] } }
+function _aspTardeRepinta(ticketId){
+  try{ if(typeof _curOpenTktId!=="undefined"&&_curOpenTktId===ticketId&&typeof openTktDetail==="function")openTktDetail(ticketId) }catch(_e){}
+  try{ rndrA();rndrD() }catch(_e){}
+  try{ var p=document.getElementById("aspPrPanel"); if(p&&!p.hidden&&typeof window.aspPorReportarRepinta==="function")window.aspPorReportarRepinta() }catch(_e){}
+}
+/* el técnico pide permiso (o, si es admin/organizer en Modo campo, cierra tarde él mismo) */
+async function aspTardePedir(ticketId){
+  const t=_aspTardeBuscar(ticketId);
   if(!t){toast("Ticket not found","err");return}
   if(!currentUser){toast("Please log in first","err");return}
   if(!db){toast("No Firebase connection","err");return}
   if(!_aspPuedeCerrarTarde(t))return;
-  const si=await confirmDialog(TT("¿Cerrar tarde esta visita?","Close this visit late?")+"\n\n"+(t.customer||"")+" · "+t.date+"\n\n"+TT("Quedará marcada como CERRADA TARDE y la oficina lo verá.","It will be marked as CLOSED LATE and the office will see it."));
-  if(!si)return;
-  const payload={lateClose:{at:new Date().toISOString(),by:currentUser.name,visitDate:t.date,hadCheckIn:!!t.checkInAt}};
+  const yo=currentUser.name, ya=new Date().toISOString(), propio=aspEsAprobador();
+  let payload, motivo="";
+  if(propio){
+    const si=await confirmDialog(TT("¿Cerrar tarde esta visita?","Close this visit late?")+"\n\n"+(t.customer||"")+" · "+t.date+"\n\n"+TT("Quedará marcada como CERRADA TARDE.","It will be marked as CLOSED LATE."));
+    if(!si)return;
+    payload={lateClose:{at:ya,by:yo,visitDate:t.date,hadCheckIn:!!t.checkInAt,okBy:yo}};
+  }else{
+    const caja=document.getElementById("aspTardeMot_"+ticketId), sel=caja&&caja.querySelector('[data-asp-motivo][aria-pressed="true"]'), cn=document.getElementById("aspTardeNota_"+ticketId);
+    const nota=String((cn&&cn.value)||"").trim().slice(0,140);
+    if(!sel){toast(TT("Elige qué pasó","Choose what happened"),"warn");return}
+    const i=Number(sel.getAttribute("data-asp-motivo"));
+    if(i===ASP_TARDE_MOTIVOS.length-1&&nota.length<3){toast(TT("Escribe qué pasó en la nota","Write what happened in the note"),"warn");try{cn.focus()}catch(_e){}return}
+    motivo=ASP_TARDE_MOTIVOS[i][0]+(nota?" — "+nota:"");
+    payload={lateReq:{at:ya,by:yo,visitDate:t.date,reason:motivo,status:"pending"}};
+  }
+  const btn=document.getElementById("aspTardePedirBtn_"+ticketId); if(btn)btn.disabled=true;
   try{
     let errSrv=null;
     await Promise.race([db.collection("tickets").doc(ticketId).update(payload).catch(function(e){errSrv=e}),new Promise(function(r){setTimeout(r,3000)})]);
     if(errSrv)throw errSrv;
     Object.assign(t,payload);
-    toast(TT("Visita cerrada tarde — ya puedes enviar el reporte","Visit closed late — you can send the report now"),"warn");
-    if(typeof openTktDetail==="function")openTktDetail(ticketId);
-    try{rndrA();rndrD()}catch(_e){}
-  }catch(e){ console.warn("Late close error:",e); toast("Error closing the visit","err") }
+    if(propio) toast(TT("Visita cerrada tarde — ya puedes enviar el reporte","Visit closed late — you can send the report now"),"warn");
+    else{
+      toast(TT("Permiso solicitado — la oficina ya fue avisada","Permission requested — the office has been notified"));
+      var aviso="🔓 Late report request — "+(t.customer||"")+" · "+_aspTardeFecha(t)+". Reason: "+motivo+". Open «To report» on the calendar (or the ticket) to approve or deny.";
+      _aspOficina().forEach(function(n){ aspAvisoChat(n,aviso) });
+    }
+    _aspTardeRepinta(ticketId);
+  }catch(e){ console.warn("[permiso tarde]",e); if(btn)btn.disabled=false; toast(TT("No se pudo guardar — revisa la conexión e intenta de nuevo","Could not save — check your connection and try again"),"err") }
+}
+/* la oficina autoriza (ok=true) o niega (ok=false) */
+async function aspTardeResolver(ticketId,ok){
+  const t=_aspTardeBuscar(ticketId);
+  if(!t||!currentUser||!db)return;
+  if(!aspEsAprobador()){toast(TT("Solo la oficina puede autorizar","Only the office can authorize"),"warn");return}
+  const r0=_aspPermiso(t); if(!r0||r0.status!=="pending")return;
+  let nota="";
+  if(!ok){
+    const n=await promptDialog(TT("¿Por qué no? (opcional) — el técnico lo verá","Why not? (optional) — the technician will see it"),{defaultValue:""});
+    if(n===null)return; nota=String(n||"").trim().slice(0,140);
+  }
+  const yo=currentUser.name, ya=new Date().toISOString(), ref=db.collection("tickets").doc(ticketId);
+  const bs=document.querySelectorAll('[data-asp-tarde-ok="'+ticketId+'"],[data-asp-tarde-no="'+ticketId+'"]'); Array.prototype.forEach.call(bs,function(b){b.disabled=true});
+  try{
+    /* lo fresco manda: otra persona de la oficina pudo resolverla hace un segundo */
+    let fresco=null;
+    try{ const s=await Promise.race([ref.get(),new Promise(function(z){setTimeout(function(){z(null)},4000)})]); if(s&&s.exists)fresco=s.data() }catch(_e){}
+    if(fresco){ const fr=fresco.lateReq;
+      if(!fr||fr.at!==r0.at||fr.status!=="pending"){
+        t.lateReq=fr||null; if(fresco.lateClose)t.lateClose=fresco.lateClose;
+        toast((fr&&fr.status!=="pending"&&fr.resBy)?(TT("Ya la resolvió ","Already resolved by ")+fr.resBy):TT("Esta solicitud ya cambió","This request has already changed"),"warn");
+        return;
+      }
+    }
+    const cambio={"lateReq.status":ok?"ok":"no","lateReq.resAt":ya,"lateReq.resBy":yo};
+    if(!ok)cambio["lateReq.note"]=nota;
+    if(ok)cambio.lateClose={at:ya,by:r0.by||"",visitDate:t.date,hadCheckIn:!!t.checkInAt,okBy:yo,reason:r0.reason||""};
+    let errSrv=null;
+    await Promise.race([ref.update(cambio).catch(function(e){errSrv=e}),new Promise(function(z){setTimeout(z,3000)})]);
+    if(errSrv)throw errSrv;
+    t.lateReq=Object.assign({},r0,{status:ok?"ok":"no",resAt:ya,resBy:yo},ok?{}:{note:nota}); if(ok)t.lateClose=cambio.lateClose;
+    toast(ok?(TT("Autorizado — ","Authorized — ")+(r0.by||"")+TT(" ya puede llenar el reporte"," can fill the report now")):TT("Solicitud negada","Request denied"),ok?"":"warn");
+    aspAvisoChat(r0.by,ok?("✅ Authorized: you can fill the late report for "+(t.customer||"")+" ("+_aspTardeFecha(t)+") now. It is in your «To report» list."):("✕ Not authorized: late report for "+(t.customer||"")+" ("+_aspTardeFecha(t)+")."+(nota?" Note: "+nota+".":"")+" Talk to the office."));
+  }catch(e){ console.warn("[permiso tarde · resolver]",e); toast(TT("No se pudo guardar — revisa la conexión e intenta de nuevo","Could not save — check your connection and try again"),"err") }
+  finally{ _aspTardeRepinta(ticketId) }
 }
 /* t = la visita despachada del reporte · sinCita = reporte nuevo que no sale de ninguna cita */
 function _validateCheckInForSubmit(t,sinCita){
@@ -29963,7 +30098,7 @@ function _validateCheckInForSubmit(t,sinCita){
   if(!_tec)return null;                  // the office enters data on behalf of technicians
   if(t.checkInAt&&t.checkOutAt)return null;
   if(_aspCierreTarde(t))return null;
-  if(String(t.date)<_aspHoyD())return TT("Esta visita no tuvo Check in y Check out en su día. Abre el ticket y toca CERRAR VISITA TARDE antes de enviar el reporte.","This visit was not checked in and out on its day. Open the ticket and tap CLOSE VISIT LATE before sending the report.");
+  if(String(t.date)<_aspHoyD())return aspEsAprobador()?TT("Esta visita no tuvo Check in y Check out en su día. Abre el ticket y toca CERRAR VISITA TARDE antes de enviar el reporte.","This visit was not checked in and out on its day. Open the ticket and tap CLOSE VISIT LATE before sending the report."):TT("Esta visita no tuvo Check in y Check out en su día. Abre el ticket y pide permiso a la oficina para llenarla fuera de tiempo.","This visit was not checked in and out on its day. Open the ticket and ask the office for permission to fill it late.");
   if(!t.checkInAt)return "You need to CHECK IN before submitting the Field Report. Open the ticket and tap the green Check-In button.";
   return "You need to CHECK OUT before submitting the Field Report. Open the ticket and tap the red Check-Out button.";
 }
@@ -55564,6 +55699,7 @@ window.aspCerradaSinReporte=function(t){ return aspEstaCerrada(t)&&!aspTieneRepo
 window.aspPideReporte=function(t){
   if(!t||t.source!=="dispatch"||t.status==="canceled"||t.status==="cancelled")return false;
   if(aspCerradaAMano(t)||aspTieneReporte(t))return false;
+  try{ if(typeof _aspCierreTarde==="function"&&_aspCierreTarde(t))return true; }catch(_e){}   /* v3.9.0 — cerrada tarde (autorizada): el técnico dijo que fue */
   if(aspEstaCerrada(t))return true;
   try{ return !!(_visitCheckInAt(t)&&_visitCheckOutAt(t)); }catch(_e){ return !!(t.checkInAt&&t.checkOutAt); }
 };
@@ -64134,17 +64270,21 @@ function ticketFacts(tech,month,asOfDay,pool,lnk,isClosed,dayOfMs,startDay){
     if(startDay&&d<startDay)return;
     if(t.status==="canceled"||t.status==="cancelled")return;
     visits++;
+    /* v3.10.0 — regla de Alberto (21 dic 2026): cada vez que el técnico PIDE permiso para llenar un ticket fuera de
+       su día, ese ticket cuenta como llenado tarde — aunque el reporte termine con la fecha de la visita, y aunque
+       la oficina niegue el permiso. La solicitud vale para la fecha en que se pidió (si la visita se movió, no). */
+    var lr=t.lateReq, per=!!(lr&&(!lr.visitDate||String(lr.visitDate).slice(0,10)===d));
+    var tag=function(o){ if(per){ o.permiso=true; o.reason=String(lr.reason||""); o.estado=String(lr.status||""); if(lr.resBy)o.okBy=String(lr.resBy) } return o };
     var rid=lnk&&lnk.servedBy?lnk.servedBy[t.id]:null;
     var rep=rid&&lnk.byId?lnk.byId[rid]:null;
     if(rep){
-      var ms=+rep.createdAtMs;
-      if(ms&&!isNaN(ms)&&!(lnk.legacy&&lnk.legacy[t.id])){
-        var rd=dayOfMs(ms);
-        if(rd>d)late.push({id:t.id,customer:t.customer||"",date:d,reportDay:rd});
-      }
+      var ms=+rep.createdAtMs, rd="";
+      if(ms&&!isNaN(ms)&&!(lnk.legacy&&lnk.legacy[t.id]))rd=dayOfMs(ms);
+      if(rd>d||per)late.push(tag({id:t.id,customer:t.customer||"",date:d,reportDay:rd||d}));
       return;
     }
-    if(!isClosed(t))unreported.push({id:t.id,customer:t.customer||"",date:d,techs:who.slice()});
+    if(!isClosed(t))unreported.push(tag({id:t.id,customer:t.customer||"",date:d,techs:who.slice()}));
+    else if(per)late.push(tag({id:t.id,customer:t.customer||"",date:d,reportDay:d}));
   });
   return {visits:visits, late:late, unreported:unreported};
 }
@@ -64160,6 +64300,158 @@ window.aspScore={
 };
 })();
 </script>
+<style id="aspEquipo310Css">
+/* ═══ 3.10.0 · Scores › Team: el panel del bono ═══ */
+#pg18 .eq-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:4px 0 14px}
+#pg18 .eq-kpi{background:var(--cd);border:1px solid var(--ln);border-radius:18px;padding:14px 18px;min-width:0;display:flex;flex-direction:column;gap:2px}
+#pg18 .eq-kl{font-size:13px;font-weight:600;color:var(--i2)}
+#pg18 .eq-kv{font-size:30px;font-weight:700;line-height:1.15;letter-spacing:-.02em;color:var(--ink)}
+#pg18 .eq-ks{font-size:13.5px;color:var(--i2);overflow-wrap:anywhere}
+#pg18 .eq-kpi.warn{background:var(--c-warning-bg);border-color:var(--c-warning-border)}
+#pg18 .eq-kpi.warn .eq-kl,#pg18 .eq-kpi.warn .eq-kv,#pg18 .eq-kpi.warn .eq-ks{color:var(--c-warning-fg)}
+#pg18 .eq-kpi.bad{background:var(--c-danger-bg);border-color:var(--c-danger-border)}
+#pg18 .eq-kpi.bad .eq-kl,#pg18 .eq-kpi.bad .eq-kv,#pg18 .eq-kpi.bad .eq-ks{color:var(--c-danger-fg)}
+#pg18 .eq-kpi.go{border-color:var(--ac);box-shadow:inset 0 0 0 1px var(--ac)}
+#pg18 .eq-avisos{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 14px;padding:10px 14px;border:1px dashed var(--ln);border-radius:14px;font-size:14px;color:var(--i2)}
+#pg18 .eq-avisos .sc-link{padding:0 0 0 4px}
+#pg18 .eq-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,470px),1fr));gap:16px;margin-top:12px}
+#pg18 .eq-card{background:var(--cd);border:1px solid var(--ln);border-radius:22px;padding:20px 22px;display:flex;flex-direction:column;gap:14px;min-width:0}
+#pg18 .eq-card.ap{border-color:var(--c-success-border)}
+#pg18 .eq-top,.sc-drawer .eq-dtop{display:flex;align-items:center;gap:16px;min-width:0}
+.eq-av{position:relative;width:84px;height:84px;flex:none}
+.eq-av svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.eq-av .eq-tr{fill:none;stroke:var(--ln);stroke-width:7}
+.eq-av .eq-pr{fill:none;stroke-width:7;stroke-linecap:round;stroke:var(--c-success-strong)}
+.eq-av .eq-pr.warn{stroke:var(--c-warning-strong)}
+.eq-av .eq-pr.bad{stroke:var(--c-danger-strong)}
+.eq-av .eq-ini,.eq-av img{position:absolute;top:13%;left:13%;width:74%;height:74%;border-radius:50%}
+.eq-av .eq-ini{display:grid;place-items:center;color:#fff;font-size:22px;font-weight:800;letter-spacing:.02em}
+.eq-av img{object-fit:cover;background:var(--ln)}
+.eq-av.lg{width:96px;height:96px}
+.eq-av.lg .eq-ini{font-size:26px}
+.eq-av.sm{width:52px;height:52px}
+.eq-av.sm .eq-ini{font-size:15px}
+#pg18 .eq-who,.sc-drawer .eq-who{flex:1 1 auto;min-width:0}
+#pg18 .eq-name{font-size:22px;font-weight:800;margin:0;color:var(--ink);letter-spacing:-.01em}
+#pg18 .eq-sub{font-size:14px;color:var(--i2);overflow-wrap:anywhere}
+#pg18 .eq-money,.sc-drawer .eq-money{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
+#pg18 .eq-pay,.sc-drawer .eq-pay{font-size:30px;font-weight:800;line-height:1;color:var(--ink);letter-spacing:-.02em}
+#pg18 .eq-max,.sc-drawer .eq-max{font-size:13px;color:var(--i2)}
+#pg18 .eq-pill,.sc-drawer .eq-pill{display:inline-block;margin-top:4px;padding:4px 11px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;background:var(--c-success-bg);color:var(--c-success-fg)}
+#pg18 .eq-pill.warn,.sc-drawer .eq-pill.warn{background:var(--c-warning-bg);color:var(--c-warning-fg)}
+#pg18 .eq-pill.bad,.sc-drawer .eq-pill.bad{background:var(--c-danger-bg);color:var(--c-danger-fg)}
+#pg18 .eq-pill.go,.sc-drawer .eq-pill.go{background:var(--ac);color:var(--asp-td-on,#fff)}
+#pg18 .eq-pill.done,.sc-drawer .eq-pill.done{background:var(--c-success-strong);color:var(--cd)}
+#pg18 .eq-rows{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#pg18 .eq-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:var(--c-success-bg);min-width:0}
+#pg18 .eq-row>i{width:26px;height:26px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:800;line-height:1;background:var(--c-success-strong);color:var(--cd)}
+#pg18 .eq-row>span{min-width:0}
+#pg18 .eq-row b{display:block;font-size:15px;font-weight:700;color:var(--c-success-fg)}
+#pg18 .eq-row small{display:block;font-size:13px;color:var(--i2);overflow-wrap:anywhere}
+#pg18 .eq-row.warn,#pg18 .eq-row.wait{background:var(--c-warning-bg)}
+#pg18 .eq-row.warn>i,#pg18 .eq-row.wait>i{background:var(--c-warning-strong)}
+#pg18 .eq-row.warn b,#pg18 .eq-row.wait b{color:var(--c-warning-fg)}
+#pg18 .eq-row.bad{background:var(--c-danger-bg)}
+#pg18 .eq-row.bad>i{background:var(--c-danger-strong)}
+#pg18 .eq-row.bad b{color:var(--c-danger-fg)}
+#pg18 .eq-miss,.sc-drawer .eq-aptxt{margin:0;padding:10px 14px;border-radius:14px;font-size:15px;font-weight:600;line-height:1.4;background:var(--c-success-bg);color:var(--c-success-fg)}
+#pg18 .eq-miss.todo{background:var(--c-neutral-bg);color:var(--ink)}
+#pg18 .eq-miss.warn,.sc-drawer .eq-aptxt.warn{background:var(--c-warning-bg);color:var(--c-warning-fg)}
+#pg18 .eq-miss.bad{background:var(--c-danger-bg);color:var(--c-danger-fg)}
+#pg18 .eq-foot{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:auto}
+#pg18 .eq-wkt{display:block;font-size:12px;font-weight:700;color:var(--i2);letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+#pg18 .eq-wkr{display:flex;gap:6px}
+#pg18 .eq-wk{width:44px}
+#pg18 .eq-wk i{display:block;height:10px;border-radius:999px;background:var(--c-success-strong)}
+#pg18 .eq-wk.warn i{background:var(--c-warning-strong)}
+#pg18 .eq-wk.bad i{background:var(--c-danger-strong)}
+#pg18 .eq-wk.fut i{background:var(--ln)}
+#pg18 .eq-wk small{display:block;font-size:12px;color:var(--i2);margin-top:3px}
+#pg18 .eq-acts,.sc-drawer .eq-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#pg18 .eq-btn,.sc-drawer .eq-btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--ln);background:var(--cd);color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+#pg18 .eq-btn:hover,.sc-drawer .eq-btn:hover{border-color:var(--ac)}
+#pg18 .eq-btn:focus-visible,.sc-drawer .eq-btn:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+#pg18 .eq-btn.go,.sc-drawer .eq-btn.go{background:var(--ac);border-color:var(--ac);color:var(--asp-td-on,#fff);font-weight:800}
+#pg18 .eq-btn.late,.sc-drawer .eq-btn.late{background:var(--c-neutral-bg);color:var(--i2)}
+#pg18 .eq-done,.sc-drawer .eq-done{font-size:15px;font-weight:800;color:var(--c-success-fg)}
+/* Control diario: solo se marcan las fallas */
+#pg18 .sc-yn.eq-yn button{width:auto;min-width:0;padding:0 14px;font-size:14px;white-space:nowrap}
+#pg18 .sc-yn.eq-yn .n{color:var(--c-danger-fg);border-color:var(--c-danger-border)}
+#pg18 .sc-yn.eq-yn .y{color:var(--c-success-fg);border-color:var(--c-success-border)}
+#pg18 .sc-mc.okd{background:var(--c-success-bg);opacity:.6}
+.sc-drawer .sc-dots i.okd{background:var(--c-success-bg);color:var(--c-success-fg);opacity:.65}
+/* Ajustes: una foto por técnico */
+#pg18 .eq-avset{margin-top:14px}
+#pg18 .eq-avlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:10px 18px;margin-top:10px}
+#pg18 .eq-avrow{display:flex;align-items:center;gap:12px;min-width:0}
+#pg18 .eq-avrow>b{flex:1 1 auto;min-width:0;color:var(--ink)}
+#pg18 .eq-avrow .eq-av svg{display:none}
+#pg18 .eq-avrow .eq-av .eq-ini,#pg18 .eq-avrow .eq-av img{top:0;left:0;width:100%;height:100%}
+#pg18 .eq-file{position:relative;overflow:hidden;flex:none;padding:9px 14px;font-size:14px;cursor:pointer}
+#pg18 .eq-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+/* el técnico: su avatar y el aviso de bono aprobado */
+#pg18 .eq-hola{display:flex;align-items:center;gap:12px}
+#pg18 .sc-top .eq-av .eq-tr{stroke:rgba(255,255,255,.22)}
+#pg18 .eq-okbono{margin:12px 14px 0;padding:12px 14px;border-radius:16px;background:var(--c-success-bg);border:1px solid var(--c-success-border);color:var(--c-success-fg);font-size:15px}
+#pg18 .eq-okbono small{display:block;font-size:12.5px;opacity:.85;margin-top:2px}
+/* detalle del técnico */
+.sc-drawer.wide{width:min(780px,100%)}
+.sc-drawer .eq-dtop{margin:4px 44px 14px 0}
+.sc-drawer .eq-dtop h2{margin:0 0 2px;font-size:24px}
+.sc-drawer .eq-falta{border-radius:16px;padding:12px 16px;margin:0 0 14px;background:var(--c-success-bg);color:var(--c-success-fg)}
+.sc-drawer .eq-falta.todo{background:var(--c-neutral-bg);color:var(--ink)}
+.sc-drawer .eq-falta.warn{background:var(--c-warning-bg);color:var(--c-warning-fg)}
+.sc-drawer .eq-falta.bad{background:var(--c-danger-bg);color:var(--c-danger-fg)}
+.sc-drawer .eq-falta h3,.sc-drawer .eq-sec>h3,.sc-drawer .eq-aprob h3{margin:0 0 6px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:inherit}
+.sc-drawer .eq-sec>h3,.sc-drawer .eq-aprob h3{color:var(--i2)}
+.sc-drawer .eq-falta ul{margin:0;padding-left:20px;font-size:15px;font-weight:600;line-height:1.5}
+.sc-drawer .eq-falta p{margin:0;font-size:15px;font-weight:600}
+.sc-drawer .eq-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 18px}
+.sc-drawer .eq-stat{border:1px solid var(--ln);border-radius:14px;padding:10px 12px;min-width:0;display:flex;flex-direction:column;gap:1px}
+.sc-drawer .eq-stat span{font-size:12.5px;color:var(--i2);font-weight:600}
+.sc-drawer .eq-stat b{font-size:21px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
+.sc-drawer .eq-stat small{font-size:12.5px;color:var(--i2);min-height:1em}
+.sc-drawer .eq-sec{margin:0 0 18px}
+.sc-drawer .eq-gridw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.sc-drawer .eq-grid{width:100%;border-collapse:separate;border-spacing:4px;font-size:13.5px}
+.sc-drawer .eq-grid th{font-weight:700;color:var(--i2);text-align:center;padding:2px 4px;font-size:12.5px}
+.sc-drawer .eq-grid th small{display:block;font-weight:500;font-size:11px;color:var(--i3)}
+.sc-drawer .eq-grid tbody th,.sc-drawer .eq-grid thead th:first-child{text-align:left;color:var(--ink);font-size:14px;white-space:nowrap;padding-right:8px}
+.sc-drawer .eq-grid td{text-align:center;padding:8px 6px;border-radius:9px;background:var(--c-success-bg);color:var(--c-success-fg);font-weight:700;white-space:nowrap}
+.sc-drawer .eq-grid td.warn,.sc-drawer .eq-grid td.wait{background:var(--c-warning-bg);color:var(--c-warning-fg)}
+.sc-drawer .eq-grid td.bad{background:var(--c-danger-bg);color:var(--c-danger-fg)}
+.sc-drawer .eq-grid td.fut,.sc-drawer .eq-grid td.todo{background:var(--c-neutral-bg);color:var(--i3);font-weight:600}
+.sc-drawer .eq-grid td.r,.sc-drawer .eq-grid th.r{text-align:right;background:none;color:var(--i2);font-weight:600;padding-left:10px}
+.sc-drawer .eq-grid td.r.bad{color:var(--c-danger-fg)}
+.sc-drawer .eq-grid td.r.warn{color:var(--c-warning-fg)}
+.sc-drawer .eq-late{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 10px;padding:9px 0;border-top:1px solid var(--ln);font-size:14.5px;color:var(--ink)}
+.sc-drawer .eq-tag{margin-left:auto;font-size:12.5px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--c-neutral-bg);color:var(--c-neutral-fg)}
+.sc-drawer .eq-tag.warn{background:var(--c-warning-bg);color:var(--c-warning-fg)}
+.sc-drawer .eq-tag.bad{background:var(--c-danger-bg);color:var(--c-danger-fg)}
+.sc-drawer .eq-why{flex-basis:100%;font-size:13px;color:var(--i2)}
+.sc-drawer .eq-aprob{border:1px solid var(--ln);border-radius:16px;padding:14px 16px;margin:0 0 20px}
+.sc-drawer .eq-aprob .sc-mut{margin:0 0 10px;font-size:14px}
+.sc-drawer .eq-aptxt{margin:0 0 10px}
+.sc-drawer .eq-sec>.sc-btn{margin-bottom:6px}
+@media (max-width:900px){ #pg18 .eq-kpis{grid-template-columns:repeat(2,minmax(0,1fr))} }
+@media (max-width:560px){
+  #pg18 .eq-kpi{padding:12px 14px;border-radius:16px} #pg18 .eq-kv{font-size:24px}
+  #pg18 .eq-card{padding:16px;border-radius:20px;gap:12px}
+  #pg18 .eq-top{gap:12px} #pg18 .eq-top .eq-av{width:64px;height:64px} #pg18 .eq-top .eq-ini{font-size:17px}
+  #pg18 .eq-name{font-size:19px} #pg18 .eq-pay{font-size:26px}
+  #pg18 .eq-rows{grid-template-columns:minmax(0,1fr)}
+  #pg18 .eq-foot{align-items:stretch} #pg18 .eq-acts{width:100%} #pg18 .eq-acts .eq-btn{flex:1 1 0;padding:0 10px}
+  .sc-drawer .eq-dtop{flex-wrap:wrap;margin-right:44px;gap:12px} .sc-drawer .eq-av.lg{width:72px;height:72px} .sc-drawer .eq-av.lg .eq-ini{font-size:19px}
+  .sc-drawer .eq-dtop .eq-who{flex:1 1 0}
+  .sc-drawer .eq-dtop .eq-money{flex:1 1 100%;flex-direction:row;align-items:baseline;gap:8px;text-align:left}
+  .sc-drawer .eq-grid{font-size:12.5px;border-spacing:3px}
+  .sc-drawer .eq-grid th small,.sc-drawer .eq-grid .r{display:none}
+  .sc-drawer .eq-grid tbody th{white-space:normal;font-size:13px;padding-right:4px}
+  .sc-drawer .eq-grid td{padding:7px 3px}
+  .sc-drawer .eq-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sc-drawer .eq-tag{margin-left:0}
+}
+</style>
 <script id="aspenScorecardScript">
 /* ── TECH SCORECARD — DATA (v2.82.0 · criteria v2.85.0) ─────────────────────────────────────
    Firestore + Storage access for the Scorecard. Append-only: every office
@@ -64178,15 +64470,16 @@ window.aspScoreDataFactory=function(env){
   function isOffice(){ var r=me().role; return r==="admin"||r==="organizer"; }
 
   function watchMonth(month,cb){
-    var u=me(), state={marks:[],photos:[]}, offs=[];
-    ["scorecard_marks","scorecard_photos"].forEach(function(name){
-      var q=db.collection(name).where("month","==",month);
-      if(u.role==="tech")q=q.where("tech","==",u.name);
-      offs.push(q.onSnapshot(function(snap){
-        state[name==="scorecard_marks"?"marks":"photos"]=snap.docs.map(function(d){ var v=d.data(); v.id=d.id; return v; });
-        cb({marks:state.marks,photos:state.photos});
-      },function(e){ console.warn("[scorecard] listener",name,e); }));
-    });
+    var u=me(), part={marks:[],voids:[],photos:[]}, offs=[];
+    function emite(){ var visto={}, marks=[]; part.marks.concat(part.voids).forEach(function(m){ if(!visto[m.id]){ visto[m.id]=1; marks.push(m) } }); cb({marks:marks,photos:part.photos}) }
+    function oye(q,k){ offs.push(q.onSnapshot(function(snap){ part[k]=snap.docs.map(function(d){ var v=d.data(); v.id=d.id; return v; }); emite(); },function(e){ console.warn("[scorecard] listener",k,e); })) }
+    var qm=db.collection("scorecard_marks").where("month","==",month), qp=db.collection("scorecard_photos").where("month","==",month);
+    if(u.role==="tech"){ qm=qm.where("tech","==",u.name); qp=qp.where("tech","==",u.name);
+      /* v3.10.0 — una anulación (corregir o quitar una marca, deshacer una aprobación) no lleva técnico, así que el
+         filtro de arriba la dejaba fuera: el técnico seguía viendo, y descontando, marcas que la oficina ya había
+         corregido. Las anulaciones del mes son pocas y no dicen nada por sí solas: se escuchan todas. */
+      oye(db.collection("scorecard_marks").where("month","==",month).where("type","==","void"),"voids") }
+    oye(qm,"marks"); oye(qp,"photos");
     return function(){ offs.forEach(function(f){ try{f()}catch(_e){} }); offs=[]; };
   }
 
@@ -64393,6 +64686,7 @@ function currentResult(){
 function start(){
   var d=D(); if(!d){ setTimeout(function(){ if(isOpen())start() },800); return }
   if(!st.month)st.month=curMonth();
+  eqCargaAvatares(); eqCargaAprobPrev();   /* v3.10.0 */
   stop();
   d.loadSettings().then(function(s){ st.settings=s; paint() });
   st.unsub=d.watchMonth(st.month,function(snap){ st.marks=snap.marks; st.photos=snap.photos; paint() });
@@ -64405,12 +64699,13 @@ function stop(){ if(st.unsub){ try{st.unsub()}catch(_e){} st.unsub=null } }
 function isOpen(){ var p=pg(); return !!p&&p.classList.contains("show") }
 
 /* ---------- painting ---------- */
-function paint(){
+function paint(){ pinta0(); try{ eqRefrescaDetalle() }catch(_e){} }   /* v3.10.0 */
+function pinta0(){
   var p=pg(); if(!p||!isOpen())return;
   if(!st.settings){ p.innerHTML='<div class="sc-empty">'+L("Cargando…","Loading…")+'</div>'; return }
   if(!office()){ p.innerHTML=techCard(); return }
   var pend=pendingPhotos().length;
-  var tabs=[["panel",L("Panel","Panel")],["today",L("Control diario","Daily control")],["events",L("Eventos","Events")],["photos",L("Fotos","Photos")],["month",L("Mes","Month")],["settings",L("Ajustes","Settings")]];
+  var tabs=[["panel",L("Equipo","Team")],["today",L("Control diario","Daily control")],["events",L("Eventos","Events")],["photos",L("Fotos","Photos")],["month",L("Mes","Month")],["settings",L("Ajustes","Settings")]];
   var H='<div class="sc-head"><h1>'+L("Puntajes","Scorecard")+'</h1><div class="sc-sub">'+L("Bono mensual por técnico","Monthly bonus per technician")+'</div></div><nav class="sc-tabs">';
   tabs.forEach(function(t){ H+='<button type="button" data-v="'+t[0]+'" class="'+(st.view===t[0]?"on":"")+'">'+t[1]+(t[0]==="photos"&&pend?'<span class="sc-n">'+pend+'</span>':"")+'</button>' });
   var V={panel:vPanel,today:vToday,events:vEvents,photos:vPhotos,month:vMonth,settings:vSettings}[st.view]||vPanel;
@@ -64446,27 +64741,6 @@ function latestDaily(tech,critId,day){
   S.effective(st.marks).forEach(function(x){ var k=S.kindOf(x); if(k.kind==="daily"&&k.crit===critId&&x.tech===tech&&x.day===day&&(!m||x.atMs>=m.atMs))m=x });
   return m;
 }
-/* things still to do, shown on the card (current, open month only) */
-function pendingFor(tech,row){
-  var out=[], d=today(), start=st.settings.programStart||"";
-  if(st.closed||st.month!==curMonth())return out;
-  var inProg=!start||d>=start, unmarked=[], missing=[], review=[];
-  critsOfType("daily").forEach(function(c){
-    if(inProg&&isWeekday(d)&&!isOff(tech,d)&&!latestDaily(tech,c.id,d))unmarked.push(critName(c));
-  });
-  critsOfType("photos").forEach(function(c){
-    var wk=S.weekId(d), w=((row[c.id]||{}).weeks||[]).filter(function(z){ return z.weekId===wk })[0];
-    if(!w)return;
-    if(w.state==="open"||w.state==="missing")missing.push(critName(c));
-    else if(w.state==="pending")review.push(critName(c));
-  });
-  // One line per kind of pending work, not one per criterion.
-  if(unmarked.length)out.push("☐ "+L("Sin marcar hoy","Not marked today")+": "+unmarked.join(", "));
-  if(missing.length)out.push("📷 "+L("Falta foto","Photo missing")+": "+missing.join(", "));
-  if(review.length)out.push("⏳ "+L("Por revisar","To review")+": "+review.join(", "));
-  return out;
-}
-
 /* ---------- PANEL (control center) ---------- */
 function monthOptions(){
   var out=[], m=curMonth();
@@ -64476,144 +64750,382 @@ function monthOptions(){
 function monthPicker(){
   return '<label class="sc-mut sc-mpick">'+L("Mes","Month")+' <select id="scMonth">'+monthOptions().map(function(m){ return '<option value="'+m+'"'+(m===st.month?" selected":"")+'>'+h(monthLabel(m))+'</option>' }).join("")+'</select></label>';
 }
-/* ---------- v2.89.1 · PANEL DE MANAGER ----------
-   Arriba del bono por tecnico: el pulso del equipo (6 cifras), lo que necesita atencion hoy (con su boton)
-   y una tabla de todo el equipo con lo que la app ya sabe de cada tecnico: visitas de hoy y del mes,
-   reportes a tiempo, visitas sin reporte, fotos de la semana, uniforme, vueltas por partes, reagendadas y
-   tiempo promedio en sitio. Todo se calcula de lo que ya esta en memoria (tickets, marcas, fotos):
-   ningun listener nuevo. Tocar una fila abre el detalle del tecnico (el mismo de las tarjetas). */
-function mgrColor(n){ try{ var i=TECHS.indexOf(n); if(i>=0)return TECH_COLORS[i%TECH_COLORS.length] }catch(_e){} return "var(--i3)" }
-function mgrIni(n){ var p=String(n||"?").trim().split(/\s+/); return (p.length>1?p[0][0]+p[p.length-1][0]:String(n||"?").slice(0,2)).toUpperCase() }
-function mgrMin(a,b){ var re=/^(\d{1,2}):(\d{2})/, x=re.exec(String(a||"")), y=re.exec(String(b||"")); if(!x||!y)return 0;
-  var m=(+y[1]*60+ +y[2])-(+x[1]*60+ +x[2]); return (m>0&&m<12*60)?m:0 }
-function mgrHoras(m){ if(m==null)return "—"; var hh=Math.floor(m/60), mm=m%60; return hh?(hh+" h"+(mm?" "+mm+" min":"")):(mm+" min") }
-function mgrDatos(names,r){
-  var M=st.month, T=today(), P=pool(), F=facts(names,M), pr=[], out={};
-  try{ pr=(typeof window.aspPorReportar==="function")?(window.aspPorReportar(true)||[]):[] }catch(_e){}
-  names.forEach(function(t){
-    var row=r.rows[t]||{}, f=F[t]||{visits:0,late:[],unreported:[]}, hoy=0, mes=0, resch=0, mins=0, nmin=0;
-    P.forEach(function(k){
-      if(!k)return; var who=Array.isArray(k.techs)?k.techs:(k.tech?[k.tech]:[]); if(who.indexOf(t)<0)return;
-      var d=String(k.date||"").slice(0,10), st0=String(k.status||"").toLowerCase();
-      if(k.source==="dispatch"){ if(st0==="canceled"||st0==="cancelled")return; if(d===T)hoy++; if(d.slice(0,7)===M&&d<=T)mes++; return }
-      if(d.slice(0,7)!==M)return;
-      if(aspReagendo(k))resch++;
-      var mm=mgrMin(k.arrival,k.departure); if(mm){ mins+=mm; nmin++ }
-    });
-    var debe=pr.filter(function(v){ return (v.techs||[]).indexOf(t)>=0 }), vieja=debe.reduce(function(a,v){ return Math.max(a,v.dias||0) },0);
-    var vis=f.visits||0, delays=(f.late||[]).length+(f.unreported||[]).length, tc=critsOfType("tickets")[0], lim=tc?limitOf(tc,row[tc.id]):10;
-    var foto=null; critsOfType("photos").forEach(function(c){ if(foto)return; var wk=S.weekId(T), w=((row[c.id]||{}).weeks||[]).filter(function(z){ return z.weekId===wk })[0]; foto=w?w.state:"before" });
-    var uni=null; critsOfType("daily").forEach(function(c){ if(uni)return; var x=row[c.id]||{}, m=latestDaily(t,c.id,T);
-      uni={name:critName(c),misses:x.misses||0,tol:c.tol,hoy:m?(m.ok===false?"x":"ok"):((isWeekday(T)&&!isOff(t,T))?"none":"na")} });
-    var ret=null; critsOfType("events").forEach(function(c){ if(ret)return; var x=row[c.id]||{}; ret={n:x.listed||0,tol:c.tol} });
-    var perdidos=[]; (r.criteria||[]).forEach(function(c){ if(S.statusOf(row[c.id],c)==="lost")perdidos.push(critName(c)) });
-    out[t]={pay:row.pay||0,max:row.max||0,hoy:hoy,mes:mes,vis:vis,delays:delays,lim:lim,aTiempo:vis?Math.max(0,Math.round((vis-delays)/vis*100)):null,
-      debe:debe.length,vieja:vieja,foto:foto,uni:uni,ret:ret,resch:resch,prom:nmin?Math.round(mins/nmin):null,off:isOff(t,T),perdidos:perdidos};
-  });
-  return out;
-}
-function mgrTile(lab,val,sub,tono,btn){
-  return '<div class="sc-mk'+(tono?" "+tono:"")+'"><span class="sc-mk-l">'+h(lab)+'</span><b class="sc-mk-v">'+val+'</b><span class="sc-mk-s">'+sub+'</span>'+(btn||"")+'</div>' }
-function mgrFotoChip(s){
-  var m={clean:["ok",L("Aprobadas","Approved")],pending:["wait",L("Por revisar","To review")],open:["warn",L("Faltan","Due")],missing:["bad",L("No envió","Missing")],dirty:["bad",L("Rechazadas","Rejected")],off:["na",L("Libre","Off")],before:["na","—"]}[s]||["na","—"];
-  return '<span class="sc-chip2 '+m[0]+'">'+h(m[1])+'</span>' }
-function mgrHTML(r,cs,names){
-  if(!names.length||st.closed||st.month!==curMonth())return "";
-  var D=mgrDatos(names,r), T=today(), dow=new Date(T+"T12:00:00").getDay();
-  var tot={max:0,hoy:0,mes:0,vis:0,del:0,debe:0,vieja:0,fotoOk:0,fotoN:0,uniOk:0,uniN:0,full:0};
-  names.forEach(function(t){ var x=D[t]; tot.max+=x.max; tot.hoy+=x.hoy; tot.mes+=x.mes; tot.vis+=x.vis; tot.del+=x.delays; tot.debe+=x.debe; tot.vieja=Math.max(tot.vieja,x.vieja);
-    if(x.max>0&&x.pay===x.max)tot.full++;
-    if(x.foto&&x.foto!=="before"&&x.foto!=="off"){ tot.fotoN++; if(x.foto==="pending"||x.foto==="clean")tot.fotoOk++ }
-    if(x.uni&&x.uni.hoy!=="na"){ tot.uniN++; if(x.uni.hoy!=="none")tot.uniOk++ } });
-  var pct=tot.vis?Math.max(0,Math.round((tot.vis-tot.del)/tot.vis*100)):null, rev=pendingPhotos().length;
-  var H='<section class="sc-mgr" aria-label="'+h(L("Panel del equipo","Team control panel"))+'"><div class="sc-mgr-kpis">';
-  H+=mgrTile(L("Bono en juego","Bonus on track"),money(r.total),L("de","of")+" "+money(tot.max)+" · "+tot.full+" "+L("al 100%","at 100%"),r.total<tot.max?"":"ok");
-  H+=mgrTile(L("Visitas","Visits"),String(tot.mes),L("este mes","this month")+" · "+tot.hoy+" "+L("hoy","today"),"");
-  H+=mgrTile(L("Reportes a tiempo","Reports on time"),pct==null?"—":pct+"%",tot.del+" "+L(tot.del===1?"retraso":"retrasos",tot.del===1?"delay":"delays")+" "+L("este mes","this month"),pct==null?"":(pct>=90?"ok":pct>=75?"warn":"bad"));
-  H+=mgrTile(L("Por reportar","To report"),String(tot.debe),tot.debe?L("la más vieja hace ","oldest ")+tot.vieja+L(" días"," days ago"):L("todos al día","all up to date"),tot.debe?(tot.vieja>=4?"bad":"warn"):"ok",
-    tot.debe?'<button type="button" class="sc-mk-b" data-mgr="pr">'+h(L("Ver quién","See who"))+'</button>':"");
-  H+=mgrTile(L("Fotos del vehículo","Vehicle photos"),tot.fotoN?(tot.fotoOk+" / "+tot.fotoN):"—",L("enviadas esta semana","sent this week")+(rev?" · "+rev+" "+L("por revisar","to review"):""),tot.fotoN&&tot.fotoOk<tot.fotoN?(dow>=4||dow===0?"bad":"warn"):"ok",
-    rev?'<button type="button" class="sc-mk-b" data-v="photos">'+h(L("Revisar","Review"))+'</button>':"");
-  H+=mgrTile(L("Uniforme hoy","Uniform today"),tot.uniN?(tot.uniOk+" / "+tot.uniN):"—",L("marcados","marked"),tot.uniN&&tot.uniOk<tot.uniN?"warn":"ok",
-    tot.uniN&&tot.uniOk<tot.uniN?'<button type="button" class="sc-mk-b" data-v="today">'+h(L("Marcar","Mark"))+'</button>':"");
-  H+='</div>';
-  /* lo que necesita atencion, lo mas grave primero */
-  var A=[];
-  names.forEach(function(t){ var x=D[t];
-    if(x.debe)A.push([x.vieja>=4?3:2,t,x.debe+" "+L(x.debe===1?"visita sin reporte":"visitas sin reporte",x.debe===1?"visit without a report":"visits without a report")+" · "+L("la más vieja hace ","oldest ")+x.vieja+L(" días"," days ago"),'<button type="button" class="sc-att-b" data-mgr="pr">'+h(L("Ver","See"))+'</button>']);
-    if(x.delays&&x.delays>=x.lim-2)A.push([x.delays>x.lim?3:2,t,x.delays+" "+L("retrasos de","delays of")+" "+x.lim+(x.delays>x.lim?" — "+L("ya perdió el bono de tickets","ticket bonus lost"):" — "+L("cerca del límite","close to the limit")),""]);
-    if(x.foto==="missing")A.push([3,t,L("no envió las fotos del vehículo","did not send the vehicle photos"),""]);
-    else if(x.foto==="open"&&(dow>=4||dow===0))A.push([2,t,L("faltan las fotos del vehículo de esta semana","this week's vehicle photos are due"),""]);
-    if(x.perdidos.length)A.push([1,t,L("perdió","lost")+": "+x.perdidos.join(", "),""]);
-  });
-  var sinUni=names.filter(function(t){ return D[t].uni&&D[t].uni.hoy==="none" });
-  if(sinUni.length)A.push([1,"",(D[sinUni[0]].uni.name||L("Uniforme","Uniform"))+" "+L("sin marcar hoy","not marked today")+": "+sinUni.join(", "),'<button type="button" class="sc-att-b" data-v="today">'+h(L("Marcar","Mark"))+'</button>']);
-  if(rev)A.push([2,"",rev+" "+L(rev===1?"juego de fotos por revisar":"juegos de fotos por revisar",rev===1?"photo set to review":"photo sets to review"),'<button type="button" class="sc-att-b" data-v="photos">'+h(L("Revisar","Review"))+'</button>']);
-  try{ var _vr=(window.aspVu&&aspVu.repetidas)?aspVu.repetidas():[]; if(_vr.length)A.push([3,"",_vr.length+" "+L(_vr.length===1?"trabajo en su 3ª vuelta o más":"trabajos en su 3ª vuelta o más",_vr.length===1?"job on its 3rd visit or more":"jobs on their 3rd visit or more")+": "+_vr.slice(0,3).map(function(x){ return x.customer||"" }).join(", "),'<button type="button" class="sc-att-b" data-mgr="vu">'+h(L("Ver","View"))+'</button>']); }catch(_e){}
-  /* una fila por tecnico con todo lo suyo (lo mas grave primero), y despues lo de todo el equipo */
-  var G={}, gl=[];
-  A.forEach(function(a){ if(!a[1]){ gl.push(a); return } var g=G[a[1]]||(G[a[1]]={t:a[1],s:0,txt:[],btn:""}); g.s=Math.max(g.s,a[0]); g.txt.push([a[0],a[2]]); if(a[3]&&!g.btn)g.btn=a[3] });
-  var filasA=Object.keys(G).map(function(k){ var g=G[k]; g.txt.sort(function(x,y){ return y[0]-x[0] }); return g }).sort(function(x,y){ return y.s-x.s||x.t.localeCompare(y.t) });
-  gl.sort(function(a,b){ return b[0]-a[0] });
-  H+='<div class="sc-mgr-att"><h3>'+h(L("Necesita tu atención","Needs your attention"))+'</h3>';
-  if(!filasA.length&&!gl.length)H+='<p class="sc-att-ok">✓ '+h(L("Todo en orden hoy.","Everything is in order today."))+'</p>';
-  else { H+='<ul>';
-    filasA.forEach(function(g){ H+='<li class="s'+g.s+'"><i></i><span class="sc-att-av" style="background:'+mgrColor(g.t)+'">'+h(mgrIni(g.t))+'</span><b>'+h(g.t)+'</b><span class="sc-att-t">'+g.txt.map(function(x){ return '<span class="sc-att-i s'+x[0]+'">'+h(x[1])+'</span>' }).join("")+'</span>'+g.btn+'</li>' });
-    gl.forEach(function(a){ H+='<li class="s'+a[0]+'"><i></i><span class="sc-att-t"><span class="sc-att-i">'+h(a[2])+'</span></span>'+a[3]+'</li>' });
-    H+='</ul>' }
-  H+='</div>';
-  /* la tabla del equipo */
-  var orden=S.rankByRisk(r.rows,cs);
-  H+='<div class="sc-mgr-tw"><table class="sc-mgr-t"><thead><tr><th>'+h(L("Técnico","Technician"))+'</th><th>'+h(L("Bono","Bonus"))+'</th><th>'+h(L("Hoy","Today"))+'</th><th>'+h(L("Visitas mes","Visits"))+'</th><th>'+h(L("A tiempo","On time"))+'</th><th>'+h(L("Por reportar","To report"))+'</th><th>'+h(L("Fotos semana","Photos"))+'</th><th>'+h(L("Uniforme","Uniform"))+'</th><th>'+h(L("Vueltas partes","Parts trips"))+'</th><th>'+h(L("Reagendadas","Rescheduled"))+'</th><th>'+h(L("Prom. en sitio","Avg on site"))+'</th></tr></thead><tbody>';
-  orden.forEach(function(t){ var x=D[t]; if(!x)return; var p=x.max?Math.round(x.pay/x.max*100):0;
-    var tA=x.aTiempo==null?"":(x.aTiempo>=90?"ok":x.aTiempo>=75?"warn":"bad");
-    H+='<tr data-card="'+h(t)+'" tabindex="0" role="button" aria-label="'+h(t)+'">'
-      +'<td><span class="sc-att-av" style="background:'+mgrColor(t)+'">'+h(mgrIni(t))+'</span><b>'+h(t)+'</b>'+(x.off?' <span class="sc-chip2 na">'+h(L("Libre hoy","Off today"))+'</span>':'')+'</td>'
-      +'<td><span class="sc-ring" style="--p:'+p+'"></span><b>'+money(x.pay)+'</b><small> / '+money(x.max)+'</small></td>'
-      +'<td>'+x.hoy+'</td><td>'+x.mes+'</td>'
-      +'<td><span class="sc-num '+tA+'">'+(x.aTiempo==null?"—":x.aTiempo+"%")+'</span><small> '+x.delays+"/"+x.lim+'</small></td>'
-      +'<td>'+(x.debe?'<span class="sc-num '+(x.vieja>=4?"bad":"warn")+'">'+x.debe+'</span><small> '+x.vieja+"d"+'</small>':'<span class="sc-num ok">0</span>')+'</td>'
-      +'<td>'+mgrFotoChip(x.foto)+'</td>'
-      +'<td>'+(x.uni?('<span class="sc-num '+(x.uni.misses>x.uni.tol?"bad":x.uni.misses===x.uni.tol&&x.uni.tol>0?"warn":"ok")+'">'+x.uni.misses+'</span><small>/'+x.uni.tol+'</small> '+(x.uni.hoy==="ok"?'<span class="sc-chip2 ok">✓</span>':x.uni.hoy==="x"?'<span class="sc-chip2 bad">✗</span>':x.uni.hoy==="none"?'<span class="sc-chip2 warn">?</span>':'')):'—')+'</td>'
-      +'<td>'+(x.ret?('<span class="sc-num '+(x.ret.n>x.ret.tol?"bad":"ok")+'">'+x.ret.n+'</span><small>/'+x.ret.tol+'</small>'):'—')+'</td>'
-      +'<td>'+x.resch+'</td><td>'+h(mgrHoras(x.prom))+'</td></tr>';
-  });
-  H+='</tbody></table></div></section>';
-  return H;
-}
+/* ══ v3.10.0 · TEAM: el panel del bono ═══════════════════════════════════════════════════════════════════
+   Pedido de Alberto (21 dic 2026): «un panel de control donde yo vea el avatar de cada uno, su desarrollo,
+   qué le falta, qué no le falta, para poder aprobar el bono de $100». Sustituye al Panel de 2.89.1 (seis
+   cifras + «Necesita tu atención» + tabla + tarjetas chicas). El motor (aspScore) y los datos son los mismos:
+   aquí solo se lee y se pinta.
+   · una tarjeta por técnico: avatar con anillo (parte del bono asegurada), monto, estado, una fila por
+     requisito, la línea «Missing», el mes semana por semana, «View detail» y «Approve».
+   · aprobar = una marca `adjust` con crit "bonus-approval": el motor la ignora (no es un requisito) y las
+     reglas ya la aceptan. Solo-añadir, como todo en Scores: deshacer es anularla con motivo.
+   · el avatar es un documento de scorecard_photos con crit "avatar" y month "avatar": no cae en ningún mes
+     ni en la revisión de fotos. La imagen va a Storage bajo tickets/_scorecard/ (lo que las reglas permiten). */
+var EQ_AP="bonus-approval", EQ_AV="avatar", eqSinLista=false;
+st.avatars={}; st.avCargado=false; st.avSubiendo=""; st.aprobPrev=null; st.aprobPrevMes=""; st.detalle="";
+var EQ_TINTAS=["#b8561a","#3b2a20","#1f7a4d","#7a5c3e","#8a3d2f","#5c6b2e","#6b4a2b","#2f6b5a"];   /* nada azul */
+var EQ_MARCA={ok:"✓",warn:"!",bad:"✕",wait:"…"};
+function eqTinta(n){ var i=-1; try{ i=todayTechs().indexOf(n) }catch(_e){}
+  if(i<0){ i=0; n=String(n||""); for(var k=0;k<n.length;k++)i=(i*31+n.charCodeAt(k))%9973 }
+  return EQ_TINTAS[i%EQ_TINTAS.length] }
+function eqIni(n){ var p=String(n||"?").trim().split(/\s+/); return (p.length>1?p[0][0]+p[p.length-1][0]:String(n||"?").slice(0,2)).toUpperCase() }
+function eqHoras(m){ if(m==null)return "—"; var hh=Math.floor(m/60), mm=m%60; return hh?(hh+" h"+(mm?" "+mm+" min":"")):(mm+" min") }
+function eqPl(n,es1,esN,en1,enN){ return n+" "+L(n===1?es1:esN,n===1?en1:enN) }
+function eqVivo(){ return !st.closed&&st.month===curMonth() }                       /* el mes en curso, sin cerrar */
+function eqOrden(cs){ return cs.filter(function(c){ return c.type==="tickets" }).concat(cs.filter(function(c){ return c.type!=="tickets" })) }
+function eqNombre(c){ if(!c)return ""; if(c.id==="tickets")return L("Reportes a tiempo","Reports on time"); if(c.id==="vehicle")return L("Fotos del vehículo","Vehicle photos"); return critName(c) }
+function eqDias(a,b){ try{ return Math.round((Date.parse(b+"T12:00:00")-Date.parse(a+"T12:00:00"))/86400000) }catch(_e){ return 0 } }
+function eqDiaCorto(d){ try{ return new Date(String(d).slice(0,10)+"T12:00:00").toLocaleDateString((typeof APP_LANG!=="undefined"&&APP_LANG==="es"?"es-MX":"en-US"),{month:"short",day:"numeric"}) }catch(_e){ return d } }
+
+/* clic de «See who»: lo atiende la campanita de reportes pendientes (v2.89.1) */
 if(!window.__scMgrClick){ window.__scMgrClick=1;
   document.addEventListener("click",function(e){ var b=e.target&&e.target.closest&&e.target.closest('#pg18 [data-mgr="pr"]'); if(!b)return; e.preventDefault(); e.stopPropagation();
     try{ if(typeof window.aspPorReportarAbrir==="function")window.aspPorReportarAbrir(b) }catch(_e){} },true); }
 
+/* ---------- aprobación ---------- */
+function eqAprobEn(marks,t){
+  var m=null;
+  S.effective(marks).forEach(function(x){ if(x.type==="adjust"&&x.crit===EQ_AP&&x.tech===t&&x.pass!==false&&(!m||(+x.atMs||0)>=(+m.atMs||0)))m=x });
+  return m;
+}
+function eqAprob(t){ return eqAprobEn(st.marks,t) }
+function eqMonto(ap){ if(!ap)return null; if(ap.amount!=null&&!isNaN(+ap.amount))return +ap.amount;
+  var x=/\$\s*([\d,]+(?:\.\d+)?)/.exec(String(ap.reason||"")); return x?+x[1].replace(/,/g,""):null }
+/* ¿le quedan días de trabajo en el mes, de hoy en adelante? */
+function eqSinDias(t){ var d=today(), fin=lastDayOf(st.month); while(d<=fin){ if(isWeekday(d)&&!isOff(t,d))return false; d=S.addDays(d,1) } return true }
+/* se puede aprobar: el mes ya terminó (o está cerrado), o al técnico no le quedan días de trabajo en él */
+function eqListo(t){ if(st.closed||st.month<curMonth())return true; if(st.month>curMonth())return false; return eqSinDias(t) }
+
+/* ---------- una fila por requisito ---------- */
+function eqPermisos(x){ return ((x&&x.late)||[]).concat((x&&x.unreported)||[]).filter(function(u){ return u&&u.permiso }).length }
+function eqSemanaHoy(x){ var wk=S.weekId(today()); return ((x&&x.weeks)||[]).filter(function(z){ return z.weekId===wk })[0]||null }
+function eqFila(c,x,vivo){
+  x=x||{}; var s=S.statusOf(x,c), tono="ok", det="";
+  if(c.type==="tickets"){
+    var dl=delaysOf(x), lim=limitOf(c,x), per=eqPermisos(x);
+    det=dl+" "+L("de","of")+" "+lim+" "+L("reportes tarde","late reports")+(per?" · "+eqPl(per,"pidió permiso","pidieron permiso","asked permission","asked permission"):"");
+    if(vivo&&dl>0&&dl>=lim-2)tono="warn";
+  } else if(c.type==="daily"){
+    var mi=x.misses||0;
+    det=eqPl(mi,"falla","fallas","miss","misses")+" · "+c.tol+" "+L(c.tol===1?"permitida":"permitidas","allowed");
+    if(vivo&&mi>0&&mi>=c.tol)tono="warn";
+  } else if(c.type==="photos"){
+    var w=x.weeks||[], cnt=w.filter(function(z){ return ["clean","dirty","missing","pending"].indexOf(z.state)>=0 }).length, cl=w.filter(function(z){ return z.state==="clean" }).length;
+    var hoy=vivo?eqSemanaHoy(x):null, dow=new Date(today()+"T12:00:00").getDay();
+    if(s==="lost"){ det=eqPl(x.failed||0,"semana sin fotos aprobadas","semanas sin fotos aprobadas","week without approved photos","weeks without approved photos") }
+    else if(x.pending){ det=eqPl(x.pending,"juego por revisar","juegos por revisar","set to review","sets to review") }
+    else if(hoy&&(hoy.state==="open"||hoy.state==="missing")&&s!=="lost"){ det=L("Faltan las de esta semana (hasta el domingo)","This week's are due by Sunday"); if(dow>=4||dow===0)tono="warn" }
+    else det=cl+" "+L("de","of")+" "+cnt+" "+L(cnt===1?"semana aprobada":"semanas aprobadas",cnt===1?"week approved":"weeks approved");
+  } else {
+    var n=x.listed||0;
+    det=n+" "+L("de","of")+" "+c.tol+" "+L(c.tol===1?"permitida":"permitidas","allowed");
+    if(vivo&&n>0&&n>=c.tol)tono="warn";
+  }
+  if(s==="wait")tono="wait";
+  if(s==="lost")tono="bad";
+  return {c:c,x:x,s:s,tono:tono,det:det,lab:eqNombre(c)};
+}
+function eqPorQue(c,x){
+  if(c.type==="tickets")return delaysOf(x)+" "+L("reportes tarde, se permiten","late reports,")+" "+limitOf(c,x)+L(""," allowed");
+  if(c.type==="daily")return eqPl(x.misses||0,"falla","fallas","miss","misses")+", "+c.tol+" "+L(c.tol===1?"permitida":"permitidas","allowed");
+  if(c.type==="photos")return eqPl(x.failed||0,"semana sin fotos aprobadas","semanas sin fotos aprobadas","week without approved photos","weeks without approved photos");
+  return (x.listed||0)+", "+c.tol+" "+L(c.tol===1?"permitida":"permitidas","allowed");
+}
+/* qué le falta (cosas por hacer o a punto de perderse) y qué ya perdió */
+function eqFalta(filas,vivo){
+  var todo=[], perd=[];
+  filas.forEach(function(f){ var c=f.c, x=f.x, lost=f.s==="lost";
+    if(lost)perd.push(f.lab.toLowerCase()+" ("+eqPorQue(c,x)+")");
+    if(c.type==="tickets"){
+      var un=(x.unreported||[]).length;
+      if(un&&!st.closed)todo.push(eqPl(un,"visita por reportar","visitas por reportar","visit still to report","visits still to report"));
+      if(vivo&&!lost&&f.tono==="warn"){ var left=limitOf(c,x)-delaysOf(x);
+        todo.push(left>0?eqPl(left,"reporte tarde más antes de perder","reportes tarde más antes de perder","late report left before losing","late reports left before losing")+" "+money(c.amount)
+                        :L("ni un reporte tarde más: el siguiente cuesta","no late reports left: the next one costs")+" "+money(c.amount)) }
+    } else if(c.type==="photos"){
+      if(x.pending&&!st.closed)todo.push(L("fotos esperando tu revisión","photos waiting for your review")+(c.id==="vehicle"?"":" ("+f.lab+")"));
+      var hoy=vivo&&!lost?eqSemanaHoy(x):null;
+      if(hoy&&(hoy.state==="open"||hoy.state==="missing"))todo.push(c.id==="vehicle"?L("las fotos del vehículo de esta semana","this week's vehicle photos"):L("las fotos de esta semana","this week's photos")+" ("+f.lab+")");
+    } else if(vivo&&!lost&&f.tono==="warn"){
+      todo.push(f.lab.toLowerCase()+": "+L("sin margen, la siguiente cuesta","no margin left, the next one costs")+" "+money(c.amount));
+    }
+  });
+  return {todo:todo,perd:perd};
+}
+
+/* ---------- el mes, semana por semana ---------- */
+function eqSemanasDe(month){ var out=[], wk=S.weekId(month+"-01"), fin=lastDayOf(month); while(wk<=fin){ out.push(wk); wk=S.addDays(wk,7) } return out }
+function eqSemanas(row,cs){
+  var T=today(), ini=(st.settings&&st.settings.programStart)||"", M=st.month;
+  return eqSemanasDe(M).map(function(wk,i){
+    var fin=S.addDays(wk,6), cel={}, mal=0, perd=0, notas=[];
+    var dentro=function(d){ d=String(d||"").slice(0,10); return d>=wk&&d<=fin&&d.slice(0,7)===M };
+    cs.forEach(function(c){ var x=row[c.id]||{}, n=0, txt="", est="";
+      if(c.type==="tickets"){ n=(x.late||[]).concat(x.unreported||[]).filter(function(u){ return dentro(u.date) }).length; txt=n?n+" "+L("tarde","late"):"" }
+      else if(c.type==="daily"){ n=(x.items||[]).filter(function(m){ return m.ok===false&&dentro(m.day) }).length; txt=n?eqPl(n,"falla","fallas","miss","misses"):"" }
+      else if(c.type==="events"){ n=(x.items||[]).filter(function(m){ return m.onList!==false&&dentro(m.day) }).length; txt=n?String(n):"" }
+      else { var w=(x.weeks||[]).filter(function(z){ return z.weekId===wk })[0]; est=w?w.state:"";
+        if(est==="missing"||est==="dirty"){ n=1; txt=est==="missing"?L("Sin fotos","Not sent"):L("Rechazadas","Rejected") }
+        else txt={clean:L("Aprobadas","Approved"),pending:L("Por revisar","To review"),open:(wk<=T?L("Faltan","Due"):""),off:L("Libre","Off"),before:"—"}[est]||"" }
+      cel[c.id]={n:n,txt:txt,est:est,lost:S.statusOf(x,c)==="lost"};
+      if(n){ mal+=n; if(cel[c.id].lost)perd++; notas.push(eqNombre(c)+": "+txt) }
+    });
+    var fut=wk>T, pre=!!(ini&&fin<ini);
+    return {wk:wk,lab:L("S","W")+(i+1),cel:cel,fut:fut,pre:pre,tono:fut||pre?"fut":(perd?"bad":mal?"warn":"ok"),
+            tip:L("Semana del","Week of")+" "+fmtDay(wk)+": "+(fut?L("todavía no llega","not yet"):pre?L("antes del inicio","before the start"):notas.length?notas.join(" · "):L("limpia","clean"))};
+  });
+}
+
+/* ---------- todo lo de un técnico para pintarlo ---------- */
+function eqModelo(t,row,cs){
+  row=row||{}; var vivo=eqVivo(), filas=eqOrden(cs).map(function(c){ return eqFila(c,row[c.id],vivo) });
+  var perdido=0, riesgo=[], espera=0;
+  filas.forEach(function(f){ if(f.s==="lost")perdido+=(+f.c.amount||0); if(f.tono==="warn")riesgo.push(f); if(f.s==="wait")espera++ });
+  var pay=row.pay||0, max=row.max||0, ap=eqAprob(t), listo=eqListo(t), fa=eqFalta(filas,vivo), tono=perdido?"bad":(riesgo.length?"warn":"ok");
+  var tk=filas.filter(function(f){ return f.c.type==="tickets" })[0], vis=tk?(tk.x.visits||0):0, dl=tk?delaysOf(tk.x):0;
+  var sub=tk?(eqPl(vis,"visita","visitas","visit","visits")+(vis?" · "+Math.max(0,Math.round((vis-dl)/vis*100))+"% "+L("reportadas a tiempo","reported on time"):"")):"";
+  if(vivo&&listo)sub+=(sub?" · ":"")+L("libre el resto del mes","off the rest of the month");
+  var pill, pillTono, faTxt, faTono, monto=eqMonto(ap);
+  if(ap){ pill=L("Aprobado","Approved"); pillTono="done" }
+  else if(perdido){ pill=L("Perdió","Lost")+" "+money(perdido); pillTono="bad" }
+  else if(listo){ pill=L("Listo","Ready"); pillTono="go" }
+  else if(riesgo.length){ pill=L("En riesgo","At risk"); pillTono="warn" }
+  else { pill=L("Va bien","On track"); pillTono="ok" }
+  if(ap){
+    var otro=monto!=null&&monto!==pay;
+    faTxt="✓ "+L("Bono aprobado","Bonus approved")+": "+money(monto!=null?monto:pay)+" · "+(ap.by||"")+" · "+fmtWhen(ap.atMs)+(otro?" — "+L("ojo: ahora calcula","note: it now calculates")+" "+money(pay)+". "+L("Deshaz y vuelve a aprobar si el monto nuevo es el correcto.","Undo and approve again if the new amount is the right one."):"");
+    faTono=otro?"warn":"ok";
+  } else if(fa.todo.length){
+    faTxt=L("Falta","Missing")+": "+fa.todo.join(" · ")+"."+(fa.perd.length?" "+L("Perdió","Lost")+": "+fa.perd.join(", ")+".":"");
+    faTono=fa.perd.length?"bad":(riesgo.length?"warn":"todo");
+  } else if(fa.perd.length){
+    faTxt=L("Perdió","Lost")+": "+fa.perd.join(L(" y "," and "))+". "+L("Lo demás está limpio.","The rest is clean.");
+    faTono="bad";
+  } else {
+    faTxt=L("No le falta nada.","Nothing missing.")+" "+(vivo&&!listo?L("Conserva el bono completo si el resto del mes sigue limpio.","Keeps the full bonus if the rest of the month stays clean."):L("Listo para tu aprobación.","Ready for your approval."));
+    faTono="ok";
+  }
+  return {t:t,row:row,filas:filas,pay:pay,max:max,pct:max?Math.round(pay/max*100):0,perdido:perdido,riesgo:riesgo,espera:espera,ap:ap,listo:listo,fa:fa,
+          tono:tono,pill:pill,pillTono:pillTono,faTxt:faTxt,faTono:faTono,sub:sub,vis:vis,dl:dl,tk:tk,
+          puntos:ap?-1:((perdido?1000+perdido:0)+riesgo.length*100+fa.todo.length*10)};
+}
+
+/* ---------- piezas ---------- */
+function eqAvatar(t,pct,tono,cls){
+  var av=st.avatars[t], C=2*Math.PI*38, on=Math.max(0,Math.min(100,+pct||0))/100*C;
+  return '<div class="eq-av'+(cls?" "+cls:"")+'">'
+    +'<svg viewBox="0 0 84 84" role="img" aria-label="'+h(Math.round(+pct||0)+"% "+L("del bono asegurado","of the bonus secured"))+'"><circle cx="42" cy="42" r="38" class="eq-tr"></circle>'
+    +(on>=1?'<circle cx="42" cy="42" r="38" class="eq-pr '+h(tono||"ok")+'" stroke-dasharray="'+on.toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 42 42)"></circle>':'')+'</svg>'
+    +'<span class="eq-ini" style="background:'+eqTinta(t)+'">'+h(eqIni(t))+'</span>'
+    +(av&&av.url?'<img src="'+h(av.url)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'</div>';
+}
+function eqBotonAprobar(m){
+  if(!office())return "";
+  if(m.ap)return '<span class="eq-done">✓ '+h(L("Aprobado","Approved"))+'</span><button type="button" class="sc-link eq-undo" data-eq-undo="'+h(m.t)+'">'+h(L("Deshacer","Undo"))+'</button>';
+  if(m.listo)return '<button type="button" class="eq-btn go" data-eq-approve="'+h(m.t)+'" data-listo="1">'+h(L("Aprobar","Approve"))+' '+money(m.pay)+'</button>';
+  return '<button type="button" class="eq-btn late" data-eq-approve="'+h(m.t)+'" data-listo="0">'+h(L("Aprobar al cierre","Approve at close"))+'</button>';
+}
+function eqAprobHTML(m){
+  var abre=fmtDay(S.nextMonth(st.month)+"-01"), H='<h3>'+h(L("Aprobación del bono","Bonus approval"))+'</h3>';
+  if(m.ap)H+='<p class="eq-aptxt '+m.faTono+'">'+h(m.faTxt)+'</p>';
+  else if(m.listo)H+='<p class="sc-mut">'+h(L("Al aprobar queda registrado quién, cuándo y cuánto. El técnico lo ve en sus Puntajes.","Approving records who, when and how much. The technician sees it in his Scorecard."))+'</p>';
+  else H+='<p class="sc-mut">'+h(L("Se abre el","Opens on")+" "+abre+L(", cuando termine el mes"," when the month is over")+L(", o antes si al técnico ya no le quedan días de trabajo en él.",", or sooner if he has no working days left in it."))+'</p>';
+  return H+'<div class="eq-acts">'+eqBotonAprobar(m)+'</div>';
+}
+function eqTarjeta(m,cs){
+  var t=m.t, sem=eqSemanas(m.row,cs);
+  var H='<article class="eq-card '+m.tono+(m.ap?" ap":"")+'" data-eq-card="'+h(t)+'">';
+  H+='<div class="eq-top">'+eqAvatar(t,m.pct,m.tono)+'<div class="eq-who"><h3 class="eq-name">'+h(t)+'</h3><div class="eq-sub">'+h(m.sub)+'</div></div>'
+    +'<div class="eq-money"><b class="eq-pay">'+money(m.pay)+'</b><span class="eq-max">'+h(L("de","of"))+' '+money(m.max)+'</span><span class="eq-pill '+m.pillTono+'">'+h(m.pill)+'</span></div></div>';
+  H+='<ul class="eq-rows">'+m.filas.map(function(f){ return '<li class="eq-row '+f.tono+'" data-tono="'+f.tono+'"><i aria-hidden="true">'+EQ_MARCA[f.tono]+'</i><span><b>'+h(f.lab)+(f.x&&f.x.adjusted?" ✎":"")+'</b><small>'+h(f.det)+'</small></span></li>' }).join("")+'</ul>';
+  H+='<p class="eq-miss '+m.faTono+'">'+h(m.faTxt)+'</p>';
+  H+='<div class="eq-foot"><div class="eq-wks"><span class="eq-wkt">'+h(L("El mes, semana por semana","This month, week by week"))+'</span><div class="eq-wkr" role="img" aria-label="'+h(sem.map(function(w){ return w.tip }).join(". "))+'">'
+    +sem.map(function(w){ return '<span class="eq-wk '+w.tono+'" title="'+h(w.tip)+'"><i></i><small>'+h(w.lab)+'</small></span>' }).join("")+'</div></div>'
+    +'<div class="eq-acts"><button type="button" class="eq-btn" data-eq-detail="'+h(t)+'">'+h(L("Ver detalle","View detail"))+'</button>'+eqBotonAprobar(m)+'</div></div>';
+  return H+'</article>';
+}
+function eqCifra(lab,val,sub,tono){ return '<div class="eq-kpi'+(tono?" "+tono:"")+'"><span class="eq-kl">'+h(lab)+'</span><b class="eq-kv">'+h(val)+'</b><span class="eq-ks">'+h(sub)+'</span></div>' }
+/* lo del equipo entero que antes vivía en «Necesita tu atención»: una línea, con su botón */
+function eqAvisos(){
+  var out=[], rev=pendingPhotos().length, pr=[], vr=[];
+  try{ pr=(typeof window.aspPorReportar==="function")?(window.aspPorReportar(true)||[]):[] }catch(_e){}
+  try{ vr=(window.aspVu&&aspVu.repetidas)?aspVu.repetidas():[] }catch(_e){}
+  if(rev)out.push(h(eqPl(rev,"juego de fotos por revisar","juegos de fotos por revisar","photo set to review","photo sets to review"))+' <button type="button" class="sc-link" data-v="photos">'+h(L("Revisar","Review"))+'</button>');
+  if(pr.length)out.push(h(eqPl(pr.length,"visita esperando reporte","visitas esperando reporte","visit waiting for a report","visits waiting for a report"))+' <button type="button" class="sc-link" data-mgr="pr">'+h(L("Ver quién","See who"))+'</button>');
+  if(vr.length)out.push(h(eqPl(vr.length,"trabajo en su 3ª vuelta o más","trabajos en su 3ª vuelta o más","job on its 3rd visit or more","jobs on their 3rd visit or more"))+' <button type="button" class="sc-link" data-mgr="vu">'+h(L("Ver","View"))+'</button>');
+  return out.length?'<div class="eq-avisos">'+out.map(function(x){ return '<span>'+x+'</span>' }).join("")+'</div>':"";
+}
+
+/* ---------- TEAM (la vista) ---------- */
 function vPanel(){
-  var cr=currentResult(), r=cr.res, cs=r.criteria, names=Object.keys(r.rows);
-  var order=st.sort==="name"?names.sort(byName):S.rankByRisk(r.rows,cs);
-  var full=names.filter(function(t){ var x=r.rows[t]; return x.max>0&&x.pay===x.max }).length;
-  var H='<div class="sc-phead"><div><h2>'+h(monthLabel(st.month))+(cr.closed?' <span class="sc-tag">'+L("Cerrado","Closed")+'</span>':"")+'</h2>'+monthPicker()+'</div>'+
-    '<div class="sc-tot"><span class="sc-mut">'+L("Bonos del mes","Bonus this month")+'</span><b>'+money(r.total)+'</b><span class="sc-mut">'+full+' '+L("de","of")+' '+names.length+' '+L("al 100%","at 100%")+'</span></div></div>';
+  var cr=currentResult(), r=cr.res, cs=r.criteria, names=Object.keys(r.rows), vivo=eqVivo();
+  var H='<div class="sc-phead"><div><h2>'+h(monthLabel(st.month))+(cr.closed?' <span class="sc-tag">'+L("Cerrado","Closed")+'</span>':"")+'</h2>'+monthPicker()+'</div></div>';
   if(!st.settings.programStart)H+='<div class="sc-warn">'+L("Falta la fecha de inicio del programa: sin ella, todo lo anterior a la herramienta cuenta en contra.","The program start date is not set: without it, everything before the tool counts against the techs.")+' <button type="button" class="sc-link" data-v="settings">'+L("Ponerla en Ajustes","Set it in Settings")+'</button></div>';
-  H+=mgrHTML(r,cs,names);
-  if(names.length&&!st.closed&&st.month===curMonth())H+='<h3 class="sc-mgr-h">'+h(L("Bono por técnico","Bonus by technician"))+'</h3>';
+  if(!names.length)return H+'<div class="sc-card">'+L("Sin técnicos para este mes. Revisa los participantes en Ajustes.","No technicians for this month. Check the participants in Settings.")+'</div>';
+  var M=names.map(function(t){ return eqModelo(t,r.rows[t],cs) });
+  M.sort(st.sort==="name"?function(a,b){ return byName(a.t,b.t) }:function(a,b){ return (b.puntos-a.puntos)||byName(a.t,b.t) });
+  var max=0, pay=0, listos=0, aprob=0, riesgo=[], perd=[], perdTot=0;
+  M.forEach(function(m){ max+=m.max; pay+=m.pay; if(m.ap)aprob++; else if(m.listo)listos++; if(!m.ap&&m.riesgo.length)riesgo.push(m); if(m.perdido){ perd.push(m); perdTot+=m.perdido } });
+  var nItems=perd.reduce(function(a,m){ return a+m.fa.perd.length },0);
+  H+='<div class="eq-kpis">'
+    +eqCifra(vivo?L("Bono en camino","Bonus on track"):L("Bono del mes","Bonus for the month"),money(pay),L("de","of")+" "+money(max),"")
+    +eqCifra(L("Listos para aprobar","Ready to approve"),String(listos),vivo?L("el mes termina el","the month ends")+" "+eqDiaCorto(lastDayOf(st.month)):aprob+" "+L("de","of")+" "+M.length+" "+L("aprobados","approved"),listos?"go":"")
+    +eqCifra(L("En riesgo","At risk"),String(riesgo.length),riesgo.length?riesgo.map(function(m){ return m.t }).join(", ")+(riesgo.length===1?" · "+riesgo[0].riesgo[0].det.split(" · ")[0]:""):L("nadie","nobody"),riesgo.length?"warn":"")
+    +eqCifra(vivo?L("Perdido hasta hoy","Lost so far"):L("Perdido en el mes","Lost this month"),money(perdTot),perd.length?perd.map(function(m){ return m.t }).join(", ")+" · "+eqPl(nItems,"requisito","requisitos","item","items"):L("nada","nothing"),perdTot?"bad":"")
+    +'</div>';
+  if(vivo)H+=eqAvisos();
   H+='<div class="sc-ptools"><div class="sc-seg" role="group" aria-label="'+L("Ordenar","Sort")+'"><button type="button" data-sort="risk" class="'+(st.sort!=="name"?"on":"")+'">'+L("Más en riesgo primero","Most at risk first")+'</button><button type="button" data-sort="name" class="'+(st.sort==="name"?"on":"")+'">A–Z</button></div>'+
     '<button type="button" class="sc-btn sec" data-act="pdfall">📄 '+L("Reporte completo (PDF)","Full report (PDF)")+'</button></div>';
-  if(!names.length)return H+'<div class="sc-card">'+L("Sin técnicos para este mes. Revisa los participantes en Ajustes.","No technicians for this month. Check the participants in Settings.")+'</div>';
-  H+='<div class="sc-cards">';
-  order.forEach(function(t){
-    var row=r.rows[t], pct=row.max?Math.round(row.pay/row.max*100):0, pend=pendingFor(t,row);
-    H+='<article class="sc-tcard" data-card="'+h(t)+'" tabindex="0" role="button" aria-label="'+h(t)+'">'+
-      '<div class="sc-tc-top"><div class="sc-av">'+h(t.charAt(0))+'</div><div class="sc-grow"><div class="sc-nm">'+h(t)+'</div><div class="sc-bar"><i style="width:'+pct+'%"></i></div></div>'+
-      '<div class="sc-tc-pay"><b>'+money(row.pay)+'</b><small>'+L("de","of")+' '+money(row.max)+'</small></div></div><ul class="sc-pills">';
-    // Problems first, in full; everything that is simply "met" folds into one green line so the card stays short.
-    var okNames=[];
-    cs.forEach(function(c){ var x=row[c.id], s=S.statusOf(x,c), i=stInfo(s);
-      if(s==="met"&&!(x&&x.adjusted)){ okNames.push(critName(c)+(c.type==="events"?" ("+((x||{}).listed||0)+")":"")); return }
-      H+='<li class="sc-pill '+i[0]+'"><span class="sc-pi" aria-hidden="true">'+i[1]+'</span><span class="sc-pn">'+h(critName(c))+(x&&x.adjusted?" ✎":"")+'<small>'+h(critShort(c,x))+'</small></span><span class="sc-ps">'+h(i[2])+'</span></li>' });
-    if(okNames.length)H+='<li class="sc-pill ok sc-okrow"><span class="sc-pi" aria-hidden="true">✓</span><span class="sc-pn">'+h(okNames.join(" · "))+'</span><span class="sc-ps">'+h(L("Cumple","Met"))+'</span></li>';
-    H+='</ul>';
-    if(pend.length)H+='<div class="sc-pend">'+pend.map(function(p){ return '<span>'+h(p)+'</span>' }).join("")+'</div>';
-    H+='</article>';
+  return H+'<div class="eq-cards">'+M.map(function(m){ return eqTarjeta(m,cs) }).join("")+'</div>';
+}
+
+/* ---------- aprobar / deshacer ---------- */
+function eqAprobar(t){
+  if(!office())return;
+  var cr=currentResult(), row=cr.res.rows[t]; if(!row)return;
+  var m=eqModelo(t,row,cr.res.criteria), mes=st.month;
+  if(m.ap){ say(L("Ya está aprobado","Already approved")); return }
+  if(!m.listo){ say(L("Se abre cuando termine el mes (","Opens when the month is over (")+fmtDay(S.nextMonth(mes)+"-01")+L("), o antes si al técnico ya no le quedan días de trabajo en él.","), or sooner if he has no working days left in it."),"warn"); return }
+  if(m.espera){ say(L("Primero revisa sus fotos pendientes: una foto nunca se aprueba sola.","Review his pending photos first: a photo is never approved automatically."),"warn"); return }
+  var un=m.tk?(m.tk.x.unreported||[]).length:0;
+  window.__aspAsk(L("¿Aprobar el bono de ","Approve the bonus for ")+t+" · "+monthLabel(mes)+": "+money(m.pay)+" "+L("de","of")+" "+money(m.max)+"?"
+      +(un&&!st.closed?"\n\n"+L("Ojo: tiene ","Note: he still has ")+eqPl(un,"visita sin reportar.","visitas sin reportar.","visit without a report.","visits without a report."):"")).then(function(ok){
+    if(!ok||st.month!==mes||eqAprob(t))return;
+    run(D().addMark({type:"adjust",crit:EQ_AP,tech:t,month:mes,pass:true,amount:m.pay,max:m.max,reason:L("Bono aprobado","Bonus approved")+" · "+money(m.pay)}),L("Bono aprobado ✓","Bonus approved ✓"));
   });
-  return H+'</div>';
+}
+function eqDeshacer(t){
+  if(!office())return;
+  var mes=st.month, ids=S.effective(st.marks).filter(function(x){ return x.type==="adjust"&&x.crit===EQ_AP&&x.tech===t&&x.pass!==false }).map(function(x){ return x.id });
+  if(!ids.length)return;
+  window.__aspPrompt(L("¿Por qué se deshace esta aprobación? Queda registrado.","Why is this approval being undone? It stays on record."),"").then(function(why){
+    if(!why||!why.trim())return;
+    run(ids.reduce(function(p,id){ return p.then(function(){ return D().voidMark(id,why.trim(),mes) }) },Promise.resolve()),L("Aprobación deshecha","Approval undone"));
+  });
+}
+/* el técnico: su aprobación del mes pasado (el mes en curso ya lo trae el listener) */
+function eqCargaAprobPrev(){
+  var u=user(), pm=S.prevMonth(curMonth()); if(!u||office()||st.aprobPrevMes===pm)return;
+  try{ if(typeof db==="undefined"||!db)return }catch(_e){ return }
+  st.aprobPrevMes=pm;
+  var col=db.collection("scorecard_marks");
+  Promise.all([col.where("month","==",pm).where("tech","==",u.name).get(),col.where("month","==",pm).where("type","==","void").get()]).then(function(rs){
+    var all=[], seen={};
+    rs.forEach(function(sn){ sn.docs.forEach(function(d){ if(seen[d.id])return; seen[d.id]=1; var v=d.data()||{}; v.id=d.id; all.push(v) }) });
+    st.aprobPrev=eqAprobEn(all,u.name); if(st.aprobPrev)paint();
+  },function(e){ st.aprobPrevMes=""; console.warn("[scorecard] approval",e) });
+}
+function eqAvisoAprob(t,pay){
+  var out="", una=function(ap,mes,calc){ var mo=eqMonto(ap);
+    return '<div class="eq-okbono"><b>✓ '+h(L("Bono aprobado","Bonus approved"))+'</b> · '+h(monthLabel(mes))+' · '+money(mo!=null?mo:calc)+'<small>'+h(ap.by||"")+' · '+h(fmtWhen(ap.atMs))+'</small></div>' };
+  var ah=eqAprob(t); if(ah)out+=una(ah,st.month,pay);
+  if(st.aprobPrev&&st.aprobPrev.tech===t)out+=una(st.aprobPrev,st.aprobPrev.month||st.aprobPrevMes,0);
+  return out;
+}
+
+/* ---------- avatar ---------- */
+function eqCargaAvatares(){
+  var u=user(); if(st.avCargado||!u)return;
+  try{ if(typeof db==="undefined"||!db)return }catch(_e){ return }
+  st.avCargado=true;
+  var q=db.collection("scorecard_photos").where("month","==",EQ_AV); if(!office())q=q.where("tech","==",u.name);
+  q.get().then(function(sn){
+    sn.docs.forEach(function(d){ var v=d.data()||{}, c=st.avatars[v.tech];
+      if(v.crit!==EQ_AV||!v.tech||!v.url)return;
+      if(!c||(+v.uploadedAtMs||0)>=(+c.uploadedAtMs||0))st.avatars[v.tech]={tech:v.tech,url:v.url,uploadedAtMs:+v.uploadedAtMs||0} });
+    paint();
+  },function(e){ st.avCargado=false; console.warn("[scorecard] avatars",e) });
+}
+function eqSubeAvatar(tech,file){
+  if(!file||!tech||!office()||st.avSubiendo)return;
+  if(!/^image\//.test(file.type||"")&&!/\.(jpe?g|png|hei[cf]|webp)$/i.test(file.name||"")){ say(L("Elige una foto","Pick a photo"),"warn"); return }
+  var ts=Date.now();
+  st.avSubiendo=tech; paint();
+  run(Promise.resolve().then(function(){ if(typeof compressPhoto!=="function")throw new Error("compressPhoto missing"); return compressPhoto(file,480,0.82) })
+    .then(function(r){ return uploadOne(tech,EQ_AV,"",(r&&r.blob)||r,ts,EQ_AV) })
+    .then(function(up){ return D().addPhoto({tech:tech,crit:EQ_AV,weekId:EQ_AV,month:EQ_AV,url:up.url,path:up.path,takenAtMs:ts}).then(function(){ st.avatars[tech]={tech:tech,url:up.url,uploadedAtMs:ts}; return true }) }),
+    L("Foto guardada ✓","Photo saved ✓")).then(function(){ st.avSubiendo=""; paint() });
+}
+function eqAjustesFotos(){
+  var H='<div class="sc-card eq-avset"><b>'+L("Fotos de los técnicos","Technician photos")+'</b><p class="sc-mut">'+L("Una foto por técnico para su tarjeta del bono. Se guarda en cuanto la eliges; sin foto se ven sus iniciales.","One photo per technician for his bonus card. It saves as soon as you pick it; without one, his initials show.")+'</p><div class="eq-avlist">';
+  todayTechs().forEach(function(t){ var av=st.avatars[t], ocup=st.avSubiendo===t;
+    H+='<div class="eq-avrow" data-eq-avrow="'+h(t)+'">'+eqAvatar(t,0,"ok","sm")+'<b>'+h(t)+'</b><label class="sc-btn sec eq-file">'+h(ocup?L("Subiendo…","Uploading…"):(av?L("Cambiar foto","Change photo"):L("Elegir foto","Choose photo")))
+      +'<input type="file" accept="image/*" data-eq-avatar="'+h(t)+'"'+(st.avSubiendo?" disabled":"")+' aria-label="'+h(L("Foto de","Photo of")+" "+t)+'"></label></div>' });
+  return H+'</div></div>';
+}
+
+/* ---------- DETALLE DEL TÉCNICO (panel lateral ancho) ---------- */
+function eqEnSitio(tech){
+  var M=st.month, T=today(), ini=(st.settings&&st.settings.programStart)||"", n=0, ci=0, mins=0, nm=0;
+  pool().forEach(function(k){
+    if(!k||k.source!=="dispatch")return;
+    var who=Array.isArray(k.techs)?k.techs:(k.tech?[k.tech]:[]); if(who.indexOf(tech)<0)return;
+    var d=String(k.date||"").slice(0,10), s0=String(k.status||"").toLowerCase();
+    if(d.slice(0,7)!==M||!(d<T)||(ini&&d<ini)||s0==="canceled"||s0==="cancelled")return;
+    n++;
+    var a="", b=""; try{ a=typeof _visitCheckInAt==="function"?_visitCheckInAt(k):(k.checkInAt||""); b=typeof _visitCheckOutAt==="function"?_visitCheckOutAt(k):(k.checkOutAt||"") }catch(_e){}
+    if(a&&!(+k.checkInDist>500))ci++;
+    if(a&&b){ var mm=Math.round((Date.parse(b)-Date.parse(a))/60000); if(mm>0&&mm<12*60){ mins+=mm; nm++ } }
+  });
+  return {n:n,ci:ci,prom:nm?Math.round(mins/nm):null,nm:nm};
+}
+function eqStat(lab,val,sub){ return '<div class="eq-stat"><span>'+h(lab)+'</span><b>'+h(val)+'</b><small>'+h(sub||"")+'</small></div>' }
+function eqPermisoTxt(u){ return u&&u.permiso?" · "+L("pidió permiso","asked permission")+(u.reason?": "+u.reason:""):"" }
+function eqTardes(m){
+  var x=m.tk?m.tk.x:{}, T=today();
+  var L0=(x.unreported||[]).map(function(u){ return {u:u,sin:true} }).concat((x.late||[]).map(function(u){ return {u:u,sin:false} }));
+  L0.sort(function(a,b){ return a.u.date<b.u.date?-1:a.u.date>b.u.date?1:0 });
+  if(!L0.length)return '<p class="sc-mut">'+L("Sin reportes tarde este mes.","No late reports this month.")+'</p>';
+  return L0.map(function(e){ var u=e.u, tag, cls, why=u.reason||"";
+    if(e.sin){ cls="bad"; var dd=eqDias(u.date,T);
+      tag=L("Sin reportar","Not reported")+(u.permiso?" · "+L("pidió permiso","asked permission")+({pending:L(" (esperando respuesta)"," (waiting for an answer)"),ok:L(" (autorizado)"," (approved)"),no:L(" (negado)"," (denied)")}[u.estado]||""):" · "+eqPl(dd,"día","días","day","days")) }
+    else if(u.permiso){ cls="warn"; tag=L("Tarde con permiso","Late with permission")+(u.okBy?" · "+L("autorizó","approved by")+" "+u.okBy:"") }
+    else { cls="late"; var n=Math.max(1,eqDias(u.date,u.reportDay||u.date)); tag=eqPl(n,"día tarde","días tarde","day late","days late") }
+    return '<div class="eq-late"><b>'+h(u.customer||"—")+'</b><span class="sc-mut">'+h(L("visita","visit")+" "+fmtDay(u.date))+(!e.sin&&u.reportDay&&u.reportDay!==u.date?" · "+h(L("reportado","reported")+" "+fmtDay(u.reportDay)):"")+'</span><span class="eq-tag '+cls+'">'+h(tag)+'</span>'+(why?'<span class="eq-why">'+h(L("Motivo","Reason")+": "+why)+'</span>':"")+'</div>' }).join("");
+}
+function eqRejilla(m,cs){
+  var sem=eqSemanas(m.row,cs), H='<div class="eq-gridw"><table class="eq-grid"><thead><tr><th>'+h(L("Requisito","Requirement"))+'</th>'+sem.map(function(w){ return '<th title="'+h(w.tip)+'">'+h(w.lab)+'<small>'+h(eqDiaCorto(w.wk))+'</small></th>' }).join("")+'<th class="r">'+h(L("Mes","Month"))+'</th></tr></thead><tbody>';
+  m.filas.forEach(function(f){ var c=f.c;
+    H+='<tr class="eq-gr"><th scope="row">'+h(f.lab)+'</th>'+sem.map(function(w){ var k=w.cel[c.id]||{}, cls, txt;
+      if(w.fut||w.pre||k.est==="before"){ cls="fut"; txt=w.fut?"·":"—" }
+      else if(k.n){ cls=k.lost?"bad":"warn"; txt=k.txt }
+      else if(c.type==="photos"){ cls=k.est==="clean"?"ok":(k.est==="pending"?"wait":(k.est==="open"?"todo":"fut")); txt=k.est==="clean"?"✓":(k.txt||"—") }
+      else { cls="ok"; txt="✓" }
+      return '<td class="'+cls+'">'+h(txt)+'</td>' }).join("")+'<td class="r '+f.tono+'">'+h(f.det.split(" · ")[0])+'</td></tr>' });
+  return H+'</tbody></table></div>';
+}
+function openTechDetail(tech){
+  var cr=currentResult(), r=cr.res, row=r.rows[tech]; if(!row)return;
+  var cs=r.criteria, m=eqModelo(tech,row,cs), e=eqEnSitio(tech), dlim=m.tk?limitOf(m.tk.c,m.tk.x):0;
+  var H='<div class="eq-dtop">'+eqAvatar(tech,m.pct,m.tono,"lg")+'<div class="eq-who"><h2>'+h(tech)+'</h2><div class="sc-mut">'+h(monthLabel(st.month))+(cr.closed?" · "+L("Cerrado","Closed"):"")+(m.sub?" · "+h(m.sub):"")+'</div><span class="eq-pill '+m.pillTono+'">'+h(m.pill)+'</span></div>'
+    +'<div class="eq-money"><b class="eq-pay">'+money(m.pay)+'</b><span class="eq-max">'+h(L("de","of"))+' '+money(m.max)+'</span></div></div>';
+  H+='<section class="eq-falta '+m.faTono+'"><h3>'+h(L("Qué le falta","What is missing"))+'</h3>';
+  if(m.fa.todo.length||m.fa.perd.length)H+='<ul>'+m.fa.todo.map(function(x){ return '<li>'+h(x.charAt(0).toUpperCase()+x.slice(1))+'</li>' }).join("")+m.fa.perd.map(function(x){ return '<li class="perd">'+h(L("Perdió","Lost")+": "+x)+'</li>' }).join("")+'</ul>';
+  else H+='<p>'+h(L("Nada. Todos sus requisitos están limpios.","Nothing. Every requirement is clean."))+'</p>';
+  H+='</section><div class="eq-stats">'
+    +eqStat(L("Visitas","Visits"),String(m.vis),L("del mes, hasta ayer","this month, through yesterday"))
+    +eqStat(L("Reportadas a tiempo","Reported on time"),m.vis?(m.vis-m.dl)+" "+L("de","of")+" "+m.vis:"—",m.vis?Math.max(0,Math.round((m.vis-m.dl)/m.vis*100))+"%":"")
+    +eqStat(L("Check in en sitio","Check in on site"),e.n?e.ci+" "+L("de","of")+" "+e.n:"—",e.n?Math.round(e.ci/e.n*100)+"%":"")
+    +eqStat(L("Tiempo promedio en sitio","Average time on site"),eqHoras(e.prom),e.nm?eqPl(e.nm,"visita medida","visitas medidas","visit timed","visits timed"):"")+'</div>';
+  H+='<section class="eq-sec"><h3>'+h(L("El mes, semana por semana","The month, week by week"))+'</h3>'+eqRejilla(m,cs)+'</section>';
+  if(m.tk)H+='<section class="eq-sec"><h3>'+h(L("Reportes tarde","Late reports"))+' · '+m.dl+' '+h(L("de","of"))+' '+dlim+' '+h(L("permitidos","allowed"))+'</h3><p class="sc-mut">'+h(L("Tarde = no se llenó el mismo día de la visita. Pedir permiso para llenarlo después también cuenta.","Late = not filled the same day as the visit. Asking permission to fill it afterwards counts too."))+'</p>'+eqTardes(m)+'</section>';
+  H+='<section class="eq-aprob" id="eqAprobBox">'+eqAprobHTML(m)+'</section>';
+  H+='<section class="eq-sec"><h3>'+h(L("Evidencia y correcciones","Evidence and corrections"))+'</h3><button type="button" class="sc-btn sec" data-pdftech="'+h(tech)+'">📄 '+L("Reporte individual (PDF)","Individual report (PDF)")+'</button>';
+  eqSinLista=true;
+  try{ m.filas.forEach(function(f){ var c=f.c, x=f.x, i=stInfo(f.s);
+    H+='<section class="sc-dsec"><div class="sc-dh"><b>'+h(critName(c))+'</b><span class="sc-st '+i[0]+'">'+i[1]+' '+h(i[2])+'</span></div><div class="sc-mut">'+h(critShort(c,x))+' · '+money(c.amount)+'</div>'+evidenceBody(tech,c,x,cr.closed)+'</section>' }) }
+  finally{ eqSinLista=false }
+  H+='</section><section class="sc-dsec"><div class="sc-dh"><b>'+L("Últimos 6 meses cerrados","Last 6 closed months")+'</b></div><div id="scHist" data-tech="'+h(tech)+'">'+L("Cargando…","Loading…")+'</div></section>'+CORR_NOTE();
+  drawer(H,true);
+  st.detalle=tech;
+  loadHist(tech);
+}
+/* con el detalle abierto, una aprobación (o deshacerla) se refleja sin cerrar ni perder el lugar */
+function eqRefrescaDetalle(){
+  var box=document.getElementById("eqAprobBox"), d=document.getElementById("scDrawer");
+  if(!box||!st.detalle||!d||!d.classList.contains("open"))return;
+  var cr=currentResult(), row=cr.res.rows[st.detalle]; if(!row)return;
+  box.innerHTML=eqAprobHTML(eqModelo(st.detalle,row,cr.res.criteria));
 }
 
 /* ---------- tech detail (from a Panel card) ---------- */
@@ -64627,10 +65139,10 @@ function dotsFor(tech,c,x){
   (x.items||[]).forEach(function(m){ byDay[m.day]=m });
   var H='<div class="sc-dots" aria-label="'+L("Días del mes","Days of the month")+'">';
   workdays(st.month).forEach(function(d){
-    var m=byDay[d], cls=m?(m.ok===false?"x":"ok"):(start&&d<start?"pre":(isOff(tech,d)?"off":(d>T?"fut":"none")));
+    var m=byDay[d], cls=m?(m.ok===false?"x":"ok"):(start&&d<start?"pre":(isOff(tech,d)?"off":(d>T?"fut":"okd")));
     H+='<i class="'+cls+'" title="'+h(fmtDay(d))+'">'+(+d.slice(8))+'</i>';
   });
-  return H+'</div><div class="sc-legend"><span><i class="ok"></i>'+L("Cumplió","OK")+'</span><span><i class="x"></i>'+L("Falla","Miss")+'</span><span><i class="none"></i>'+L("Sin marcar","Not marked")+'</span><span><i class="off"></i>'+L("Libre / antes del inicio","Off / before start")+'</span></div>';
+  return H+'</div><div class="sc-legend"><span><i class="ok"></i>'+L("Cumplió","OK")+'</span><span><i class="x"></i>'+L("Falla","Miss")+'</span><span><i class="okd"></i>'+L("Bien, sin marca","OK, nothing marked")+'</span><span><i class="off"></i>'+L("Libre / antes del inicio","Off / before start")+'</span></div>';
 }
 function fixBtn(m){ return office()?'<button type="button" class="sc-link" data-fix="'+h(m.id)+'">'+L("Corregir","Correct")+'</button>':"" }
 function voidedSet(){ var v={}; st.marks.forEach(function(m){ if(m.type==="void")v[m.voids]=m }); return v }
@@ -64670,8 +65182,8 @@ function evidenceBody(tech,c,x,closed){
     var dl2=delaysOf(x), lim2=limitOf(c,x);
     H+='<div class="sc-ev">'+(x.visits||0)+' '+L("visitas","visits")+' · <b>'+dl2+' '+L(dl2===1?"retraso":"retrasos",dl2===1?"delay":"delays")+'</b> '+L("de","of")+' '+lim2+' '+L("permitidos al mes","allowed per month")+'</div>';
     H+='<div class="sc-ev sc-mut">'+L("Retraso = el reporte no se llenó el mismo día de la visita: se llenó otro día, o sigue pendiente al día siguiente. Se cuenta solo.","Delay = the report was not filled the same day as the visit: it was filled another day, or it is still pending the next day. Counted automatically.")+'</div>';
-    (x.unreported||[]).forEach(function(u){ H+='<div class="sc-ev"><b>⏰ '+h(fmtDay(u.date))+'</b> · '+h(u.customer)+' — '+L("sigue sin reportar","still not reported")+((u.techs||[]).length>1?' ('+L("compartido con","shared with")+' '+h(u.techs.filter(function(z){ return z!==tech }).join(", "))+')':"")+'</div>' });
-    (x.late||[]).forEach(function(u){ H+='<div class="sc-ev"><b>⏰ '+h(fmtDay(u.date))+'</b> · '+h(u.customer)+' — '+L("reportado el","reported on")+' '+h(fmtDay(u.reportDay))+'</div>' });
+    if(!eqSinLista)(x.unreported||[]).forEach(function(u){ H+='<div class="sc-ev"><b>⏰ '+h(fmtDay(u.date))+'</b> · '+h(u.customer)+' — '+L("sigue sin reportar","still not reported")+h(eqPermisoTxt(u))+((u.techs||[]).length>1?' ('+L("compartido con","shared with")+' '+h(u.techs.filter(function(z){ return z!==tech }).join(", "))+')':"")+'</div>' });
+    if(!eqSinLista)(x.late||[]).forEach(function(u){ H+='<div class="sc-ev"><b>⏰ '+h(fmtDay(u.date))+'</b> · '+h(u.customer)+' — '+L("reportado el","reported on")+' '+h(fmtDay(u.reportDay))+h(eqPermisoTxt(u))+'</div>' });
     H+='<div class="sc-ev sc-mut">'+L("Calculado de los tickets mismos — nadie lo captura.","Calculated from the tickets themselves — nobody types this in.")+'</div>';
   }
   if(x.adjusted)H+='<div class="sc-ev"><b>✎ '+L("Ajuste","Adjustment")+'</b>: '+(x.adjusted.pass?L("se da por cumplido","marked as met"):L("se da por no cumplido","marked as missed"))+' — '+h(x.adjusted.reason)+'<div class="sc-mut">'+h(x.adjusted.by)+' · '+h(fmtWhen(x.adjusted.atMs))+'</div></div>';
@@ -64679,17 +65191,6 @@ function evidenceBody(tech,c,x,closed){
   return H;
 }
 var CORR_NOTE=function(){ return '<p class="sc-mut">'+L("Una corrección nunca edita ni borra: agrega una entrada nueva con quién y por qué. La original queda visible.","A correction never edits or deletes: it adds a new entry with who and why. The original stays visible.")+'</p>' };
-function openTechDetail(tech){
-  var cr=currentResult(), r=cr.res, row=r.rows[tech]; if(!row)return;
-  var H='<div class="sc-dtop"><h2>'+h(tech)+'</h2><div class="sc-mut">'+h(monthLabel(st.month))+(cr.closed?" · "+L("Cerrado","Closed"):"")+'</div>'+
-    '<div class="sc-dpay"><b>'+money(row.pay)+'</b> '+L("de","of")+' '+money(row.max)+'</div>'+
-    '<button type="button" class="sc-btn" data-pdftech="'+h(tech)+'">📄 '+L("Reporte individual (PDF)","Individual report (PDF)")+'</button></div>';
-  r.criteria.forEach(function(c){ var x=row[c.id]||{}, i=stInfo(S.statusOf(x,c));
-    H+='<section class="sc-dsec"><div class="sc-dh"><b>'+h(critName(c))+'</b><span class="sc-st '+i[0]+'">'+i[1]+' '+h(i[2])+'</span></div><div class="sc-mut">'+h(critShort(c,x))+' · '+money(c.amount)+'</div>'+evidenceBody(tech,c,x,cr.closed)+'</section>' });
-  H+='<section class="sc-dsec"><div class="sc-dh"><b>'+L("Últimos 6 meses cerrados","Last 6 closed months")+'</b></div><div id="scHist" data-tech="'+h(tech)+'">'+L("Cargando…","Loading…")+'</div></section>'+CORR_NOTE();
-  drawer(H);
-  loadHist(tech);
-}
 function loadHist(tech){
   var d=D(); if(!d)return;
   var ms=[], m=st.month; for(var i=0;i<6;i++){ m=S.prevMonth(m); ms.unshift(m) }
@@ -64726,16 +65227,14 @@ function dayBar(d){
     '</div>';
 }
 function vToday(){
-  var d=dayNow(), T=today(), list=todayTechs(), dailies=critsOfType("daily",d.slice(0,7)), on=list.filter(function(t){ return !isOff(t,d) });
+  var d=dayNow(), T=today(), list=todayTechs(), dailies=critsOfType("daily",d.slice(0,7));
   var start=st.settings.programStart||"", closed=!!st.closed, pre=!!(start&&d<start), canMark=!closed&&!pre;
   var H='<h2>'+L("Control diario","Daily control")+' · '+h(fmtDay(d))+'</h2>'+dayBar(d);
-  H+='<p class="sc-lead">'+(d===T?L("Marca a cada técnico en la mañana. La ✗ pide una nota corta: es lo que el técnico verá si pregunta por qué.","Mark each technician in the morning. A ✗ asks for a short note — that is what the tech sees if he asks why."):L("Puedes marcar o corregir cualquier día. Volver a marcar reemplaza la marca anterior; las dos quedan registradas.","You can mark or correct any day. Marking again replaces the earlier mark; both stay on record."))+'</p>';
+  H+='<p class="sc-lead">'+(d===T?L("Todos empiezan el día bien: marca solo las fallas. Cada falla pide una nota corta — es lo que el técnico verá si pregunta por qué.","Everyone starts the day OK: mark only the misses. Each miss asks for a short note — that is what the tech sees if he asks why."):L("Puedes marcar o corregir cualquier día. Solo se marcan las fallas; volver a marcar reemplaza la marca anterior y las dos quedan registradas.","You can mark or correct any day. Only misses are marked; marking again replaces the earlier mark and both stay on record."))+'</p>';
   if(!dailies.length)return H+'<div class="sc-card">'+L("No hay criterios de revisión diaria activos. Agrégalos en Ajustes.","There are no active daily criteria. Add them in Settings.")+'</div>';
   if(closed)H+='<div class="sc-warn">'+L("Este mes ya está cerrado: sus marcas no cambian. Para corregirlo usa «Ajustar» en la vista Mes.","This month is closed: its marks no longer change. To correct it, use «Adjust» in the Month view.")+'</div>';
   if(pre)H+='<div class="sc-warn">'+L("El programa empieza el","The program starts on")+' '+h(fmtDay(start))+'. '+L("Los días de antes no se marcan.","Days before that are not marked.")+'</div>';
-  var total=on.length*dailies.length, marked=0;
-  on.forEach(function(t){ dailies.forEach(function(c){ if(latestDaily(t,c.id,d))marked++ }) });
-  H+='<div class="sc-prog"><div class="sc-bar"><i style="width:'+(total?marked/total*100:0)+'%"></i></div><span>'+marked+' '+L("de","of")+' '+total+' '+L("marcas","marks")+'</span></div><div class="sc-list">';
+  H+='<div class="sc-list">';
   list.forEach(function(t){
     var off=isOff(t,d);
     H+='<div class="sc-row'+(off?" off":"")+'" data-row="'+h(t)+'"><div class="sc-av">'+h(t.charAt(0))+'</div><div class="sc-grow"><div class="sc-nm">'+h(t)+'</div>';
@@ -64743,9 +65242,10 @@ function vToday(){
     H+='<div class="sc-dlist">';
     dailies.forEach(function(c){
       var key=t+"|"+c.id, m=latestDaily(t,c.id,d), miss=st.pendingMiss[key];
-      var sub=m?((m.ok?"✓":"✗ "+(m.note?h(m.note):""))+" · "+h(m.by)+(d!==T?" · "+h(fmtWhen(m.atMs)):"")):L("Sin marcar","Not marked");
+      var sub=m?((m.ok?"✓ "+L("Bien","OK"):"✗ "+(m.note?h(m.note):""))+" · "+h(m.by)+(d!==T?" · "+h(fmtWhen(m.atMs)):"")):"✓ "+L("Bien","OK");
       H+='<div class="sc-dl"><div class="sc-dlt"><b>'+h(critName(c))+'</b><span class="sc-mut">'+sub+'</span>'+(m&&canMark?'<button type="button" class="sc-link sc-unmark" data-act="unmark" data-daily="'+h(key)+'">'+L("Quitar marca","Remove mark")+'</button>':'')+'</div>';
-      if(canMark)H+='<div class="sc-yn"><button type="button" class="y'+(m&&m.ok?" on":"")+'" data-daily="'+h(key)+'" data-ok="1" aria-label="'+h(critName(c))+' ✓">✓</button><button type="button" class="n'+((m&&!m.ok)||miss!=null?" on":"")+'" data-daily="'+h(key)+'" data-ok="0" aria-label="'+h(critName(c))+' ✗">✗</button></div>';
+      /* v3.10.0 — solo se marcan las fallas (Alberto, 21 dic 2026): un botón; con la falla puesta, el botón la corrige */
+      if(canMark)H+='<div class="sc-yn eq-yn">'+((m&&m.ok===false)?'<button type="button" class="y" data-daily="'+h(key)+'" data-ok="1">✓ '+L("Marcar bien","Mark as OK")+'</button>':'<button type="button" class="n'+(miss!=null?" on":"")+'" data-daily="'+h(key)+'" data-ok="0">✗ '+L("Marcar falla","Mark a miss")+'</button>')+'</div>';
       if(miss!=null&&canMark)H+='<div class="sc-miss"><input data-k="miss-'+h(key)+'" data-miss="'+h(key)+'" placeholder="'+L("¿Qué pasó? (obligatorio)","What happened? (required)")+'" value="'+h(miss)+'"><button type="button" class="sc-btn" data-savemiss="'+h(key)+'">'+L("Guardar","Save")+'</button><button type="button" class="sc-btn sec" data-cancelmiss="'+h(key)+'">'+L("Cancelar","Cancel")+'</button></div>';
       H+='</div>';
     });
@@ -64768,8 +65268,8 @@ function monthGlance(sel,dailies){
     H+='<tr><th scope="row">'+h(t)+'</th>';
     days.forEach(function(d){
       var m=latestDaily(t,c.id,d), cls, sym="";
-      if(start&&d<start)cls="pre"; else if(d>T)cls="fut"; else if(m){ cls=m.ok===false?"x":"ok"; sym=m.ok===false?"✗":"✓" } else if(isOff(t,d))cls="off"; else cls="none";
-      var title=fmtDay(d)+" · "+t+" · "+({ok:L("Cumplió","OK"),x:L("Falla","Miss")+(m&&m.note?" — "+m.note:""),none:L("Sin marcar","Not marked"),off:L("Día libre","Time off"),fut:L("Todavía no llega","Not yet"),pre:L("Antes del inicio","Before the start")}[cls]);
+      if(start&&d<start)cls="pre"; else if(d>T)cls="fut"; else if(m){ cls=m.ok===false?"x":"ok"; sym=m.ok===false?"✗":"✓" } else if(isOff(t,d))cls="off"; else cls="okd";
+      var title=fmtDay(d)+" · "+t+" · "+({ok:L("Cumplió","OK"),x:L("Falla","Miss")+(m&&m.note?" — "+m.note:""),okd:L("Bien (sin falla marcada)","OK (no miss marked)"),off:L("Día libre","Time off"),fut:L("Todavía no llega","Not yet"),pre:L("Antes del inicio","Before the start")}[cls]);
       if(cls==="fut"||cls==="pre")H+='<td><span class="sc-mc '+cls+'" title="'+h(title)+'"></span></td>';
       else H+='<td><button type="button" class="sc-mc '+cls+(d===sel?" sel":"")+'" data-day="'+d+'" data-tech="'+h(t)+'" title="'+h(title)+'" aria-label="'+h(title)+'">'+sym+'</button></td>';
     });
@@ -64930,7 +65430,7 @@ function vSettings(){
     '<option value="'+nm+'"'+(e.from===nm?" selected":"")+'>'+h(monthLabel(nm))+' — '+L("el mes siguiente (recomendado)","next month (recommended)")+'</option></select></label>'+
     '<p class="sc-mut">'+L("La fecha de inicio y los participantes cuentan de inmediato. Los meses cerrados nunca cambian.","Start date and participants apply right away. Closed months never change.")+'</p>'+
     '<div class="sc-acts end"><button type="button" class="sc-btn sec" data-act="reseteit">'+L("Descartar cambios","Discard changes")+'</button><button type="button" class="sc-btn" data-act="savesettings">'+L("Guardar ajustes","Save settings")+'</button></div></div>';
-  return H;
+  return H+eqAjustesFotos();   /* v3.10.0 */
 }
 function saveSettingsNow(){
   var e=editState();
@@ -64946,17 +65446,18 @@ function saveSettingsNow(){
 }
 
 /* ---------- evidence drawer ---------- */
-function drawer(html){
+function drawer(html,wide){
+  st.detalle="";
   var d=document.getElementById("scDrawer"), sc=document.getElementById("scScrim");
   if(!d){ sc=document.createElement("div"); sc.id="scScrim"; sc.className="sc-scrim"; document.body.appendChild(sc);
     d=document.createElement("aside"); d.id="scDrawer"; d.className="sc-drawer"; d.setAttribute("role","dialog"); document.body.appendChild(d);
     sc.onclick=closeDrawer; d.addEventListener("click",onClick) }
   if(html==null){ closeDrawer(); return }
   d.innerHTML='<button type="button" class="sc-x" data-act="closedrawer" aria-label="Close">×</button>'+html;
-  d.classList.add("open"); sc.classList.add("open"); d.scrollTop=0;
+  d.classList.toggle("wide",!!wide); d.classList.add("open"); sc.classList.add("open"); d.scrollTop=0;
   try{ d.querySelector(".sc-x").focus() }catch(_e){}
 }
-function closeDrawer(){ var d=document.getElementById("scDrawer"),sc=document.getElementById("scScrim"); if(d)d.classList.remove("open"); if(sc)sc.classList.remove("open") }
+function closeDrawer(){ st.detalle=""; var d=document.getElementById("scDrawer"),sc=document.getElementById("scScrim"); if(d)d.classList.remove("open"); if(sc)sc.classList.remove("open") }
 
 /* ---------- technician card ---------- */
 function techCard(){
@@ -64966,8 +65467,8 @@ function techCard(){
   if(p&&p.indexOf(me.name)<0)return '<div class="sc-card">'+L("Todavía no participas en el programa de bono. Pregunta en la oficina.","You are not part of the bonus program yet. Ask the office.")+'</div>';
   var r=evalNow([me.name]), row=r.rows[me.name], cs=r.criteria, wk=S.weekId(today());
   var segs=cs.map(function(c){ var s=S.statusOf(row[c.id],c); return s==="met"?"on":(s==="lost"?"lost":"risk") });
-  var H='<div class="sc-phone"><div class="sc-top"><div class="sc-mut2">'+L("Hola","Hi")+' '+h(me.name)+' · '+h(monthLabel(st.month))+'</div><div class="sc-earn">'+money(row.pay)+' <small>'+L("en camino de","on track of")+' '+money(row.max)+'</small></div><div class="sc-meter" style="grid-template-columns:repeat('+Math.max(1,cs.length)+',1fr)">'+segs.map(function(s){ return '<i class="'+s+'"></i>' }).join("")+'</div>'+(typeof aspBmAroBono==="function"?aspBmAroBono(segs,money(row.pay),money(row.max)):"")   /* v3.3.0 */
-    +'</div><div class="sc-pbody">';
+  var H='<div class="sc-phone"><div class="sc-top"><div class="eq-hola">'+eqAvatar(me.name,row.max?row.pay/row.max*100:0,segs.indexOf("lost")>=0?"bad":(segs.indexOf("risk")>=0?"warn":"ok"),"sm")+'<div class="sc-mut2">'+L("Hola","Hi")+' '+h(me.name)+' · '+h(monthLabel(st.month))+'</div></div><div class="sc-earn">'+money(row.pay)+' <small>'+L("en camino de","on track of")+' '+money(row.max)+'</small></div><div class="sc-meter" style="grid-template-columns:repeat('+Math.max(1,cs.length)+',1fr)">'+segs.map(function(s){ return '<i class="'+s+'"></i>' }).join("")+'</div>'+(typeof aspBmAroBono==="function"?aspBmAroBono(segs,money(row.pay),money(row.max)):"")   /* v3.3.0 */
+    +'</div>'+eqAvisoAprob(me.name,row.pay)+'<div class="sc-pbody">';
   if(st.settings.programStart&&today()<st.settings.programStart)H+='<div class="sc-crit"><div class="sc-cs">'+L("El programa empieza el","The program starts on")+' '+h(fmtDay(st.settings.programStart))+'.</div></div>';
   function box(c,status,text,extra){ return '<div class="sc-crit"><div class="sc-ch">'+h(critName(c))+'<span class="sc-st '+status[0]+'">'+status[1]+'</span></div><div class="sc-cs">'+text+'</div>'+(extra||"")+'</div>' }
   function base(s){ return {met:["ok",L("Vas bien","On track")],risk:["risk",L("Sin margen","No margin left")],lost:["bad",L("Perdido","Missed")],wait:["risk",L("En revisión","In review")]}[s]||["ok",""] }
@@ -64975,7 +65476,7 @@ function techCard(){
     var x=row[c.id]||{}, s=S.statusOf(x,c);
     if(c.type==="daily"){
       var notes=(x.items||[]).filter(function(m){ return m.ok===false }).map(function(m){ return '<div class="sc-note">✗ '+h(fmtDay(m.day))+(m.note?" — "+h(m.note):"")+' · '+h(m.by)+'</div>' }).join("");
-      H+=box(c,base(s),(x.days-x.misses)+" "+L("de","of")+" "+x.days+" "+L("días bien. Puedes fallar","days OK. You can miss")+" "+c.tol+" "+L("este mes.","this month."),notes);
+      H+=box(c,base(s),eqPl(x.misses||0,"falla","fallas","miss","misses")+" "+L("este mes. Puedes fallar","this month. You can miss")+" "+c.tol+".",notes);
     } else if(c.type==="photos"){
       var w=(x.weeks||[]).filter(function(z){ return z.weekId===wk })[0], ws=w?w.state:"before", need=ws==="open"||ws==="missing", stt, txt;
       if(s==="lost"){ stt=base("lost"); txt=x.failed+" "+(x.failed===1?L("semana sin fotos aprobadas.","week without approved photos."):L("semanas sin fotos aprobadas.","weeks without approved photos.")) }
@@ -64995,7 +65496,7 @@ function techCard(){
     } else {
       /* v2.88.6 — retrasos: un ticket que no llenaste el mismo dia */
       H+=box(c,base(s),(x.visits||0)+" "+L("visitas","visits")+" · "+delaysOf(x)+" "+L("retrasos","delays")+" "+L("de","of")+" "+limitOf(c,x)+" "+L("permitidos este mes. Llena tu ticket el mismo día de la visita.","allowed this month. Fill your ticket the same day as the visit."),
-        (x.unreported||[]).map(function(z){ return '<div class="sc-note">⏰ '+h(fmtDay(z.date))+' · '+h(z.customer)+' — '+L("sigue sin reportar","still not reported")+'</div>' }).join("")+(x.late||[]).map(function(z){ return '<div class="sc-note">⏰ '+h(fmtDay(z.date))+' · '+h(z.customer)+' — '+L("reportado el","reported on")+' '+h(fmtDay(z.reportDay))+'</div>' }).join(""));
+        (x.unreported||[]).map(function(z){ return '<div class="sc-note">⏰ '+h(fmtDay(z.date))+' · '+h(z.customer)+' — '+L("sigue sin reportar","still not reported")+h(eqPermisoTxt(z))+'</div>' }).join("")+(x.late||[]).map(function(z){ return '<div class="sc-note">⏰ '+h(fmtDay(z.date))+' · '+h(z.customer)+' — '+L("reportado el","reported on")+' '+h(fmtDay(z.reportDay))+h(eqPermisoTxt(z))+'</div>' }).join(""));
     }
   });
   if(outboxCount)H+='<div class="sc-note">'+L("Fotos guardadas sin señal — se enviarán solas al volver la conexión.","Photos saved without signal — they will send themselves when you're back online.")+'</div>';
@@ -65273,9 +65774,10 @@ function header(d,ctx,title){
 function correctionsOf(month){
   var byId={}; st.marks.forEach(function(m){ byId[m.id]=m });
   return st.marks.filter(function(m){ return m.type==="void"||m.type==="adjust" }).sort(function(a,b){ return a.atMs-b.atMs }).map(function(m){
-    if(m.type==="adjust"){ var c=critById(m.crit,month); return fmtWhen(m.atMs)+" · "+m.by+" · "+L("Ajuste","Adjustment")+": "+m.tech+" — "+critName(c)+" "+(m.pass?L("se da por cumplido","marked as met"):L("se da por no cumplido","marked as missed"))+" · "+m.reason }
+    if(m.type==="adjust"){ if(m.crit===EQ_AP)return fmtWhen(m.atMs)+" · "+m.by+" · "+L("Bono aprobado","Bonus approved")+": "+m.tech+" · "+m.reason;
+      var c=critById(m.crit,month); return fmtWhen(m.atMs)+" · "+m.by+" · "+L("Ajuste","Adjustment")+": "+m.tech+" — "+critName(c)+" "+(m.pass?L("se da por cumplido","marked as met"):L("se da por no cumplido","marked as missed"))+" · "+m.reason }
     var o=byId[m.voids]||{}, oc=critById(S.kindOf(o).crit||"",month);
-    return fmtWhen(m.atMs)+" · "+m.by+" · "+L("Anuló","Cancelled")+" "+(o.tech?o.tech+" — ":"")+(oc?critName(oc):o.type||"")+(o.day?" ("+fmtDay(o.day)+")":"")+" · "+m.reason;
+    return fmtWhen(m.atMs)+" · "+m.by+" · "+L("Anuló","Cancelled")+" "+(o.tech?o.tech+" — ":"")+(o.crit===EQ_AP?L("la aprobación del bono","the bonus approval"):(oc?critName(oc):o.type||""))+(o.day?" ("+fmtDay(o.day)+")":"")+" · "+m.reason;
   });
 }
 function buildFullReport(){
@@ -65320,6 +65822,7 @@ function buildTechReport(tech){
   }).then(function(d){
     header(d,ctx,tech+" — "+monthLabel(ctx.month));
     d.text(L("Bono","Bonus")+": "+money(row.pay)+" "+L("de","of")+" "+money(row.max),{size:16,bold:true,color:d.brown,after:6});
+    var apx=eqAprob(tech); if(apx)d.text(L("Bono aprobado","Bonus approved")+": "+money(eqMonto(apx)!=null?eqMonto(apx):row.pay)+" · "+(apx.by||"")+" · "+fmtWhen(apx.atMs),{size:10,color:d.mut,after:6});   /* v3.10.0 */
     var embeds=Object.keys(imgs).map(function(u){ var b=new Uint8Array(imgs[u]), jpg=b[0]===0xFF&&b[1]===0xD8, png=b[0]===0x89&&b[1]===0x50;
       if(!jpg&&!png)return Promise.resolve(); return (jpg?d.doc.embedJpg(b):d.doc.embedPng(b)).then(function(im){ imgs[u]=im },function(){ delete imgs[u] }) });
     return Promise.all(embeds).then(function(){
@@ -65338,8 +65841,8 @@ function buildTechReport(tech){
         if(c.type==="events"){ var ev=st.marks.filter(function(m){ var k=S.kindOf(m); return k.kind==="event"&&k.crit===c.id&&m.tech===tech }).filter(function(m){ return S.effective(st.marks).indexOf(m)>=0 });
           if(!ev.length)d.text(L("Sin eventos.","No events."),{size:9.5,x:d.M+10,color:d.mut});
           ev.forEach(function(m){ d.text(fmtDay(m.day)+" — "+(m.item!=null?m.item:m.part)+" — "+(m.onList!==false?L("cuenta","counts"):L("solo dato","info only"))+(m.note?" — "+m.note:""),{size:9.5,x:d.M+10}) }) }
-        if(c.type==="tickets"){ d.text(delaysOf(x)+" "+L("retrasos de","delays of")+" "+limitOf(c,x)+" "+L("permitidos","allowed"),{size:9.5,x:d.M+10}); (x.unreported||[]).forEach(function(u){ d.text(fmtDay(u.date)+" · "+u.customer+" — "+L("sigue sin reportar","still not reported"),{size:9.5,x:d.M+10}) });
-          (x.late||[]).forEach(function(u){ d.text(fmtDay(u.date)+" · "+u.customer+" — "+L("reportado el","reported")+" "+fmtDay(u.reportDay),{size:9.5,x:d.M+10}) }) }
+        if(c.type==="tickets"){ d.text(delaysOf(x)+" "+L("retrasos de","delays of")+" "+limitOf(c,x)+" "+L("permitidos","allowed"),{size:9.5,x:d.M+10}); (x.unreported||[]).forEach(function(u){ d.text(fmtDay(u.date)+" · "+u.customer+" — "+L("sigue sin reportar","still not reported")+eqPermisoTxt(u),{size:9.5,x:d.M+10}) });
+          (x.late||[]).forEach(function(u){ d.text(fmtDay(u.date)+" · "+u.customer+" — "+L("reportado el","reported")+" "+fmtDay(u.reportDay)+eqPermisoTxt(u),{size:9.5,x:d.M+10}) }) }
         if(x.adjusted)d.text(L("Ajuste","Adjustment")+": "+(x.adjusted.pass?L("se da por cumplido","marked as met"):L("se da por no cumplido","marked as missed"))+" — "+x.adjusted.reason+" · "+x.adjusted.by,{size:9.5,x:d.M+10,color:d.wait});
         d.y-=4;
       });
@@ -65369,11 +65872,13 @@ function makeReport(tech){
 function run(p,okMsg){ st.busy=true; return p.then(function(r){ if(okMsg)say(okMsg); return r },function(e){ console.warn("[scorecard]",e); say(L("No se pudo guardar: ","Could not save: ")+(e&&e.message||e),"err") }).then(function(r){ st.busy=false; return r }) }
 function splitKey(k){ var i=k.lastIndexOf("|"); return [k.slice(0,i),k.slice(i+1)] }
 function onClick(ev){
-  var el=ev.target&&ev.target.closest?ev.target.closest("button,[data-v],[data-card],summary[data-act]"):null; if(!el)return;
-  if(st.busy&&!el.hasAttribute("data-v")&&!el.hasAttribute("data-card")&&el.getAttribute("data-act")!=="closedrawer")return;
+  var el=ev.target&&ev.target.closest?ev.target.closest("button,[data-v],summary[data-act]"):null; if(!el)return;
+  if(st.busy&&!el.hasAttribute("data-v")&&!el.hasAttribute("data-eq-detail")&&el.getAttribute("data-act")!=="closedrawer")return;
   var d=D(), a=el.getAttribute("data-act");
   if(el.hasAttribute("data-v")){ st.view=el.getAttribute("data-v"); if(st.view==="settings")st.edit=null; closeDrawer(); paint(); return }
-  if(el.hasAttribute("data-card")){ openTechDetail(el.getAttribute("data-card")); return }
+  if(el.hasAttribute("data-eq-detail")){ openTechDetail(el.getAttribute("data-eq-detail")); return }   /* v3.10.0 */
+  if(el.hasAttribute("data-eq-approve")){ eqAprobar(el.getAttribute("data-eq-approve")); return }
+  if(el.hasAttribute("data-eq-undo")){ eqDeshacer(el.getAttribute("data-eq-undo")); return }
   if(el.hasAttribute("data-sort")){ st.sort=el.getAttribute("data-sort"); paint(); return }
   if(el.hasAttribute("data-go-month")){ st.month=el.getAttribute("data-go-month"); start(); return }
   /* v2.88.6 — Control diario */
@@ -65457,6 +65962,7 @@ function onClick(ev){
 }
 function onChange(ev){
   var el=ev.target;
+  if(el.hasAttribute&&el.hasAttribute("data-eq-avatar")){ var f0=el.files&&el.files[0]; el.value=""; eqSubeAvatar(el.getAttribute("data-eq-avatar"),f0); return }   /* v3.10.0 */
   if(el.id==="scEP"){ var o=el.value==="__other"; document.getElementById("scEOw").hidden=!o; document.getElementById("scEV").innerHTML=verdict(evCrit(),o); return }
   if(el.id==="scDay"){ goDay(el.value); return }   /* v2.88.6 */
   if(el.id==="scMonth"){ st.month=el.value; start(); return }
@@ -65488,7 +65994,6 @@ function onInput(ev){ var el=ev.target;
 }
 document.addEventListener("keydown",function(e){
   if(e.key==="Escape")closeDrawer();
-  if((e.key==="Enter"||e.key===" ")&&e.target&&e.target.getAttribute&&e.target.getAttribute("data-card")&&pg()&&pg().contains(e.target)){ e.preventDefault(); openTechDetail(e.target.getAttribute("data-card")) }
 });
 
 /* ---------- mount + register (same pattern as Parts admin, via the registry) ---------- */
@@ -69013,7 +69518,7 @@ window.aspPorReportar=function(forzar){
   }
   out.sort(function(a,b){ return b.dias-a.dias||String(a.cliente).localeCompare(String(b.cliente)); });
   if(soyTecnico()){ var yo=""; try{ yo=(currentUser&&currentUser.name)||""; }catch(_e){} out=out.filter(function(x){ return x.techs.indexOf(yo)>=0; }); }
-  PR={t:ahora,lista:out,firma:out.map(function(x){ return x.id+"@"+x.techs.join("+")+"@"+x.dias; }).join("|")};
+  PR={t:ahora,lista:out,firma:out.map(function(x){ return x.id+"@"+x.techs.join("+")+"@"+x.dias; }).join("|")+"#"+((typeof aspTardeFirma==="function")?aspTardeFirma():"")};
   return out;
 };
 function avTec(n){ var col="var(--i3)"; try{ var i=TECHS.indexOf(n); if(i>=0)col=TECH_COLORS[i%TECH_COLORS.length]; }catch(_e){}
@@ -69024,10 +69529,17 @@ function prGrupos(l){ var g={}, orden=[];
   orden.sort(function(a,b){ return g[b].length-g[a].length||a.localeCompare(b); });
   return orden.map(function(n){ return {nombre:n,visitas:g[n]}; }); }
 function prHTML(){
-  var l=aspPorReportar(true), gs=prGrupos(l);
+  var l=aspPorReportar(true), gs=prGrupos(l), rq=[]; try{ rq=(typeof aspTardePend==="function")?aspTardePend():[]; }catch(_e){ rq=[]; }   /* v3.9.0 */
   var sub=l.length?plural(l.length,"visit","visits","visita","visitas")+" · "+plural(gs.length,"technician","technicians","técnico","técnicos"):T("Everyone is up to date","Todos al día");
+  if(rq.length)sub=plural(rq.length,"late report request","late report requests","permiso por autorizar","permisos por autorizar")+(l.length?" · "+sub:"");
   var h='<div class="asp-c-pr-h"><div><h3>'+T("To report","Por reportar")+'</h3><p>'+esc(sub)+'</p></div><button type="button" class="asp-c-pr-x" aria-label="'+T("Close","Cerrar")+'">'+ico("x",18)+'</button></div><div class="asp-c-pr-b">';
-  if(!l.length)h+='<div class="asp-c-pr-ok">'+ico("circle-check",42)+'<b>'+T("All reports are in","Todos los reportes están al día")+'</b><span>'+T("Nothing pending from past days.","No hay nada pendiente de días anteriores.")+'</span></div>';
+  if(rq.length){   /* v3.9.0 — permisos de reporte atrasado: quién, qué visita, por qué; Approve / Deny */
+    h+='<section class="asp-c-pr-t asp-td-sec"><header><span class="asp-c-pr-av asp-td-av">'+ico("lock-open",15)+'</span><b>'+T("Late report requests","Permisos de reporte atrasado")+'</b><span class="asp-c-pr-n">'+rq.length+'</span></header>';
+    rq.forEach(function(t){ var r=t.lateReq||{}, id=esc(String(t.id));
+      h+='<div class="asp-td-fila"><button type="button" class="asp-c-pr-v" data-id="'+id+'"><span class="asp-c-pr-i"><span class="nm">'+esc(r.by||"—")+" · "+esc(t.customer||"—")+'</span><span class="dd">'+esc(fechaLinda(String(t.date||"").slice(0,10)))+(r.reason?" · "+esc(r.reason):"")+'</span></span>'+ico("chevron-right",16)+'</button>'
+        +'<div class="asp-td-bt"><button type="button" class="asp-td-no" data-asp-tarde-no="'+id+'" onclick="event.stopPropagation();aspTardeResolver(\''+id+'\',false)">'+T("Deny","Negar")+'</button><button type="button" class="asp-td-ok" data-asp-tarde-ok="'+id+'" onclick="event.stopPropagation();aspTardeResolver(\''+id+'\',true)">'+T("Approve","Autorizar")+'</button></div></div>'; });
+    h+='</section>'; }
+  if(!l.length&&!rq.length)h+='<div class="asp-c-pr-ok">'+ico("circle-check",42)+'<b>'+T("All reports are in","Todos los reportes están al día")+'</b><span>'+T("Nothing pending from past days.","No hay nada pendiente de días anteriores.")+'</span></div>';
   gs.forEach(function(g){
     h+='<section class="asp-c-pr-t"><header>'+avTec(g.nombre)+'<b>'+esc(g.nombre)+'</b><span class="asp-c-pr-n">'+g.visitas.length+'</span></header>';
     g.visitas.forEach(function(v){ var tono=v.dias>=4?"mal":v.dias>=2?"aviso":"bien";
@@ -69043,14 +69555,16 @@ function prAbrir(desde){ var p=prPanel(); p.innerHTML=prHTML(); p.setAttribute("
   p.hidden=false; $("aspPrBg").hidden=false; requestAnimationFrame(function(){ p.classList.add("on"); $("aspPrBg").classList.add("on"); }); }
 function prCerrar(){ var p=$("aspPrPanel"); if(!p||p.hidden)return; p.classList.remove("on"); $("aspPrBg").classList.remove("on"); setTimeout(function(){ p.hidden=true; $("aspPrBg").hidden=true; },220); }
 window.aspPorReportarAbrir=prAbrir;
+window.aspPorReportarRepinta=function(){ var p=$("aspPrPanel"); if(!p||p.hidden)return; var sc=(p.querySelector(".asp-c-pr-b")||{}).scrollTop||0; p.innerHTML=prHTML(); p.__firma=PR.firma; var nb=p.querySelector(".asp-c-pr-b"); if(nb)nb.scrollTop=sc; };   /* v3.9.0 */
 mod("claraPrBoton",function(){
   var to=$("todoTriggerBtn"); if(!to||!to.parentNode)return;
   var b=$("aspPrBtn");
   if(!b){ b=document.createElement("button"); b.type="button"; b.id="aspPrBtn"; b.className="asp-c-prbtn"; to.parentNode.insertBefore(b,to); }
-  var n=aspPorReportar().length, txt=n?T("To report","Por reportar"):T("All reported","Al día"), key=n+"|"+txt;
-  if(b.getAttribute("data-k")!==key){ b.setAttribute("data-k",key); cls(b,"cero",!n);
-    b.innerHTML=ico(n?"clipboard-pen-line":"circle-check",16)+'<span>'+txt+'</span>'+(n?'<b>'+n+'</b>':'');
-    setAttr(b,"title",n?(soyTecnico()?T("Your visits without a report","Tus visitas sin reporte"):T("Visits without a report, by technician","Visitas sin reporte, por técnico")):T("Every visit has its report","Todas las visitas tienen su reporte")); }
+  var n=aspPorReportar().length, rq=0; try{ rq=(typeof aspTardePend==="function")?aspTardePend().length:0; }catch(_e){ rq=0; }   /* v3.9.0 — permisos por autorizar */
+  var txt=rq?T("Late requests","Permisos"):(n?T("To report","Por reportar"):T("All reported","Al día")), key=n+"|"+txt+"|"+rq;
+  if(b.getAttribute("data-k")!==key){ b.setAttribute("data-k",key); cls(b,"cero",!n&&!rq); cls(b,"pide",!!rq);
+    b.innerHTML=ico(rq?"lock-open":(n?"clipboard-pen-line":"circle-check"),16)+'<span>'+txt+'</span>'+((rq||n)?'<b>'+(rq||n)+'</b>':'');
+    setAttr(b,"title",rq?T("Late report requests waiting for you","Permisos de reporte atrasado por autorizar"):(n?(soyTecnico()?T("Your visits without a report","Tus visitas sin reporte"):T("Visits without a report, by technician","Visitas sin reporte, por técnico")):T("Every visit has its report","Todas las visitas tienen su reporte"))); }
   var p=$("aspPrPanel"); if(p&&!p.hidden&&p.__firma!==PR.firma){ var sc=(p.querySelector(".asp-c-pr-b")||{}).scrollTop||0; p.innerHTML=prHTML(); p.__firma=PR.firma; var nb=p.querySelector(".asp-c-pr-b"); if(nb)nb.scrollTop=sc; }
 });
 /* puntos en el mes: dias con visitas sin reporte */
@@ -69205,7 +69719,9 @@ mod("claraFicha",function(){
     else if(x.getAttribute("data-c-ro")==="1"){ x.readOnly=false; x.removeAttribute("data-c-ro"); } });
   if(!on)return;
   var hero=d.querySelector(".qb-cust-hero-row");
-  if(hero&&!hero.querySelector(".asp-c-editar")){ var b=document.createElement("button"); b.type="button"; b.className="asp-c-editar"; hero.appendChild(b); }
+  var roF=false; try{ roF=(typeof aspFichaSoloLectura==="function")&&aspFichaSoloLectura(); }catch(_e){ roF=false; }   /* v3.9.0 — el técnico no edita la ficha */
+  if(roF&&hero){ var bx=hero.querySelector(".asp-c-editar"); if(bx)bx.parentNode.removeChild(bx); if(d.classList.contains("asp-c-edit"))cls(d,"asp-c-edit",false); }
+  if(hero&&!roF&&!hero.querySelector(".asp-c-editar")){ var b=document.createElement("button"); b.type="button"; b.className="asp-c-editar"; hero.appendChild(b); }
   var be=hero&&hero.querySelector(".asp-c-editar"); if(be)setText(be,edit?T("Cancel","Cancelar"):T("Edit","Editar"));
   var stats=d.querySelector(".qb-cust-hero-stats");
   if(stats){ var f=stats.previousElementSibling; if(!f||!f.classList.contains("asp-c-frase")){ f=document.createElement("div"); f.className="asp-c-frase"; stats.parentNode.insertBefore(f,stats); }
@@ -74666,5 +75182,183 @@ window.aspBmAroBono=function(segs,pay,max){
 })();
 
 </script>
+<style id="aspTarde390Css">
+/* v3.9.0 — permiso de reporte atrasado: motivos, nota y botones (ámbar de aviso de la app; nada azul) */
+#tktDetailBg .asp-td-mot{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
+#tktDetailBg .asp-td-mot [data-asp-motivo]{appearance:none;-webkit-appearance:none;border:1.5px solid var(--c-warning-fg)!important;background:transparent!important;color:var(--c-warning-fg)!important;border-radius:999px!important;padding:9px 14px!important;font-size:var(--fs-sm)!important;font-weight:700!important;line-height:1.2;min-height:40px;cursor:pointer;box-shadow:none!important;width:auto!important;flex:0 0 auto!important}
+#tktDetailBg .asp-td-mot [data-asp-motivo][aria-pressed="true"]{background:var(--c-warning-fg)!important;color:var(--asp-td-on,#fff)!important}
+/* sobre el ámbar lleno: blanco en claro; en oscuro el ámbar es claro (#fbd24e) y el texto va oscuro */
+body.dark-mode{--asp-td-on:#2a1f08}
+#tktDetailBg .asp-td-nota{display:block;width:100%;box-sizing:border-box;min-height:44px;padding:10px 12px;border:1.5px solid var(--c-warning-fg);border-radius:10px;background:var(--cd);color:var(--ink);font-size:var(--fs-base);font-family:inherit}
+#tktDetailBg .asp-td-nota::placeholder{color:var(--i3)}
+.asp-td-bt{display:flex;gap:8px;margin-top:10px}
+.asp-td-bt .asp-td-ok,.asp-td-bt .asp-td-no{flex:1 1 0!important;min-height:44px;border-radius:10px!important;font-size:var(--fs-sm)!important;font-weight:800!important;cursor:pointer;padding:10px 12px!important;box-shadow:none!important;width:auto!important}
+.asp-td-bt .asp-td-ok{background:var(--c-warning-fg)!important;color:var(--asp-td-on,#fff)!important;border:1.5px solid var(--c-warning-fg)!important}
+.asp-td-bt .asp-td-no{background:transparent!important;color:var(--c-warning-fg)!important;border:1.5px solid var(--c-warning-fg)!important}
+.asp-td-bt button:disabled{opacity:.5;cursor:default}
+/* dentro de «To report» */
+#aspPrPanel .asp-td-sec{background:var(--c-warning-bg);border-radius:16px;margin-bottom:10px;padding-bottom:4px}
+#aspPrPanel .asp-td-sec .asp-td-av{background:var(--c-warning-fg);color:var(--asp-td-on,#fff);display:inline-flex;align-items:center;justify-content:center}
+#aspPrPanel .asp-td-fila .asp-td-bt{margin:0;padding:0 10px 10px 50px}
+#aspPrBtn.pide{background:var(--c-warning-bg)!important;color:var(--c-warning-fg)!important;border-color:var(--c-warning-fg)!important}
+#aspPrBtn.pide b{background:var(--c-warning-fg)!important;color:var(--asp-td-on,#fff)!important}
+</style>
+<script id="aspTarde390">
+/* ══ v3.9.0 (21 dic 2026) ═══════════════════════════════════════════════════════════════════════════════════════
+   1 · HISTORIA DEL CLIENTE A PEDIDO. El teléfono del técnico solo tiene en memoria los últimos 6 meses (y los
+       viejos sin cerrar); el archivo no lo baja nunca (COST FIX, jul 2026). Por eso en el ticket no veía las fotos
+       ni las visitas de hace más de 6 meses (Alberto, 21 dic: «el técnico no puede ver las fotos que están en la
+       historia del cliente»). No se baja el archivo entero (hoy 6 MB): al abrir un ticket o una ficha se piden solo
+       los tickets de ESE cliente, por rango sobre `customer` con cada palabra del nombre, y se queda con los de
+       _custGroupKey idéntico (la identidad sigue siendo el conjunto completo de nombres). Entran por la puerta de
+       siempre (_archiveDocs → _mergeTicketSources). Una vez por cliente y sesión.
+   2 · PERMISO DE REPORTE ATRASADO: lo que va por fuera del núcleo (que está junto a _validateCheckInForSubmit):
+       la compuerta de «Fill Field Report» y el repintado/aviso cuando la respuesta llega con la app abierta.
+   ══════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+(function(){
+"use strict";
+if(window.__aspTarde390)return; window.__aspTarde390=1;
+function gk(n){ try{ return (typeof _custGroupKey==="function"?_custGroupKey(n):"")||"" }catch(_e){ return "" } }
+function busca(id){ try{ return [].concat(active||[],done||[]).find(function(x){ return x&&x.id===id }) }catch(_e){ return null } }
+
+/* ── 1 · historia del cliente a pedido ── */
+var HC={};
+/* por qué palabras se busca: cada palabra del nombre tal como está escrita, sin su puntuación (O'Brien → OBrien), sin
+   acentos y cortada en el primer signo (Smith-Jones → Smith), con sus formas de mayúsculas. Lo que vuelve se filtra
+   por _custGroupKey, así que buscar de más solo cuesta lecturas, nunca mezcla clientes. */
+var SIGNOS=/['\u2018\u2019\-\u2010\u2011\u2013\u2014.]/;
+function prefijos(name){
+  var sinSig=function(w){ return w.split(SIGNOS).join("") }, llano=function(w){ try{ return w.normalize("NFD").replace(/[\u0300-\u036f]/g,"") }catch(_e){ return w } };
+  var todas=String(name||"").split(/[\s,&]+/).filter(Boolean);
+  var ws=todas.filter(function(w){ return sinSig(w).length>=3&&!/^(and|the)$/i.test(w) }); if(!ws.length)ws=todas.filter(function(w){ return sinSig(w).length>=2 });
+  var out=[], visto={}, pon=function(f){ if(f&&f.length>=2&&!visto[f]){ visto[f]=1; out.push(f) } };
+  if(todas.length&&ws.indexOf(todas[0])<0)pon(String(name||"").trim());   /* «Mc Donald, Ann» empieza por una palabra de 2 letras que abajo no se busca: se busca el nombre entero */
+  ws.slice(0,4).forEach(function(w){
+    var bases=[w,sinSig(w),llano(w),llano(sinSig(w))], corte=w.split(SIGNOS)[0]; if(corte.length>=3)bases.push(corte);
+    bases.forEach(function(b){ if(!b)return; var c=b.charAt(0).toUpperCase(); pon(b); pon(c+b.slice(1)); pon(c+b.slice(1).toLowerCase()); pon(b.toLowerCase()) }); });
+  return out;
+}
+window.aspHistoriaCliente=function(name){
+  try{
+    if(typeof db==="undefined"||!db||!name)return Promise.resolve(0);
+    if(typeof _isViewer==="function"&&_isViewer())return Promise.resolve(0);
+    if(typeof _archiveLoaded!=="undefined"&&_archiveLoaded)return Promise.resolve(0);
+    var key=gk(name); if(!key)return Promise.resolve(0);
+    if(HC[key])return HC[key];
+    var ps=prefijos(name); if(!ps.length)return Promise.resolve(0);
+    HC[key]=Promise.all(ps.map(function(x){
+      return db.collection("tickets").where("customer",">=",x).where("customer","<=",x+"\uf8ff").get().catch(function(e){ try{console.warn("[historia cliente]",(e&&e.code)||e)}catch(_e){} return null });
+    })).then(function(snaps){
+      var n=0, fallo=false;
+      snaps.forEach(function(s){ if(!s){ fallo=true; return }
+        s.forEach(function(doc){ var d=Object.assign({id:doc.id},doc.data());
+          if(gk(d.customer)!==key)return;                              /* solo ESTE cliente: el conjunto completo de nombres */
+          if(!d.date||String(d.date)>=_liveSinceISO)return;            /* lo de la ventana viva ya está en memoria */
+          if(_liveDocs.has(d.id)||_staleActiveDocs.has(d.id)||_archiveDocs.has(d.id))return;
+          _archiveDocs.set(d.id,d); n++; }); });
+      if(fallo)delete HC[key]; else HC[key]=Promise.resolve(0);        /* sin red: la próxima apertura reintenta */
+      if(n){ try{ _mergeTicketSources() }catch(_e){} }
+      return n;
+    });
+    return HC[key];
+  }catch(e){ return Promise.resolve(0) }
+};
+function nodo(html){ var d=document.createElement("div"); d.innerHTML=html; return d.firstElementChild }
+/* la hoja ya estaba pintada cuando llegó la historia: se repintan solo la tira de fotos y «Spa history» */
+window.aspHistoriaRepinta=function(id){
+  try{
+    if(typeof _curOpenTktId==="undefined"||_curOpenTktId!==id)return;
+    var body=document.getElementById("tktDetailBody"), t=busca(id); if(!body||!t)return;
+    var info=body.querySelector("[data-asp-spainfo]");
+    var hf=(typeof _fotoHistHTML==="function")?_fotoHistHTML(t):"", vf=body.querySelector(".dt-foto-hist");
+    if(hf){ var nf=nodo(hf); if(vf)vf.parentNode.replaceChild(nf,vf); else if(info)info.appendChild(nf); }
+    if(currentUser&&currentUser.role==="tech"&&typeof _techSpaHistoryHTML==="function"){
+      var hs=_techSpaHistoryHTML(t), vs=body.querySelector("[data-asp-spahist]");
+      if(hs){ var ns=nodo(hs); if(vs)vs.parentNode.replaceChild(ns,vs); else if(info&&info.parentNode)info.parentNode.insertBefore(ns,info.nextSibling); }
+    }
+  }catch(_e){}
+};
+var _ot=window.openTktDetail;
+if(typeof _ot==="function") window.openTktDetail=function(id){
+  var r=_ot.apply(this,arguments);
+  try{ var t=busca(id); if(t&&t.customer)window.aspHistoriaCliente(t.customer).then(function(n){ if(n)window.aspHistoriaRepinta(id) }); }catch(_e){}
+  return r;
+};
+function fichaAlDia(key,n){ if(!n)return; try{ var pg=document.getElementById("pg6"); if(!pg||!pg.classList.contains("show"))return;
+  if(typeof selectedCustKey!=="undefined"&&selectedCustKey===key&&typeof _qs==="function")_qs(key); else if(typeof rndrCust==="function")rndrCust(); }catch(e){ try{console.warn("[historia cliente · ficha]",e)}catch(_e){} } }
+/* la ficha: abrirla por nombre (open360ByName, el «360 ›» del ticket) termina en qbCustSelect, así que un solo gancho basta */
+var _qs=window.qbCustSelect;
+if(typeof _qs==="function") window.qbCustSelect=function(key){
+  var r=_qs.apply(this,arguments);
+  try{ var t=[].concat(active||[],done||[]).find(function(x){ return x&&x.customer&&gk(x.customer)===key });
+    if(t)window.aspHistoriaCliente(t.customer).then(function(n){ fichaAlDia(key,n) }); }catch(_e){}
+  return r;
+};
+
+/* ── 2 · «Fill Field Report» sobre una visita bloqueada no abre el formulario ── */
+var _st=window.startTicketFrom;
+if(typeof _st==="function") window.startTicketFrom=function(id){
+  try{
+    var t=busca(id), tec=!(currentUser&&(currentUser.role==="admin"||currentUser.role==="organizer"));
+    if(t&&tec&&typeof _aspPuedeCerrarTarde==="function"&&_aspPuedeCerrarTarde(t)){
+      var r=_aspPermiso(t), mia=(typeof _tktIsMine==="function")?_tktIsMine(t):true, m;
+      if(aspEsAprobador()) m=TT("Esta visita es de un día pasado: ciérrala tarde primero","This visit is from a past day: close it late first");
+      else if(!mia) m=TT("Esta visita es de un día pasado y no es tuya: habla con la oficina","This visit is from a past day and is not yours: talk to the office");
+      else if(r&&r.status==="pending") m=TT("Tu permiso sigue pendiente: la oficina aún no responde","Your permission is still pending: the office has not answered yet");
+      else m=TT("Esta visita es de un día pasado: pide permiso a la oficina para llenarla","This visit is from a past day: ask the office for permission to fill it");
+      toast(m,"warn");
+      try{ if(typeof _curOpenTktId==="undefined"||_curOpenTktId!==id)window.openTktDetail(id);
+        var c=document.querySelector("#tktDetailBody .asp-cin"); if(c&&c.scrollIntoView)c.scrollIntoView({block:"center"}); }catch(_e){}
+      return;
+    }
+  }catch(_e){}
+  return _st.apply(this,arguments);
+};
+
+/* ── 3 · la respuesta llega con la app abierta: aviso y la tarjeta cambia sola ── */
+var EST=null;
+function estado(t){ var r=_aspPermiso(t), c=_aspCierreTarde(t); return (r?(r.status+"@"+(r.resAt||r.at)):"-")+"|"+(c?c.at:"-") }
+function reciente(iso){ var ms=Date.parse(iso||""); return !!ms&&Math.abs(Date.now()-ms)<180000 }
+function repintaAbierta(id){
+  try{
+    var bg=document.getElementById("tktDetailBg"), body=document.getElementById("tktDetailBody"), t=busca(id);
+    if(!bg||!bg.classList.contains("open")||!body||!t)return;
+    var cin=body.querySelector(".asp-cin"), h=(typeof _checkInPanelHTML==="function")?_checkInPanelHTML(t):"";
+    if(cin){ if(h)cin.parentNode.replaceChild(nodo(h),cin); else cin.parentNode.removeChild(cin); }
+    var caja=body.querySelector("[data-asp-tarde-nota]"); if(caja)caja.innerHTML=_aspCierreTardeNota(t);
+  }catch(e){ try{console.warn("[tarde · repinta]",e)}catch(_e){} }
+}
+function vigila(){
+  try{
+    if(typeof currentUser==="undefined"||!currentUser)return;
+    var todo=[].concat(active||[],done||[]); if(EST===null&&!todo.length)return;
+    var yo=currentUser.name, apr=aspEsAprobador(), primera=(EST===null), nuevo={}, abierta=(typeof _curOpenTktId!=="undefined")?_curOpenTktId:null, repinta=false;
+    todo.forEach(function(t){
+      if(!t||t.source!=="dispatch"||(!t.lateReq&&!t.lateClose))return;
+      var e=estado(t); nuevo[t.id]=e;
+      if(primera||EST[t.id]===e)return;
+      if(t.id===abierta)repinta=true;
+      var r=_aspPermiso(t); if(!r)return;
+      var quien=(t.customer||"")+" ("+_aspTardeFecha(t)+")";
+      if(r.by===yo&&r.resBy&&r.resBy!==yo&&reciente(r.resAt)){
+        if(r.status==="ok")toast("✅ "+TT("Autorizado: ya puedes llenar el reporte de ","Authorized: you can fill the report for ")+quien);
+        else if(r.status==="no")toast("✕ "+TT("No autorizado: ","Not authorized: ")+quien+(r.note?" — "+r.note:""),"warn");
+      }else if(apr&&r.status==="pending"&&r.by!==yo&&reciente(r.at)){
+        toast("🔓 "+(r.by||"")+TT(" pide permiso para un reporte atrasado: "," asks permission for a late report: ")+quien,"warn");
+      }
+    });
+    if(!primera&&abierta&&EST[abierta]&&!nuevo[abierta])repinta=true;
+    EST=nuevo;
+    if(repinta)repintaAbierta(abierta);
+  }catch(e){ try{console.warn("[tarde · vigila]",e)}catch(_e){} }
+}
+var _mg=window._mergeTicketSources;
+if(typeof _mg==="function") window._mergeTicketSources=function(){ var r=_mg.apply(this,arguments); vigila(); return r; };
+/* los tickets pueden haber llegado ANTES de que este bloque (el último de la página) se instalara: lo que ya hay en
+   memoria es el punto de partida, no una novedad */
+vigila();
+})();
+</script>
+
 </body>
 </html>
