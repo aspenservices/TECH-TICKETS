@@ -7536,7 +7536,7 @@ var STAFF_REQUIRED=true;   // v1.11.1 — candado activo: la app confía solo en
    El SW anuncia la suya por SW_ACTIVATED y abajo se comparan: si difieren,
    hay una mezcla de versiones instalada (el dolor de siempre: sw v1.9.x con
    index "v1.11.x"). Se acabaron los números paralelos por feature. */
-var APP_VERSION="3.10.0";
+var APP_VERSION="3.11.0";
 var BUILD_DATE="2026-11-03";
 /* v2.90.0 — LA regla de «termino en vuelta» (no se termino, o la oficina la movio). `status` cambia si alguien
    edita el reporte; el vinculo a la vuelta (`reschedDispatchId` en el REPORTE) no. Una cita (dispatch) vieja que
@@ -29920,7 +29920,17 @@ function _stopCheckOutReminderPoll(){
      cliente. Un admin en Modo campo es técnico para esta regla. */
 function _aspHoyD(){ return fmtD(new Date()) }
 function _aspReglaCheckIn(t){ return !!(t&&t.source==="dispatch"&&_ticketRequiresCheckIn(t)&&String(t.date||"")>=CHECKIN_ENFORCE_FROM_DATE) }
-function _aspCierreTarde(t){ var c=t&&t.lateClose; return (c&&c.at&&c.visitDate===t.date)?c:null }
+/* v3.11.0 — TODO PERMISO NUEVO VENCE A LAS 48 H (Alberto, 30 dic 2026: «el permiso solo dure 48 horas»).
+   lateClose lleva expAt. Vencido y sin reporte, la visita vuelve a estar bloqueada (_aspCierreTarde → null) y
+   _aspCierreVencido dice cuál fue. Con el reporte ya enviado el permiso cumplió: no «vence» y su nota se queda.
+   Los cierres de antes de 3.11.0 no traen expAt y siguen valiendo como estaban. */
+var ASP_PERMISO_HORAS=48;
+function _aspCierreCrudo(t){ var c=t&&t.lateClose; return (c&&c.at&&c.visitDate===t.date)?c:null }
+function _aspConReporte(t){ try{ if(typeof aspTieneReporte==="function")return !!aspTieneReporte(t) }catch(_e){} return !!(t&&t.fieldReportSubmitted) }
+function _aspCierreVencido(t){ var c=_aspCierreCrudo(t); if(!c||!c.expAt)return null; var ms=Date.parse(c.expAt); if(!ms||Date.now()<ms)return null; return _aspConReporte(t)?null:c }
+function _aspCierreTarde(t){ var c=_aspCierreCrudo(t); return (c&&!_aspCierreVencido(t))?c:null }
+function _aspExpira(ya){ return new Date(Date.parse(ya)+ASP_PERMISO_HORAS*36e5).toISOString() }
+function _aspCuando(iso){ try{ return new Date(iso).toLocaleString(APP_LANG==="en"?"en-US":"es-MX",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) }catch(_e){ return String(iso||"") } }
 function _aspPuedeCerrarTarde(t){ return !!(_aspReglaCheckIn(t)&&String(t.date)<_aspHoyD()&&!(t.checkInAt&&t.checkOutAt)&&!_aspCierreTarde(t)&&t.status!=="canceled") }
 /* la visita que este técnico dejó abierta HOY (solo si de verdad puede tocar su Check out) */
 function _aspVisitaAbiertaHoy(ticketId){
@@ -29965,12 +29975,13 @@ function _aspCierreTardeCard(t){
   var tit=function(x){ return '<div style="font-weight:800;font-size:var(--fs-md);margin-bottom:4px">'+x+'</div>' }, txt=function(x){ return '<div style="font-size:var(--fs-sm);line-height:1.45">'+x+'</div>' };
   var boton=function(et){ return '<button id="aspTardePedirBtn_'+id+'" onclick="aspTardePedir(\''+id+'\')" style="width:100%;margin-top:10px;padding:14px;background:var(--c-warning-fg);color:var(--asp-td-on,#fff);border:none;border-radius:10px;font-size:var(--fs-md);font-weight:800;cursor:pointer;min-height:48px">'+et+'</button>' };
   if(c){
-    if(c.okBy&&c.okBy!==c.by) return caja("success")+tit(TT('✓ Autorizado por ','✓ Authorized by ')+esc(c.okBy))+txt(esc(_aspTardeHora(c.at))+TT(' · visita cerrada tarde. Ya puedes llenar y enviar el reporte.',' · visit closed late. You can fill and send the report now.'))+'</div>';
-    return caja("warning")+tit(TT('⚠ Visita cerrada tarde','⚠ Visit closed late'))+txt(TT('La cerró ','Closed by ')+esc(c.by||"—")+' · '+esc(_aspTardeHora(c.at))+TT('. La oficina lo ve. Ya puedes enviar el reporte.','. The office can see it. You can send the report now.'))+'</div>';
+    if(c.okBy&&c.okBy!==c.by) return caja("success")+tit(TT('✓ Autorizado por ','✓ Authorized by ')+esc(c.okBy))+txt(esc(_aspTardeHora(c.at))+TT(' · visita cerrada tarde. Ya puedes llenar y enviar el reporte.',' · visit closed late. You can fill and send the report now.')+(c.expAt?TT(' Tienes hasta ',' You have until ')+'<b>'+esc(_aspCuando(c.expAt))+'</b>'+TT(' para enviarlo.',' to send it.'):''))+'</div>';
+    return caja("warning")+tit(TT('⚠ Visita cerrada tarde','⚠ Visit closed late'))+txt(TT('La cerró ','Closed by ')+esc(c.by||"—")+' · '+esc(_aspTardeHora(c.at))+TT('. La oficina lo ve. Ya puedes enviar el reporte.','. The office can see it. You can send the report now.')+(c.expAt?TT(' Tienes hasta ',' You have until ')+'<b>'+esc(_aspCuando(c.expAt))+'</b>'+TT(' para enviarlo.',' to send it.'):''))+'</div>';
   }
   if(r&&r.status==="pending") return caja("warning")+tit(TT('⏳ Permiso solicitado','⏳ Permission requested'))+txt(esc(_aspTardeHora(r.at))+TT(' · esperando a la oficina.',' · waiting for the office.')+(r.reason?'<br>'+esc(r.reason):''))+'</div>';
   var h=caja("warning");
   if(r&&r.status==="no") h+=tit(TT('✕ No autorizado por ','✕ Not authorized by ')+esc(r.resBy||"—"))+txt((r.note?'«'+esc(r.note)+'» · ':'')+TT('Puedes volver a pedirlo.','You can ask again.'))+'<div style="height:10px"></div>';
+  else if(_aspCierreVencido(t)) h+=tit(TT('⌛ El permiso venció','⌛ The permission expired'))+txt(esc(_aspCuando(_aspCierreVencido(t).expAt))+TT(' · el reporte no se envió a tiempo.',' · the report was not sent in time.'))+'<div style="height:10px"></div>';   /* v3.11.0 */
   else h+=tit(TT('⚠ Esta visita no se cerró en su día','⚠ This visit was not closed on its day'));
   if(aspEsAprobador())
     return h+txt(TT('Le faltó el Check in o el Check out el día de la visita, y esos botones solo cuentan ese día. Ciérrala tarde para poder enviar el reporte.','It is missing its Check in or Check out from the day of the visit, and those buttons only count on that day. Close it late to be able to send the report.'))+boton(TT('CERRAR VISITA TARDE','CLOSE VISIT LATE'))+'</div>';
@@ -29992,8 +30003,14 @@ function _aspCierreTardeNota(t){
   if(soyTec)return h;
   if(c)
     h+='<div id="aspCierreTardeNota" style="margin-bottom:12px;padding:10px 14px;background:var(--c-warning-bg);border:1.5px solid var(--c-warning-fg);border-radius:10px;font-size:var(--fs-sm);color:var(--c-warning-fg);font-weight:600">'+
-      TT('⚠ Visita cerrada tarde por ','⚠ Visit closed late by ')+esc(c.by||"—")+((c.okBy&&c.okBy!==c.by)?TT(' · autorizó ',' · authorized by ')+esc(c.okBy):'')+' · '+esc(_aspTardeHora(c.at))+(c.reason?' · '+esc(c.reason):'')+
+      (c.given?TT('⚠ Visita cerrada tarde con permiso de ','⚠ Visit closed late with permission from ')+esc(c.okBy||"—")
+              :TT('⚠ Visita cerrada tarde por ','⚠ Visit closed late by ')+esc(c.by||"—")+((c.okBy&&c.okBy!==c.by)?TT(' · autorizó ',' · authorized by ')+esc(c.okBy):''))+' · '+esc(_aspTardeHora(c.at))+(c.reason?' · '+esc(c.reason):'')+
+      ((c.expAt&&!_aspConReporte(t))?TT(' · el permiso vence ',' · the permission expires ')+esc(_aspCuando(c.expAt)):'')+
       TT(' — sin Check in / Check out completo el día de la visita.',' — no complete Check in / Check out on the day of the visit.')+'</div>';
+  else if(_aspCierreVencido(t))   /* v3.11.0 */
+    h+='<div id="aspTardeVencida" style="margin-bottom:12px;padding:10px 14px;background:var(--c-ash);border:1.5px solid var(--ln);border-radius:10px;font-size:var(--fs-sm);color:var(--i2);font-weight:600">'+
+      TT('⌛ El permiso de reporte atrasado venció ','⌛ The late report permission expired ')+esc(_aspCuando(_aspCierreVencido(t).expAt))+(_aspCierreVencido(t).okBy?TT(' · lo dio ',' · given by ')+esc(_aspCierreVencido(t).okBy):'')+
+      TT(' — la visita está bloqueada otra vez. Se da de nuevo desde «Por reportar» en el calendario.',' — the visit is locked again. Give it again from «To report» on the calendar.')+'</div>';
   else if(r&&r.status==="no")
     h+='<div id="aspTardeNegada" style="margin-bottom:12px;padding:10px 14px;background:var(--c-ash);border:1.5px solid var(--ln);border-radius:10px;font-size:var(--fs-sm);color:var(--i2);font-weight:600">'+
       TT('Permiso de reporte atrasado negado por ','Late report request denied by ')+esc(r.resBy||"—")+' · '+esc(_aspTardeHora(r.resAt||r.at))+(r.note?' · «'+esc(r.note)+'»':'')+'</div>';
@@ -30028,7 +30045,7 @@ async function aspTardePedir(ticketId){
   if(propio){
     const si=await confirmDialog(TT("¿Cerrar tarde esta visita?","Close this visit late?")+"\n\n"+(t.customer||"")+" · "+t.date+"\n\n"+TT("Quedará marcada como CERRADA TARDE.","It will be marked as CLOSED LATE."));
     if(!si)return;
-    payload={lateClose:{at:ya,by:yo,visitDate:t.date,hadCheckIn:!!t.checkInAt,okBy:yo}};
+    payload={lateClose:{at:ya,by:yo,visitDate:t.date,hadCheckIn:!!t.checkInAt,okBy:yo,expAt:_aspExpira(ya)}};   /* v3.11.0 — 48 h */
   }else{
     const caja=document.getElementById("aspTardeMot_"+ticketId), sel=caja&&caja.querySelector('[data-asp-motivo][aria-pressed="true"]'), cn=document.getElementById("aspTardeNota_"+ticketId);
     const nota=String((cn&&cn.value)||"").trim().slice(0,140);
@@ -30079,14 +30096,95 @@ async function aspTardeResolver(ticketId,ok){
     }
     const cambio={"lateReq.status":ok?"ok":"no","lateReq.resAt":ya,"lateReq.resBy":yo};
     if(!ok)cambio["lateReq.note"]=nota;
-    if(ok)cambio.lateClose={at:ya,by:r0.by||"",visitDate:t.date,hadCheckIn:!!t.checkInAt,okBy:yo,reason:r0.reason||""};
+    if(ok)cambio.lateClose={at:ya,by:r0.by||"",visitDate:t.date,hadCheckIn:!!t.checkInAt,okBy:yo,reason:r0.reason||"",expAt:_aspExpira(ya)};   /* v3.11.0 — 48 h */
     let errSrv=null;
     await Promise.race([ref.update(cambio).catch(function(e){errSrv=e}),new Promise(function(z){setTimeout(z,3000)})]);
     if(errSrv)throw errSrv;
     t.lateReq=Object.assign({},r0,{status:ok?"ok":"no",resAt:ya,resBy:yo},ok?{}:{note:nota}); if(ok)t.lateClose=cambio.lateClose;
     toast(ok?(TT("Autorizado — ","Authorized — ")+(r0.by||"")+TT(" ya puede llenar el reporte"," can fill the report now")):TT("Solicitud negada","Request denied"),ok?"":"warn");
-    aspAvisoChat(r0.by,ok?("✅ Authorized: you can fill the late report for "+(t.customer||"")+" ("+_aspTardeFecha(t)+") now. It is in your «To report» list."):("✕ Not authorized: late report for "+(t.customer||"")+" ("+_aspTardeFecha(t)+")."+(nota?" Note: "+nota+".":"")+" Talk to the office."));
+    aspAvisoChat(r0.by,ok?("✅ Authorized: you can fill the late report for "+(t.customer||"")+" ("+_aspTardeFecha(t)+") now. You have "+ASP_PERMISO_HORAS+" hours: until "+_aspCuandoEn(_aspExpira(ya))+". It is in your «To report» list."):("✕ Not authorized: late report for "+(t.customer||"")+" ("+_aspTardeFecha(t)+")."+(nota?" Note: "+nota+".":"")+" Talk to the office."));
   }catch(e){ console.warn("[permiso tarde · resolver]",e); toast(TT("No se pudo guardar — revisa la conexión e intenta de nuevo","Could not save — check your connection and try again"),"err") }
+  finally{ _aspTardeRepinta(ticketId) }
+}
+/* ═══ v3.11.0 · «DAR PERMISO» DESDE LA OFICINA (Alberto, 30 dic 2026) ══════════════════════════════════════════════
+   «Desde aquí quiero poder dar permiso sin que soliciten para llenarlo… el permiso solo dure 48 horas.»
+   · La oficina (admin u organizer) da el permiso de reporte atrasado sin esperar la solicitud del técnico: un toque en
+     «Por reportar». Queda en el ticket como lateClose con given:true (lo dio la oficina; by va vacío) y expAt.
+   · «Quitar» deshace un permiso dado con el botón mientras no haya reporte.
+   · El vencimiento vive en _aspCierreTarde (arriba): aquí solo se escribe expAt.
+   Reglas de Firestore: nada nuevo (update de tickets por la oficina; chat). */
+function _aspDiaLocal(t){ try{ return new Date(String(t.date).slice(0,10)+"T12:00:00").toLocaleDateString(APP_LANG==="en"?"en-US":"es-MX",{weekday:"short",month:"short",day:"numeric"}) }catch(_e){ return String((t&&t.date)||"") } }
+function _aspCuandoEn(iso){ try{ return new Date(iso).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) }catch(_e){ return String(iso||"") } }
+/* estado del permiso de una visita, para «Por reportar»:
+   libre = no necesita permiso · pide = el técnico lo pidió y espera · bloq = necesita permiso (vencio: cuándo venció el
+   anterior) · perm = tiene permiso (hasta: cuándo vence; dado: lo dio la oficina sin solicitud) */
+function aspPermisoEstado(t){
+  try{
+    var c=_aspCierreTarde(t);
+    if(c&&!(t.checkInAt&&t.checkOutAt)) return {st:"perm",hasta:c.expAt||"",dado:!!c.given,por:c.okBy||c.by||""};
+    if(_aspPuedeCerrarTarde(t)){
+      var r=_aspPermiso(t), v=_aspCierreVencido(t);
+      if(r&&r.status==="pending") return {st:"pide"};
+      return {st:"bloq",vencio:v?(v.expAt||""):""};
+    }
+  }catch(_e){}
+  return {st:"libre"};
+}
+/* la oficina da el permiso sin solicitud */
+async function aspPermisoDar(ticketId){
+  const t=_aspTardeBuscar(ticketId);
+  if(!t||!currentUser||!db)return;
+  if(!aspEsAprobador()){toast(TT("Solo la oficina puede dar el permiso","Only the office can give the permission"),"warn");return}
+  if(!_aspPuedeCerrarTarde(t))return;                                    /* no está bloqueada: ya tiene permiso o no lo necesita */
+  const r0=_aspPermiso(t);
+  if(r0&&r0.status==="pending")return aspTardeResolver(ticketId,true);   /* ya lo había pedido: dar permiso ES autorizar esa solicitud */
+  const yo=currentUser.name, ya=new Date().toISOString(), ref=db.collection("tickets").doc(ticketId);
+  const bs=document.querySelectorAll('[data-asp-pm-dar="'+ticketId+'"]'); Array.prototype.forEach.call(bs,function(b){b.disabled=true});
+  let pasar=false;
+  try{
+    /* lo fresco manda: otra persona de la oficina pudo darlo, o el técnico pedirlo, hace un segundo */
+    let fresco=null;
+    try{ const s=await Promise.race([ref.get(),new Promise(function(z){setTimeout(function(){z(null)},4000)})]); if(s&&s.exists)fresco=s.data() }catch(_e){}
+    if(fresco){
+      const fc=fresco.lateClose, fr=fresco.lateReq;
+      if(fc&&fc.at&&fc.visitDate===t.date&&!(fc.expAt&&Date.parse(fc.expAt)<=Date.now())){
+        t.lateClose=fc; if(fr)t.lateReq=fr;
+        toast(TT("Ya tiene permiso","Already has permission")+(fc.okBy?TT(" — lo dio "," — given by ")+fc.okBy:""),"warn");
+        return;
+      }
+      if(fr&&fr.at&&fr.visitDate===t.date&&fr.status==="pending"){ t.lateReq=fr; pasar=true; return }
+    }
+    const cierre={at:ya,by:"",visitDate:t.date,hadCheckIn:!!t.checkInAt,okBy:yo,given:true,expAt:_aspExpira(ya)};
+    let errSrv=null;
+    await Promise.race([ref.update({lateClose:cierre}).catch(function(e){errSrv=e}),new Promise(function(z){setTimeout(z,3000)})]);
+    if(errSrv)throw errSrv;
+    t.lateClose=cierre;
+    const quienes=(Array.isArray(t.techs)?t.techs:[]).filter(function(n){ return n&&n!==yo });
+    toast(TT("Permiso dado — ","Permission given — ")+(quienes.join(", ")||TT("el técnico","the technician"))+(quienes.length>1?TT(" tienen "," have "):TT(" tiene "," has "))+ASP_PERMISO_HORAS+TT(" horas (hasta "," hours (until ")+_aspCuando(cierre.expAt)+")");
+    quienes.forEach(function(n){ aspAvisoChat(n,"🔓 The office gave you permission to fill the late report for "+(t.customer||"")+" ("+_aspTardeFecha(t)+"). You have "+ASP_PERMISO_HORAS+" hours: until "+_aspCuandoEn(cierre.expAt)+". It is in your «To report» list.") });
+  }catch(e){ console.warn("[permiso · dar]",e); toast(TT("No se pudo guardar — revisa la conexión e intenta de nuevo","Could not save — check your connection and try again"),"err") }
+  finally{ if(!pasar)_aspTardeRepinta(ticketId) }
+  if(pasar)return aspTardeResolver(ticketId,true);
+}
+/* deshacer un permiso dado con el botón (un toque equivocado), mientras no haya reporte */
+async function aspPermisoQuitar(ticketId){
+  const t=_aspTardeBuscar(ticketId);
+  if(!t||!currentUser||!db)return;
+  if(!aspEsAprobador()){toast(TT("Solo la oficina puede quitar el permiso","Only the office can remove the permission"),"warn");return}
+  const c=_aspCierreCrudo(t);
+  if(!c||!c.given||_aspConReporte(t))return;                             /* solo lo que dio la oficina sin solicitud, y aún sin usar */
+  const si=await confirmDialog(TT("¿Quitar el permiso?","Remove the permission?")+"\n\n"+(t.customer||"")+" · "+_aspDiaLocal(t)+"\n\n"+TT("La visita vuelve a quedar bloqueada para el técnico.","The visit will be locked again for the technician."));
+  if(!si)return;
+  const yo=currentUser.name, ref=db.collection("tickets").doc(ticketId);
+  const bs=document.querySelectorAll('[data-asp-pm-quitar="'+ticketId+'"]'); Array.prototype.forEach.call(bs,function(b){b.disabled=true});
+  try{
+    let errSrv=null;
+    await Promise.race([ref.update({lateClose:firebase.firestore.FieldValue.delete()}).catch(function(e){errSrv=e}),new Promise(function(z){setTimeout(z,3000)})]);
+    if(errSrv)throw errSrv;
+    delete t.lateClose;
+    toast(TT("Permiso quitado","Permission removed"),"warn");
+    (Array.isArray(t.techs)?t.techs:[]).filter(function(n){ return n&&n!==yo }).forEach(function(n){ aspAvisoChat(n,"✕ The office removed the permission to fill the late report for "+(t.customer||"")+" ("+_aspTardeFecha(t)+"). Talk to the office if you still need it.") });
+  }catch(e){ console.warn("[permiso · quitar]",e); toast(TT("No se pudo guardar — revisa la conexión e intenta de nuevo","Could not save — check your connection and try again"),"err") }
   finally{ _aspTardeRepinta(ticketId) }
 }
 /* t = la visita despachada del reporte · sinCita = reporte nuevo que no sale de ninguna cita */
@@ -30098,6 +30196,8 @@ function _validateCheckInForSubmit(t,sinCita){
   if(!_tec)return null;                  // the office enters data on behalf of technicians
   if(t.checkInAt&&t.checkOutAt)return null;
   if(_aspCierreTarde(t))return null;
+  var _vc=_aspCierreVencido(t);   /* v3.11.0 */
+  if(_vc&&!aspEsAprobador())return TT("El permiso para llenar esta visita fuera de tiempo venció ("+_aspCuando(_vc.expAt)+"). Abre el ticket y pídelo otra vez.","The permission to fill this visit late expired ("+_aspCuando(_vc.expAt)+"). Open the ticket and ask again.");
   if(String(t.date)<_aspHoyD())return aspEsAprobador()?TT("Esta visita no tuvo Check in y Check out en su día. Abre el ticket y toca CERRAR VISITA TARDE antes de enviar el reporte.","This visit was not checked in and out on its day. Open the ticket and tap CLOSE VISIT LATE before sending the report."):TT("Esta visita no tuvo Check in y Check out en su día. Abre el ticket y pide permiso a la oficina para llenarla fuera de tiempo.","This visit was not checked in and out on its day. Open the ticket and ask the office for permission to fill it late.");
   if(!t.checkInAt)return "You need to CHECK IN before submitting the Field Report. Open the ticket and tap the green Check-In button.";
   return "You need to CHECK OUT before submitting the Field Report. Open the ticket and tap the red Check-Out button.";
@@ -69514,13 +69614,53 @@ window.aspPorReportar=function(forzar){
     var debe=false; try{ debe=!!aspPideReporte(t); }catch(_e){ debe=false; } if(!debe)continue;
     var dias=Math.max(0,Math.round((new Date(hoy+"T12:00:00")-new Date(d+"T12:00:00"))/864e5));
     if(dias>PR_DIAS)continue;   /* v2.92.1 */
-    out.push({id:String(t.id),cliente:t.customer||"—",dia:d,hora:t.arrival||t.time||"",techs:(t.techs||[]).slice(),dias:dias});
+    out.push({id:String(t.id),cliente:t.customer||"—",dia:d,hora:t.arrival||t.time||"",techs:(t.techs||[]).slice(),dias:dias,pm:(typeof aspPermisoEstado==="function")?aspPermisoEstado(t):{st:"libre"}});   /* v3.11.0 */
   }
   out.sort(function(a,b){ return b.dias-a.dias||String(a.cliente).localeCompare(String(b.cliente)); });
   if(soyTecnico()){ var yo=""; try{ yo=(currentUser&&currentUser.name)||""; }catch(_e){} out=out.filter(function(x){ return x.techs.indexOf(yo)>=0; }); }
-  PR={t:ahora,lista:out,firma:out.map(function(x){ return x.id+"@"+x.techs.join("+")+"@"+x.dias; }).join("|")+"#"+((typeof aspTardeFirma==="function")?aspTardeFirma():"")};
+  var sinF=""; try{ sinF=window.aspSinCheckin().map(function(x){ return x.id+"@"+x.dias+"@"+x.vencio; }).join("|"); }catch(_e){ sinF=""; }   /* v3.11.0 */
+  PR={t:ahora,lista:out,firma:out.map(function(x){ return x.id+"@"+x.techs.join("+")+"@"+x.dias+"@"+x.pm.st+(x.pm.hasta||x.pm.vencio||""); }).join("|")+"#"+((typeof aspTardeFirma==="function")?aspTardeFirma():"")+"#"+sinF};
   return out;
 };
+/* v3.11.0 — visitas de días pasados SIN check-in o SIN check-out que no salen arriba (nadie las cerró y no tienen
+   reporte): la app no sabe si el técnico fue, y él no puede llenarlas sin permiso. Alberto, 30 dic 2026: quiere verlas
+   para poder darles permiso sin esperar a que lo pidan. Solo para quien autoriza; no suman al número del botón. */
+window.aspSinCheckin=function(){
+  var out=[]; try{ if(typeof aspEsAprobador!=="function"||!aspEsAprobador()||typeof _aspPuedeCerrarTarde!=="function")return out; }catch(_e){ return out; }
+  var hoy=hoyIso(), visto={}, pool=[].concat(typeof active!=="undefined"?active:[],typeof done!=="undefined"?done:[]);
+  for(var i=0;i<pool.length;i++){ var t=pool[i];
+    if(!t||t.source!=="dispatch"||visto[t.id])continue; visto[t.id]=1;
+    var st=String(t.status||"").toLowerCase(); if(st==="canceled"||st==="cancelled")continue;
+    var d=String(t.date||"").slice(0,10); if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>=hoy)continue;
+    var techs=(t.techs||[]).filter(Boolean); if(!techs.length)continue;
+    var dias=Math.round((new Date(hoy+"T12:00:00")-new Date(d+"T12:00:00"))/864e5); if(dias>PR_DIAS)continue;
+    var v=null;
+    try{ if(!_aspPuedeCerrarTarde(t)||aspPideReporte(t)||aspCerradaAMano(t)||aspTieneReporte(t)||aspReagendo(t))continue;
+      var r=_aspPermiso(t); if(r&&r.status==="pending")continue;
+      v=_aspCierreVencido(t); }catch(_e){ continue; }
+    out.push({id:String(t.id),cliente:t.customer||"—",dia:d,hora:t.arrival||t.time||"",techs:techs,dias:dias,falta:t.checkInAt?"out":"in",vencio:v?(v.expAt||""):""});
+  }
+  out.sort(function(a,b){ return b.dias-a.dias||String(a.cliente).localeCompare(String(b.cliente)); });
+  return out;
+};
+function pmCuando(iso){ try{ return new Date(iso).toLocaleString(ES()?"es-MX":"en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}); }catch(_e){ return String(iso||""); } }
+/* el estado del permiso bajo cada visita. ofi = quien mira puede autorizar (ve botones); el técnico solo lee. */
+function pmLinea(id,pm,ofi){
+  pm=pm||{st:"libre"}; var e=esc(String(id)), h="";
+  if(pm.st==="perm"){
+    h=ico("lock-open",14)+'<span>'+(pm.hasta?T("Permission until ","Permiso hasta ")+esc(pmCuando(pm.hasta)):T("Has permission","Con permiso"))+'</span>';
+    if(ofi&&pm.dado&&pm.hasta)h+='<button type="button" class="asp-pm-q" data-asp-pm-quitar="'+e+'" onclick="event.stopPropagation();aspPermisoQuitar(\''+e+'\')">'+T("Remove","Quitar")+'</button>';
+  }else if(pm.st==="pide"){
+    h=ico("history",14)+'<span>'+(ofi?T("Asked permission — it is above","Pidió permiso — está arriba"):T("Permission requested — waiting for the office","Permiso pedido — esperando a la oficina"))+'</span>';
+  }else if(pm.st==="bloq"){
+    if(ofi)h='<button type="button" class="asp-pm-dar" data-asp-pm-dar="'+e+'" onclick="event.stopPropagation();aspPermisoDar(\''+e+'\')">'+ico("lock-open",15)+'<span>'+T("Give permission","Dar permiso")+'</span></button>'+(pm.vencio?'<span class="asp-pm-v">'+T("expired ","venció ")+esc(pmCuando(pm.vencio))+'</span>':'');
+    else h=ico("lock",14)+'<span>'+(pm.vencio?T("Permission expired — open it to ask again","El permiso venció — ábrela para pedirlo otra vez"):T("Needs permission — open it to ask","Necesita permiso — ábrela para pedirlo"))+'</span>';
+  }else{
+    if(!ofi)return "";
+    h='<span>'+T("No permission needed","No necesita permiso")+'</span>';
+  }
+  return '<div class="asp-pm-st" data-st="'+pm.st+'">'+h+'</div>';
+}
 function avTec(n){ var col="var(--i3)"; try{ var i=TECHS.indexOf(n); if(i>=0)col=TECH_COLORS[i%TECH_COLORS.length]; }catch(_e){}
   var ps=String(n||"?").trim().split(/\s+/), ini=(ps.length>1?ps[0][0]+ps[ps.length-1][0]:String(n||"?").slice(0,2)).toUpperCase();
   return '<span class="asp-c-pr-av" style="background:'+col+'">'+esc(ini)+'</span>'; }
@@ -69530,8 +69670,10 @@ function prGrupos(l){ var g={}, orden=[];
   return orden.map(function(n){ return {nombre:n,visitas:g[n]}; }); }
 function prHTML(){
   var l=aspPorReportar(true), gs=prGrupos(l), rq=[]; try{ rq=(typeof aspTardePend==="function")?aspTardePend():[]; }catch(_e){ rq=[]; }   /* v3.9.0 */
+  var ofi=false, sin=[]; try{ ofi=(typeof aspEsAprobador==="function")&&aspEsAprobador(); sin=ofi?window.aspSinCheckin():[]; }catch(_e){ ofi=false; sin=[]; }   /* v3.11.0 */
   var sub=l.length?plural(l.length,"visit","visits","visita","visitas")+" · "+plural(gs.length,"technician","technicians","técnico","técnicos"):T("Everyone is up to date","Todos al día");
   if(rq.length)sub=plural(rq.length,"late report request","late report requests","permiso por autorizar","permisos por autorizar")+(l.length?" · "+sub:"");
+  if(sin.length)sub=((l.length||rq.length)?sub+" · ":"")+plural(sin.length,"without check-in","without check-in","sin check-in","sin check-in");   /* v3.11.0 */
   var h='<div class="asp-c-pr-h"><div><h3>'+T("To report","Por reportar")+'</h3><p>'+esc(sub)+'</p></div><button type="button" class="asp-c-pr-x" aria-label="'+T("Close","Cerrar")+'">'+ico("x",18)+'</button></div><div class="asp-c-pr-b">';
   if(rq.length){   /* v3.9.0 — permisos de reporte atrasado: quién, qué visita, por qué; Approve / Deny */
     h+='<section class="asp-c-pr-t asp-td-sec"><header><span class="asp-c-pr-av asp-td-av">'+ico("lock-open",15)+'</span><b>'+T("Late report requests","Permisos de reporte atrasado")+'</b><span class="asp-c-pr-n">'+rq.length+'</span></header>';
@@ -69539,12 +69681,18 @@ function prHTML(){
       h+='<div class="asp-td-fila"><button type="button" class="asp-c-pr-v" data-id="'+id+'"><span class="asp-c-pr-i"><span class="nm">'+esc(r.by||"—")+" · "+esc(t.customer||"—")+'</span><span class="dd">'+esc(fechaLinda(String(t.date||"").slice(0,10)))+(r.reason?" · "+esc(r.reason):"")+'</span></span>'+ico("chevron-right",16)+'</button>'
         +'<div class="asp-td-bt"><button type="button" class="asp-td-no" data-asp-tarde-no="'+id+'" onclick="event.stopPropagation();aspTardeResolver(\''+id+'\',false)">'+T("Deny","Negar")+'</button><button type="button" class="asp-td-ok" data-asp-tarde-ok="'+id+'" onclick="event.stopPropagation();aspTardeResolver(\''+id+'\',true)">'+T("Approve","Autorizar")+'</button></div></div>'; });
     h+='</section>'; }
-  if(!l.length&&!rq.length)h+='<div class="asp-c-pr-ok">'+ico("circle-check",42)+'<b>'+T("All reports are in","Todos los reportes están al día")+'</b><span>'+T("Nothing pending from past days.","No hay nada pendiente de días anteriores.")+'</span></div>';
+  if(!l.length&&!rq.length&&!sin.length)h+='<div class="asp-c-pr-ok">'+ico("circle-check",42)+'<b>'+T("All reports are in","Todos los reportes están al día")+'</b><span>'+T("Nothing pending from past days.","No hay nada pendiente de días anteriores.")+'</span></div>';
   gs.forEach(function(g){
     h+='<section class="asp-c-pr-t"><header>'+avTec(g.nombre)+'<b>'+esc(g.nombre)+'</b><span class="asp-c-pr-n">'+g.visitas.length+'</span></header>';
     g.visitas.forEach(function(v){ var tono=v.dias>=4?"mal":v.dias>=2?"aviso":"bien";
-      h+='<button type="button" class="asp-c-pr-v" data-id="'+esc(v.id)+'"><span class="asp-c-pr-i"><span class="nm">'+esc(v.cliente)+'</span><span class="dd">'+esc(fechaLinda(v.dia))+(v.hora?" · "+esc(v.hora):"")+'</span></span><span class="asp-c-edad '+tono+'">'+esc(hace(v.dias))+'</span>'+ico("chevron-right",16)+'</button>'; });
+      h+='<div class="asp-pm-fila"><button type="button" class="asp-c-pr-v" data-id="'+esc(v.id)+'"><span class="asp-c-pr-i"><span class="nm">'+esc(v.cliente)+'</span><span class="dd">'+esc(fechaLinda(v.dia))+(v.hora?" · "+esc(v.hora):"")+'</span></span><span class="asp-c-edad '+tono+'">'+esc(hace(v.dias))+'</span>'+ico("chevron-right",16)+'</button>'+pmLinea(v.id,v.pm,ofi)+'</div>'; });   /* v3.11.0 — el permiso de cada visita */
     h+='</section>'; });
+  if(sin.length){   /* v3.11.0 — sin check-in o check-out: la oficina puede darles permiso sin esperar la solicitud */
+    h+='<section class="asp-c-pr-t asp-pm-sec"><header><span class="asp-c-pr-av asp-pm-av">'+ico("lock",15)+'</span><b>'+T("No check-in / check-out","Sin check-in o check-out")+'</b><span class="asp-c-pr-n">'+sin.length+'</span></header>'
+      +'<p class="asp-pm-nota">'+T("Past visits the technician did not check in or out of. They cannot be filled without permission.","Visitas pasadas donde el técnico no hizo check-in o check-out. No puede llenarlas sin permiso.")+'</p>';
+    sin.forEach(function(v){ var tono=v.dias>=4?"mal":v.dias>=2?"aviso":"bien";
+      h+='<div class="asp-pm-fila"><button type="button" class="asp-c-pr-v" data-id="'+esc(v.id)+'"><span class="asp-c-pr-i"><span class="nm">'+esc(v.cliente)+'</span><span class="dd"><b class="asp-pm-tec">'+esc(v.techs.join(" + "))+'</b> · '+esc(fechaLinda(v.dia))+(v.hora?" · "+esc(v.hora):"")+" · "+(v.falta==="out"?T("no check-out","sin check-out"):T("no check-in","sin check-in"))+'</span></span><span class="asp-c-edad '+tono+'">'+esc(hace(v.dias))+'</span>'+ico("chevron-right",16)+'</button>'+pmLinea(v.id,{st:"bloq",vencio:v.vencio},true)+'</div>'; });
+    h+='</section>'; }
   return h+'</div>';
 }
 function prPanel(){ var p=$("aspPrPanel"); if(!p){ var bg=document.createElement("div"); bg.id="aspPrBg"; bg.hidden=true; document.body.appendChild(bg);
@@ -75202,6 +75350,23 @@ body.dark-mode{--asp-td-on:#2a1f08}
 #aspPrPanel .asp-td-fila .asp-td-bt{margin:0;padding:0 10px 10px 50px}
 #aspPrBtn.pide{background:var(--c-warning-bg)!important;color:var(--c-warning-fg)!important;border-color:var(--c-warning-fg)!important}
 #aspPrBtn.pide b{background:var(--c-warning-fg)!important;color:var(--asp-td-on,#fff)!important}
+/* v3.11.0 — «To report»: el estado del permiso bajo cada visita y el botón «Give permission» (ámbar de aviso; nada azul) */
+#aspPrPanel .asp-pm-st{display:flex;align-items:center;gap:4px 8px;margin:-6px 0 6px;padding:0 10px 2px 50px;font:500 13px/1.35 var(--a-font,inherit);color:var(--i3)}
+#aspPrPanel .asp-pm-st svg{flex:0 0 auto}
+#aspPrPanel .asp-pm-st > span{min-width:0}
+#aspPrPanel .asp-pm-st[data-st="perm"]{color:var(--c-success-fg,#1f5c3d)}
+#aspPrPanel .asp-pm-st[data-st="pide"]{color:var(--c-warning-fg)}
+#aspPrPanel .asp-pm-st[data-st="bloq"]{flex-wrap:wrap;margin-top:-2px;padding-bottom:6px}
+#aspPrPanel .asp-pm-dar{appearance:none;-webkit-appearance:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--c-warning-fg);background:var(--c-warning-fg);color:var(--asp-td-on,#fff);font:700 14px var(--a-font,inherit);cursor:pointer;box-shadow:none}
+#aspPrPanel .asp-pm-dar:hover,#aspPrPanel .asp-pm-dar:focus-visible{filter:brightness(1.06);outline:2px solid var(--c-warning-fg);outline-offset:2px}
+#aspPrPanel .asp-pm-dar:disabled,#aspPrPanel .asp-pm-q:disabled{opacity:.5;cursor:default}
+#aspPrPanel .asp-pm-q{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--i2);font:600 13px var(--a-font,inherit);text-decoration:underline;text-underline-offset:2px;cursor:pointer;flex:0 0 auto;min-height:32px;padding:4px 8px;margin:-4px 0 -4px auto;box-shadow:none}
+#aspPrPanel .asp-pm-v{color:var(--c-danger-fg,#B42318);font-weight:600}
+#aspPrPanel .asp-pm-sec{border-top:1px solid var(--ln);margin-top:12px;padding-top:6px}
+#aspPrPanel .asp-pm-sec .asp-pm-av{background:var(--bg);color:var(--i2);display:inline-flex;align-items:center;justify-content:center}
+#aspPrPanel .asp-pm-tec{color:var(--ink);font-weight:600}
+#aspPrPanel .asp-pm-nota{margin:0;padding:0 12px 6px 50px;font:500 13px/1.4 var(--a-font,inherit);color:var(--i3)}
+@media (max-width:900px){ #aspPrPanel .asp-pm-dar{min-height:44px} #aspPrPanel .asp-pm-q{min-height:44px;margin-top:-8px;margin-bottom:-8px} }
 </style>
 <script id="aspTarde390">
 /* ══ v3.9.0 (21 dic 2026) ═══════════════════════════════════════════════════════════════════════════════════════
@@ -75305,6 +75470,7 @@ if(typeof _st==="function") window.startTicketFrom=function(id){
       if(aspEsAprobador()) m=TT("Esta visita es de un día pasado: ciérrala tarde primero","This visit is from a past day: close it late first");
       else if(!mia) m=TT("Esta visita es de un día pasado y no es tuya: habla con la oficina","This visit is from a past day and is not yours: talk to the office");
       else if(r&&r.status==="pending") m=TT("Tu permiso sigue pendiente: la oficina aún no responde","Your permission is still pending: the office has not answered yet");
+      else if(typeof _aspCierreVencido==="function"&&_aspCierreVencido(t)) m=TT("El permiso venció: pídelo otra vez a la oficina","The permission expired: ask the office again");   /* v3.11.0 */
       else m=TT("Esta visita es de un día pasado: pide permiso a la oficina para llenarla","This visit is from a past day: ask the office for permission to fill it");
       toast(m,"warn");
       try{ if(typeof _curOpenTktId==="undefined"||_curOpenTktId!==id)window.openTktDetail(id);
@@ -75338,6 +75504,11 @@ function vigila(){
       var e=estado(t); nuevo[t.id]=e;
       if(primera||EST[t.id]===e)return;
       if(t.id===abierta)repinta=true;
+      var c1=_aspCierreTarde(t);   /* v3.11.0 — la oficina dio el permiso sin que lo pidieran */
+      if(c1&&c1.given&&c1.okBy&&c1.okBy!==yo&&reciente(c1.at)&&(Array.isArray(t.techs)?t.techs:[]).indexOf(yo)>=0){
+        toast("🔓 "+c1.okBy+TT(" te dio permiso para llenar el reporte de "," gave you permission to fill the report for ")+(t.customer||"")+" ("+_aspTardeFecha(t)+")"+(c1.expAt?TT(" — tienes hasta "," — you have until ")+_aspCuando(c1.expAt):""));
+        return;
+      }
       var r=_aspPermiso(t); if(!r)return;
       var quien=(t.customer||"")+" ("+_aspTardeFecha(t)+")";
       if(r.by===yo&&r.resBy&&r.resBy!==yo&&reciente(r.resAt)){

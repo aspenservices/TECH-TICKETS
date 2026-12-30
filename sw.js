@@ -33,7 +33,7 @@ try{
  * To force update: bump CACHE_VERSION below.
  */
 
-const CACHE_VERSION = "v3.10.0";  // 21 dic 2026 · Scores: panel del bono por técnico (avatar, qué le falta, aprobar), uniforme solo fallas, pedir permiso cuenta como tarde; incluye 3.9.0
+const CACHE_VERSION = "v3.11.0";  // 30 dic 2026 · «Dar permiso» desde Por reportar (sin que el técnico lo pida), sección Sin check-in o check-out, todo permiso vence a las 48 h
 const CACHE_NAME = "aspen-spas-" + CACHE_VERSION;
 
 // Cap for runtime-cached entries (fonts, images, CDN extras). The app-shell
